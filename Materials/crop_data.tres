@@ -9,4 +9,5 @@ growth_time = 40.0
 display_name = "Wheat Field"
 building_type = "crop"
 build_cost = 50
+footprint_size = Vector2i(3, 3)
 metadata/_custom_type_script = "uid://cvexxrsrttivu"
