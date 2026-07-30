@@ -2,7 +2,7 @@ extends Node
 
 signal money_changed(new_amount: int)
 
-@export var starting_money: int = 500
+@export var starting_money: int = 5000
 
 var money: int
 var wheat: int = 0
