@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://bvob6b1q12kr7"]
+
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/building_data.gd" id="1_5atd4"]
+
+[resource]
+script = ExtResource("1_5atd4")
+display_name = "Large Building"
+building_type = "large_building"
+build_cost = 200
+metadata/_custom_type_script = "uid://bb2jc6t00nctj"

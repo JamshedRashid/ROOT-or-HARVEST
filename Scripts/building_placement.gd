@@ -1,0 +1,495 @@
+extends Node3D
+
+
+@export var camera: Camera3D
+@export var grid_size: float = 4.0
+@export var pond_data: BuildingData
+@export var crop_data: BuildingData
+@export var large_building_data: BuildingData
+
+@onready var inventory: Node = $"../Inventory"
+@onready var grid_manager: Node = $"../GridManager"
+
+var crop_scene: PackedScene = preload("res://Scenes/Crop.tscn")
+
+# Grid position -> Crop node
+var crops: Dictionary = {}
+
+var preview_building: MeshInstance3D
+var preview_material: StandardMaterial3D
+
+var current_grid_position: Vector2i
+var current_world_position: Vector3
+var mouse_is_on_ground: bool = false
+
+var selected_building_type: String = "crop"
+var selected_building_size: Vector3 = Vector3(3.0, 0.6, 3.0)
+var selected_building_color: Color = Color(0.2, 0.8, 0.2)
+
+var selected_building_data: BuildingData
+
+func _ready() -> void:
+	create_preview()
+	select_crop()
+
+
+func _process(_delta: float) -> void:
+	update_preview()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		if event.pressed and not event.echo:
+			if event.keycode == KEY_1:
+				select_pond()
+
+			elif event.keycode == KEY_2:
+				select_crop()
+
+			elif event.keycode == KEY_3:
+				select_large_building()
+
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			handle_left_click()
+
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			remove_building()
+
+
+func handle_left_click() -> void:
+	if not mouse_is_on_ground:
+		return
+
+	if grid_manager.is_position_occupied(current_grid_position):
+		var building: Node3D = grid_manager.get_building(
+			current_grid_position
+		)
+
+		if building == null:
+			return
+
+		var building_type: String = building.get_meta(
+			"building_type",
+			"unknown"
+		)
+
+		if building_type == "crop":
+			harvest_crop(current_grid_position)
+		else:
+			print("This is not a crop.")
+
+	else:
+		place_building()
+
+
+# --------------------------------------------------
+# BUILDING SELECTION
+# --------------------------------------------------
+
+func select_pond() -> void:
+	selected_building_type = "pond"
+	selected_building_data = pond_data
+	selected_building_size = Vector3(3.0, 0.4, 3.0)
+	selected_building_color = Color(0.1, 0.4, 1.0)
+	
+	update_preview_shape()
+	print("Selected: Pond")
+
+
+func select_crop() -> void:
+	selected_building_type = "crop"
+	selected_building_data = crop_data
+	selected_building_size = Vector3(3.0, 0.6, 3.0)
+	selected_building_color = Color(0.2, 0.8, 0.2)
+
+	update_preview_shape()
+	print("Selected: Crop")
+
+
+func select_large_building() -> void:
+	selected_building_type = "large_building"
+	selected_building_data = large_building_data
+	selected_building_size = Vector3(3.0, 3.0, 3.0)
+	selected_building_color = Color(0.5, 0.5, 0.5)
+
+	update_preview_shape()
+	print("Selected: Large Building")
+
+
+# --------------------------------------------------
+# PREVIEW
+# --------------------------------------------------
+
+func create_preview() -> void:
+	preview_building = MeshInstance3D.new()
+
+	preview_material = StandardMaterial3D.new()
+	preview_material.transparency = (
+		BaseMaterial3D.TRANSPARENCY_ALPHA
+	)
+
+	add_child(preview_building)
+
+	update_preview_shape()
+	preview_building.visible = false
+
+
+func update_preview_shape() -> void:
+	if preview_building == null:
+		return
+
+	var preview_mesh := BoxMesh.new()
+	preview_mesh.size = selected_building_size
+	preview_mesh.material = preview_material
+
+	preview_building.mesh = preview_mesh
+
+
+func update_preview() -> void:
+	if camera == null:
+		return
+
+	var mouse_position := get_viewport().get_mouse_position()
+	var result := get_ground_position(mouse_position)
+
+	if result.is_empty():
+		mouse_is_on_ground = false
+		preview_building.visible = false
+		return
+
+	mouse_is_on_ground = true
+	preview_building.visible = true
+
+	var hit_position: Vector3 = result.position
+
+	var grid_x: int = roundi(hit_position.x / grid_size)
+	var grid_z: int = roundi(hit_position.z / grid_size)
+
+	current_grid_position = Vector2i(grid_x, grid_z)
+
+	var snapped_x: float = grid_x * grid_size
+	var snapped_z: float = grid_z * grid_size
+
+	var building_y: float = selected_building_size.y / 2.0
+
+	current_world_position = Vector3(
+		snapped_x,
+		building_y,
+		snapped_z
+	)
+
+	preview_building.position = current_world_position
+
+	if grid_manager.is_position_occupied(
+		current_grid_position
+	):
+		preview_material.albedo_color = Color(
+			1.0,
+			0.1,
+			0.1,
+			0.45
+		)
+	else:
+		preview_material.albedo_color = Color(
+			selected_building_color.r,
+			selected_building_color.g,
+			selected_building_color.b,
+			0.45
+		)
+
+
+# --------------------------------------------------
+# PLACING BUILDINGS
+# --------------------------------------------------
+
+func place_building() -> void:
+	if not mouse_is_on_ground:
+		return
+
+	if grid_manager.is_position_occupied(
+		current_grid_position
+	):
+		print("Cannot place here!")
+		return
+	if selected_building_data == null:
+		print("No building data selected.")
+		return
+
+	var build_cost: int = selected_building_data.build_cost
+
+	if not inventory.has_enough_money(build_cost):
+		print("Not enough money! Building costs $", build_cost)
+		return
+	
+	var placement_successful: bool
+
+	if selected_building_type == "crop":
+		placement_successful = place_crop()
+	else:
+		placement_successful = place_simple_building()
+
+	if placement_successful:
+	
+		inventory.spend_money(build_cost)
+
+
+func place_crop() -> bool:
+	var new_crop: Crop = crop_scene.instantiate() as Crop
+
+	if new_crop == null:
+		push_error("Could not create Crop scene.")
+		return false
+
+	new_crop.set_meta("building_type", "crop")
+
+	get_parent().add_child(new_crop)
+
+	new_crop.position = current_world_position
+
+	new_crop.setup(current_grid_position)
+
+	grid_manager.add_building(
+		current_grid_position,
+		new_crop
+	)
+
+	crops[current_grid_position] = new_crop
+
+	print("Placed crop at: ", current_grid_position)
+
+	update_all_crop_speeds()
+	
+	return true
+
+func place_simple_building() -> bool:
+	var new_building := MeshInstance3D.new()
+	var box_mesh := BoxMesh.new()
+
+	box_mesh.size = selected_building_size
+
+	var building_material := StandardMaterial3D.new()
+	building_material.albedo_color = selected_building_color
+
+	box_mesh.material = building_material
+
+	new_building.mesh = box_mesh
+	new_building.position = current_world_position
+
+	new_building.set_meta(
+		"building_type",
+		selected_building_type
+	)
+
+	get_parent().add_child(new_building)
+
+	grid_manager.add_building(
+		current_grid_position,
+		new_building
+	)
+
+	print(
+		"Placed ",
+		selected_building_type,
+		" at ",
+		current_grid_position
+	)
+
+	update_all_crop_speeds()
+
+	return true
+# --------------------------------------------------
+# REMOVING BUILDINGS
+# --------------------------------------------------
+
+func remove_building() -> void:
+	if not mouse_is_on_ground:
+		return
+
+	if not grid_manager.is_position_occupied(
+		current_grid_position
+	):
+		print("There is no building here.")
+		return
+
+	var building: Node3D = grid_manager.get_building(
+		current_grid_position
+	)
+
+	if building == null:
+		return
+
+	var building_type: String = building.get_meta(
+		"building_type",
+		"unknown"
+	)
+
+	if building_type == "crop":
+		crops.erase(current_grid_position)
+
+	grid_manager.remove_building(current_grid_position)
+	building.queue_free()
+
+	print(
+		"Removed ",
+		building_type,
+		" from ",
+		current_grid_position
+	)
+
+	update_all_crop_speeds()
+
+
+# --------------------------------------------------
+# CROP HARVESTING
+# --------------------------------------------------
+
+func harvest_crop(grid_position: Vector2i) -> void:
+	if not crops.has(grid_position):
+		print("Crop was not found.")
+		return
+
+	var crop: Crop = crops[grid_position] as Crop
+
+	if crop == null:
+		print("Invalid crop.")
+		return
+
+	var harvested: bool = crop.try_harvest()
+
+	if harvested:
+		inventory.add_wheat(1)
+		print("Added 1 wheat to inventory.")
+
+
+# --------------------------------------------------
+# CROP SPEED SYSTEM
+# --------------------------------------------------
+
+func update_all_crop_speeds() -> void:
+	for crop_position: Vector2i in crops.keys():
+		var crop: Crop = crops[crop_position] as Crop
+
+		if crop == null:
+			continue
+
+		var new_speed: float = calculate_crop_growth_speed(
+			crop_position
+		)
+
+		crop.set_growth_speed(new_speed)
+
+		print(
+			"Crop at ",
+			crop_position,
+			" grows at ",
+			new_speed,
+			"x speed"
+		)
+
+
+func calculate_crop_growth_speed(
+	crop_position: Vector2i
+) -> float:
+	var growth_speed: float = 0.5
+
+	var nearest_pond_distance: int = (
+		get_nearest_building_distance(
+			crop_position,
+			"pond"
+		)
+	)
+
+	# Pond bonus
+	if nearest_pond_distance == 1:
+		growth_speed = 2.0
+
+	elif nearest_pond_distance == 2:
+		growth_speed = 1.5
+
+	elif nearest_pond_distance == 3:
+		growth_speed = 1.0
+
+	elif nearest_pond_distance <= 5:
+		growth_speed = 0.75
+
+	else:
+		growth_speed = 0.5
+
+	var nearest_large_building_distance: int = (
+		get_nearest_building_distance(
+			crop_position,
+			"large_building"
+		)
+	)
+
+	# Large-building penalty
+	if nearest_large_building_distance == 1:
+		growth_speed *= 0.5
+
+	elif nearest_large_building_distance == 2:
+		growth_speed *= 0.75
+
+	return growth_speed
+
+
+func get_nearest_building_distance(
+	start_position: Vector2i,
+	wanted_type: String
+) -> int:
+	var nearest_distance: int = 999
+
+	for building_position: Vector2i in (
+		grid_manager.get_all_positions()
+	):
+		var building: Node3D = grid_manager.get_building(
+			building_position
+		)
+
+		if building == null:
+			continue
+
+		var building_type: String = building.get_meta(
+			"building_type",
+			"unknown"
+		)
+
+		if building_type != wanted_type:
+			continue
+
+		var distance: int = (
+			abs(start_position.x - building_position.x)
+			+ abs(start_position.y - building_position.y)
+		)
+
+		if distance < nearest_distance:
+			nearest_distance = distance
+
+	return nearest_distance
+
+
+# --------------------------------------------------
+# MOUSE RAY
+# --------------------------------------------------
+
+func get_ground_position(
+	mouse_position: Vector2
+) -> Dictionary:
+	var ray_origin := camera.project_ray_origin(
+		mouse_position
+	)
+
+	var ray_direction := camera.project_ray_normal(
+		mouse_position
+	)
+
+	var ray_end := ray_origin + ray_direction * 1000.0
+
+	var query := PhysicsRayQueryParameters3D.create(
+		ray_origin,
+		ray_end
+	)
+
+	return get_world_3d().direct_space_state.intersect_ray(
+		query
+	)

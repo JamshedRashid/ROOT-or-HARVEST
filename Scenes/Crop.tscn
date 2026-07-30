@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://dxoaujptd6wsc"]
+
+[ext_resource type="Script" uid="uid://bcvpj16ljkmdm" path="res://Scenes/crop.gd" id="1_iww4e"]
+[ext_resource type="Resource" uid="uid://hgrf25r8m0o0" path="res://Materials/crop_data.tres" id="2_dmuak"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_fhevo"]
+size = Vector3(3, 0.6, 3)
+
+[node name="Crop" type="Node3D" unique_id=1933047879]
+script = ExtResource("1_iww4e")
+building_data = ExtResource("2_dmuak")
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=890356318]
+mesh = SubResource("BoxMesh_fhevo")

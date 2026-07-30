@@ -1,0 +1,6 @@
+extends BuildingData
+class_name CropData
+
+@export var growth_time: float = 20.0
+@export var harvest_amount: int = 1
+@export var produced_resource: String = "wheat"

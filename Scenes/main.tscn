@@ -1,0 +1,96 @@
+[gd_scene format=3 uid="uid://t6rdvicqsiam"]
+
+[ext_resource type="Script" uid="uid://dylaao7bxc6mn" path="res://Scripts/camera_pivot.gd" id="1_jjvhh"]
+[ext_resource type="Script" uid="uid://cre47mbm363t3" path="res://Scripts/building_placement.gd" id="2_kry3j"]
+[ext_resource type="Resource" uid="uid://dpsu5gxfqve7c" path="res://Materials/pond_data.tres" id="3_6bp64"]
+[ext_resource type="Script" uid="uid://ev7rcd57hdfx" path="res://Scripts/inventory.gd" id="3_21xkr"]
+[ext_resource type="Resource" uid="uid://hgrf25r8m0o0" path="res://Materials/crop_data.tres" id="3_kry3j"]
+[ext_resource type="Script" uid="uid://81464bjjo7pi" path="res://Scripts/grid_manager.gd" id="4_6bp64"]
+[ext_resource type="Resource" uid="uid://bvob6b1q12kr7" path="res://Materials/large_building_data.tres" id="5_344ge"]
+[ext_resource type="Script" uid="uid://dosenhkpbu8jf" path="res://Scenes/ui.gd" id="8_344ge"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_fhevo"]
+size = Vector3(8, 0.2, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_344ge"]
+size = Vector3(32, 0.2, 32)
+
+[node name="Main" type="Node3D" unique_id=506395429]
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=2116417922]
+transform = Transform3D(4, 0, 0, 0, 4, 0, 0, 0, 4, 0, -0.1, 0)
+mesh = SubResource("BoxMesh_fhevo")
+
+[node name="SunLight" type="DirectionalLight3D" parent="." unique_id=646065588]
+transform = Transform3D(0.8660254, 0.43301272, -0.24999999, 0, 0.49999997, 0.86602545, 0.5, -0.75, 0.43301266, 0, 0, 0)
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=1032568847 node_paths=PackedStringArray("camera")]
+transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 0.99999994, 0, 0, 0)
+script = ExtResource("1_jjvhh")
+camera = NodePath("MainCamera")
+
+[node name="MainCamera" type="Camera3D" parent="CameraPivot" unique_id=375683008]
+transform = Transform3D(0.70710677, -0.5, 0.5, 0, 0.7071068, 0.7071068, -0.70710677, -0.5, 0.5, 24, 24, 24)
+projection = 1
+current = true
+size = 20.0
+
+[node name="GroundBody" type="StaticBody3D" parent="." unique_id=2044139381]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GroundBody" unique_id=2104624940]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+shape = SubResource("BoxShape3D_344ge")
+
+[node name="BuildingPlacement" type="Node3D" parent="." unique_id=5474787 node_paths=PackedStringArray("camera")]
+script = ExtResource("2_kry3j")
+camera = NodePath("../CameraPivot/MainCamera")
+pond_data = ExtResource("3_6bp64")
+crop_data = ExtResource("3_kry3j")
+large_building_data = ExtResource("5_344ge")
+
+[node name="Inventory" type="Node" parent="." unique_id=1539668260]
+script = ExtResource("3_21xkr")
+
+[node name="GridManager" type="Node" parent="." unique_id=2041775422]
+script = ExtResource("4_6bp64")
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=395034969]
+script = ExtResource("8_344ge")
+
+[node name="BuildMenu" type="PanelContainer" parent="UI" unique_id=1284896667]
+custom_minimum_size = Vector2(0, 120)
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="MenuLayout" type="VBoxContainer" parent="UI/BuildMenu" unique_id=1725772211]
+layout_mode = 2
+
+[node name="Buttons" type="HBoxContainer" parent="UI/BuildMenu/MenuLayout" unique_id=1852842123]
+layout_mode = 2
+
+[node name="CropButton" type="Button" parent="UI/BuildMenu/MenuLayout/Buttons" unique_id=714095424]
+layout_mode = 2
+toggle_mode = true
+text = "Wheat Field - $50"
+
+[node name="PondButton" type="Button" parent="UI/BuildMenu/MenuLayout/Buttons" unique_id=274656385]
+layout_mode = 2
+toggle_mode = true
+text = "Pond - $100"
+
+[node name="LargeBuildingButton" type="Button" parent="UI/BuildMenu/MenuLayout/Buttons" unique_id=129424527]
+layout_mode = 2
+toggle_mode = true
+text = "Large Building - $200"
+
+[node name="MoneyLabel" type="Label" parent="UI/BuildMenu/MenuLayout" unique_id=1728852730]
+layout_mode = 2
+text = "Money: $500"
+
+[connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/CropButton" to="UI" method="_on_crop_button_pressed"]
+[connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/PondButton" to="UI" method="_on_pond_button_pressed"]
+[connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/LargeBuildingButton" to="UI" method="_on_large_building_button_pressed"]
