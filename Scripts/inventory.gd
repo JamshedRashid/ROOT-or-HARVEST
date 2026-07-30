@@ -5,7 +5,9 @@ signal money_changed(new_amount: int)
 @export var starting_money: int = 5000
 
 var money: int
-var wheat: int = 0
+var resources: Dictionary = {
+	"wheat": 0
+}
 
 
 func _ready() -> void:
@@ -13,11 +15,30 @@ func _ready() -> void:
 	print("Starting money: $", money)
 	money_changed.emit(money)
 
-func add_wheat(amount: int) -> void:
-	wheat += amount
-	print("Wheat: ", wheat)
+func add_resource(
+	resource_name: String,
+	amount: int
+) -> void:
+	if amount <= 0:
+		push_warning("Resource amount must be greater than zero.")
+		return
 
+	if not resources.has(resource_name):
+		resources[resource_name] = 0
 
+	resources[resource_name] += amount
+
+	print(
+		resource_name.capitalize(),
+		": ",
+		resources[resource_name]
+	)
+
+func get_resource_amount(
+	resource_name: String
+) -> int:
+	return resources.get(resource_name, 0)
+	
 func has_enough_money(amount: int) -> bool:
 	return money >= amount
 
@@ -37,3 +58,6 @@ func add_money(amount: int) -> void:
 	money += amount
 	print("Money: $", money)
 	money_changed.emit(money)
+
+func add_wheat(amount: int) -> void:
+	add_resource("wheat", amount)

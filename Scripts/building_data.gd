@@ -1,6 +1,15 @@
 extends Resource
 class_name BuildingData
 
+enum InfluenceType {
+	NONE,
+	WATER,
+	SHADE
+}
+
 @export var display_name: String = "Building"
 @export var building_type: String = "building"
 @export var build_cost: int = 0
+@export var footprint: Vector2i = Vector2i.ONE
+@export var influence_type: InfluenceType = InfluenceType.NONE
+@export var influence_multipliers: Array[float] = []

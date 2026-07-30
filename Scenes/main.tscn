@@ -33,7 +33,7 @@ camera = NodePath("MainCamera")
 transform = Transform3D(0.70710677, -0.5, 0.5, 0, 0.7071068, 0.7071068, -0.70710677, -0.5, 0.5, 24, 24, 24)
 projection = 1
 current = true
-size = 20.0
+size = 55.0
 
 [node name="GroundBody" type="StaticBody3D" parent="." unique_id=2044139381]
 

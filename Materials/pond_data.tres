@@ -7,4 +7,7 @@ script = ExtResource("1_v0n4a")
 display_name = "Pond"
 building_type = "pond"
 build_cost = 100
+footprint = Vector2i(2, 2)
+influence_type = 1
+influence_multipliers = Array[float]([2.0, 1.5])
 metadata/_custom_type_script = "uid://bb2jc6t00nctj"

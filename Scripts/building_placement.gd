@@ -105,7 +105,11 @@ func select_pond() -> void:
 		3.0
 	)
 
-	selected_building_footprint = Vector2i.ONE
+	if selected_building_data != null:
+		selected_building_footprint = selected_building_data.footprint
+	else:
+		selected_building_footprint = Vector2i.ONE
+		
 	selected_building_color = Color(0.1, 0.4, 1.0)
 
 	update_preview_shape()
@@ -122,7 +126,11 @@ func select_crop() -> void:
 		3.0
 	)
 
-	selected_building_footprint = Vector2i.ONE
+	if selected_building_data != null:
+		selected_building_footprint = selected_building_data.footprint
+	else:
+		selected_building_footprint = Vector2i.ONE
+		
 	selected_building_color = Color(0.2, 0.8, 0.2)
 
 	update_preview_shape()
@@ -139,13 +147,33 @@ func select_large_building() -> void:
 		3.0
 	)
 
-	selected_building_footprint = Vector2i.ONE
+	if selected_building_data != null:
+		selected_building_footprint = selected_building_data.footprint
+	else:
+		selected_building_footprint = Vector2i.ONE
+
 	selected_building_color = Color(0.5, 0.5, 0.5)
 
 	update_preview_shape()
 	print("Selected: Large Building")
 
+func get_selected_visual_size() -> Vector3:
+	var extra_x: float = (
+		(selected_building_footprint.x - 1)
+		* grid_manager.cell_size
+	)
 
+	var extra_z: float = (
+		(selected_building_footprint.y - 1)
+		* grid_manager.cell_size
+	)
+
+	return Vector3(
+		selected_building_size.x + extra_x,
+		selected_building_size.y,
+		selected_building_size.z + extra_z
+	)
+	
 # --------------------------------------------------
 # PREVIEW
 # --------------------------------------------------
@@ -174,7 +202,7 @@ func update_preview_shape() -> void:
 
 	var preview_mesh := BoxMesh.new()
 
-	preview_mesh.size = selected_building_size
+	preview_mesh.size = get_selected_visual_size()
 	preview_mesh.material = preview_material
 
 	preview_building.mesh = preview_mesh
@@ -223,16 +251,26 @@ func update_preview() -> void:
 		)
 	)
 
-	var building_y: float = (
-		selected_building_size.y / 2.0
+	var visual_size: Vector3 = get_selected_visual_size()
+
+	var footprint_offset_x: float = (
+		(selected_building_footprint.x - 1)
+		* grid_manager.cell_size
+		/ 2.0
 	)
 
-	# X and Z come from the grid.
-	# Y comes from the actual ground collision surface.
+	var footprint_offset_z: float = (
+		(selected_building_footprint.y - 1)
+		* grid_manager.cell_size
+		/ 2.0
+	)
+
+	var building_y: float = visual_size.y / 2.0
+
 	current_world_position = Vector3(
-		snapped_position.x,
+		snapped_position.x + footprint_offset_x,
 		hit_position.y + building_y,
-		snapped_position.z
+		snapped_position.z + footprint_offset_z
 	)
 
 	# global_position keeps placement correct even if this
@@ -330,6 +368,10 @@ func place_crop() -> bool:
 		"building_type",
 		"crop"
 	)
+	new_crop.set_meta(
+		"building_data",
+		selected_building_data
+	)
 
 	get_parent().add_child(new_crop)
 
@@ -366,7 +408,7 @@ func place_simple_building() -> bool:
 	var new_building := MeshInstance3D.new()
 	var box_mesh := BoxMesh.new()
 
-	box_mesh.size = selected_building_size
+	box_mesh.size = get_selected_visual_size()
 
 	var building_material := StandardMaterial3D.new()
 
@@ -381,6 +423,11 @@ func place_simple_building() -> bool:
 	new_building.set_meta(
 		"building_type",
 		selected_building_type
+	)
+	
+	new_building.set_meta(
+		"building_data",
+		selected_building_data
 	)
 
 	get_parent().add_child(new_building)
@@ -489,12 +536,35 @@ func harvest_crop(grid_position: Vector2i) -> void:
 		return
 
 	var crop: Crop = building as Crop
-
 	var harvested: bool = crop.try_harvest()
 
 	if harvested:
-		inventory.add_wheat(1)
-		print("Added 1 wheat to inventory.")
+		var harvested_crop_data: CropData = crop.get_crop_data()
+
+		if harvested_crop_data == null:
+			push_error("Harvested crop has no CropData.")
+			return
+
+		var resource_name: String = (
+			harvested_crop_data.produced_resource
+		)
+
+		var harvest_amount: int = (
+			harvested_crop_data.harvest_amount
+		)
+
+		inventory.add_resource(
+			resource_name,
+			harvest_amount
+		)
+
+		print(
+			"Added ",
+			harvest_amount,
+			" ",
+			resource_name,
+			" to inventory."
+		)
 
 
 # --------------------------------------------------
@@ -516,56 +586,28 @@ func update_all_crop_speeds() -> void:
 
 		crop.set_growth_speed(new_speed)
 
-		print(
-			"Crop at ",
-			crop_position,
-			" grows at ",
-			new_speed,
-			"x speed"
-		)
-
 
 func calculate_crop_growth_speed(
 	crop_position: Vector2i
 ) -> float:
-	var growth_speed: float = 0.5
+	var growth_speed: float = 1.0
 
-	var nearest_pond_distance: int = (
-		get_nearest_building_distance(
+	var water_multiplier: float = (
+		get_nearest_influence_multiplier(
 			crop_position,
-			"pond"
+			BuildingData.InfluenceType.WATER
 		)
 	)
 
-	# Pond bonus
-	if nearest_pond_distance == 1:
-		growth_speed = 2.0
-
-	elif nearest_pond_distance == 2:
-		growth_speed = 1.5
-
-	elif nearest_pond_distance == 3:
-		growth_speed = 1.0
-
-	elif nearest_pond_distance <= 5:
-		growth_speed = 0.75
-
-	else:
-		growth_speed = 0.5
-
-	var nearest_large_building_distance: int = (
-		get_nearest_building_distance(
+	var shade_multiplier: float = (
+		get_nearest_influence_multiplier(
 			crop_position,
-			"large_building"
+			BuildingData.InfluenceType.SHADE
 		)
 	)
 
-	# Large-building penalty
-	if nearest_large_building_distance == 1:
-		growth_speed *= 0.5
-
-	elif nearest_large_building_distance == 2:
-		growth_speed *= 0.75
+	growth_speed *= water_multiplier
+	growth_speed *= shade_multiplier
 
 	return growth_speed
 
@@ -575,7 +617,6 @@ func get_nearest_building_distance(
 	wanted_type: String
 ) -> int:
 	var nearest_distance: int = 999
-	var checked_buildings: Dictionary = {}
 
 	for building_position: Vector2i in (
 		grid_manager.get_all_positions()
@@ -589,15 +630,6 @@ func get_nearest_building_distance(
 		if building == null:
 			continue
 
-		var building_id: int = building.get_instance_id()
-
-		# Multi-cell buildings appear in several occupied cells.
-		# Only check each building once.
-		if checked_buildings.has(building_id):
-			continue
-
-		checked_buildings[building_id] = true
-
 		var building_type: String = building.get_meta(
 			"building_type",
 			"unknown"
@@ -606,14 +638,15 @@ func get_nearest_building_distance(
 		if building_type != wanted_type:
 			continue
 
-		var building_origin: Vector2i = building.get_meta(
-			"grid_origin",
-			building_position
-		)
-
 		var distance: int = (
-			abs(start_position.x - building_origin.x)
-			+ abs(start_position.y - building_origin.y)
+			abs(
+				start_position.x
+				- building_position.x
+			)
+			+ abs(
+				start_position.y
+				- building_position.y
+			)
 		)
 
 		if distance < nearest_distance:
@@ -621,7 +654,92 @@ func get_nearest_building_distance(
 
 	return nearest_distance
 
+func get_distance_to_building(
+	start_position: Vector2i,
+	wanted_building: Node3D
+) -> int:
+	var nearest_distance: int = 999
 
+	for occupied_position: Vector2i in (
+		grid_manager.get_all_positions()
+	):
+		var building: Node3D = grid_manager.get_building(
+			occupied_position
+		)
+
+		if building != wanted_building:
+			continue
+
+		var distance: int = (
+			abs(start_position.x - occupied_position.x)
+			+ abs(start_position.y - occupied_position.y)
+		)
+
+		if distance < nearest_distance:
+			nearest_distance = distance
+
+	return nearest_distance
+	
+func get_nearest_influence_multiplier(
+	crop_position: Vector2i,
+	wanted_influence: BuildingData.InfluenceType
+) -> float:
+	var nearest_distance: int = 999
+	var nearest_multiplier: float = 1.0
+	var checked_buildings: Dictionary = {}
+
+	for occupied_position: Vector2i in (
+		grid_manager.get_all_positions()
+	):
+		var building: Node3D = grid_manager.get_building(
+			occupied_position
+		)
+
+		if building == null:
+			continue
+
+		var building_id: int = building.get_instance_id()
+
+		if checked_buildings.has(building_id):
+			continue
+
+		checked_buildings[building_id] = true
+
+		var building_data: BuildingData = building.get_meta(
+			"building_data",
+			null
+		) as BuildingData
+
+		if building_data == null:
+			continue
+
+		if building_data.influence_type != wanted_influence:
+			continue
+
+		var distance: int = get_distance_to_building(
+			crop_position,
+			building
+		)
+
+		# Array element 0 represents distance 1.
+		var multiplier_index: int = distance - 1
+
+		if multiplier_index < 0:
+			continue
+
+		if multiplier_index >= building_data.influence_multipliers.size():
+			continue
+
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_multiplier = (
+				building_data.influence_multipliers[
+					multiplier_index
+				]
+			)
+
+	return nearest_multiplier
+	
 # --------------------------------------------------
 # MOUSE RAY
 # --------------------------------------------------

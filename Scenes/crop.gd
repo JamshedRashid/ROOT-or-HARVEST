@@ -110,7 +110,9 @@ func try_harvest() -> bool:
 
 	return true
 
-
+func get_crop_data() -> CropData:
+	return crop_data
+	
 func update_visual() -> void:
 	if crop_mesh == null:
 		return

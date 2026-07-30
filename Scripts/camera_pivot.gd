@@ -7,7 +7,7 @@ extends Node3D
 @export var phone_zoom_speed: float = 0.015
 
 @export var min_zoom: float = 8.0
-@export var max_zoom: float = 35.0
+@export var max_zoom: float = 60.0
 
 var touch_positions: Dictionary = {}
 var previous_touch_distance: float = 0.0
