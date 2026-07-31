@@ -11,5 +11,6 @@ enum InfluenceType {
 @export var building_type: String = "building"
 @export var build_cost: int = 0
 @export var footprint: Vector2i = Vector2i.ONE
+@export var building_scene: PackedScene
 @export var influence_type: InfluenceType = InfluenceType.NONE
 @export var influence_multipliers: Array[float] = []

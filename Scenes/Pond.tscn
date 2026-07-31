@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://bhi7ht2epkw2l"]
+
+[ext_resource type="Script" uid="uid://ix8okwl556tk" path="res://Scripts/building.gd" id="1_abhtr"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_fhevo"]
+size = Vector3(3, 0.4, 3)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vn302"]
+albedo_color = Color(0.14901961, 0.54509807, 0.8235294, 1)
+
+[node name="Pond" type="Node3D" unique_id=868031432]
+script = ExtResource("1_abhtr")
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1047808711]
+mesh = SubResource("BoxMesh_fhevo")
+surface_material_override/0 = SubResource("StandardMaterial3D_vn302")

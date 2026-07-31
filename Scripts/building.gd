@@ -6,8 +6,12 @@ class_name Building
 var grid_position: Vector2i = Vector2i.ZERO
 
 
-func setup(new_grid_position: Vector2i) -> void:
+func setup(
+	new_grid_position: Vector2i,
+	new_building_data: BuildingData
+) -> void:
 	grid_position = new_grid_position
+	building_data = new_building_data
 
 	if building_data == null:
 		push_warning("No BuildingData assigned to " + name)

@@ -9,7 +9,6 @@ extends Node3D
 @onready var inventory: Node = $"../Inventory"
 @onready var grid_manager: GridManager = $"../GridManager"
 
-var crop_scene: PackedScene = preload("res://Scenes/Crop.tscn")
 
 # Grid position -> Crop node
 var crops: Dictionary = {}
@@ -344,87 +343,36 @@ func place_building() -> void:
 		)
 		return
 
-	var placement_successful: bool = false
-
-	if selected_building_type == "crop":
-		placement_successful = place_crop()
-	else:
-		placement_successful = place_simple_building()
+	var placement_successful: bool = place_selected_building()
 
 	if placement_successful:
 		inventory.spend_money(build_cost)
 
-
-func place_crop() -> bool:
-	var new_crop: Crop = (
-		crop_scene.instantiate() as Crop
-	)
-
-	if new_crop == null:
-		push_error("Could not create Crop scene.")
+func place_selected_building() -> bool:
+	if selected_building_data.building_scene == null:
+		push_error(
+			selected_building_data.display_name
+			+ " has no Building Scene assigned."
+		)
 		return false
 
-	new_crop.set_meta(
-		"building_type",
-		"crop"
+	var new_building: Building = (
+		selected_building_data.building_scene.instantiate()
+		as Building
 	)
-	new_crop.set_meta(
-		"building_data",
+
+	if new_building == null:
+		push_error(
+			"The selected scene's root must use building.gd "
+			+ "or a script that extends Building."
+		)
+		return false
+
+	new_building.setup(
+		current_grid_position,
 		selected_building_data
 	)
 
-	get_parent().add_child(new_crop)
-
-	new_crop.global_position = current_world_position
-
-	new_crop.setup(current_grid_position)
-
-	var building_added: bool = (
-		grid_manager.add_building_footprint(
-			current_grid_position,
-			selected_building_footprint,
-			new_crop
-		)
-	)
-
-	if not building_added:
-		new_crop.queue_free()
-		print("Could not reserve crop grid cells.")
-		return false
-
-	crops[current_grid_position] = new_crop
-
-	print(
-		"Placed crop at: ",
-		current_grid_position
-	)
-
-	update_all_crop_speeds()
-
-	return true
-
-
-func place_simple_building() -> bool:
-	var new_building := MeshInstance3D.new()
-	var box_mesh := BoxMesh.new()
-
-	box_mesh.size = get_selected_visual_size()
-
-	var building_material := StandardMaterial3D.new()
-
-	building_material.albedo_color = (
-		selected_building_color
-	)
-
-	box_mesh.material = building_material
-
-	new_building.mesh = box_mesh
-
-	new_building.set_meta(
-		"building_type",
-		selected_building_type
-	)
-	
 	new_building.set_meta(
 		"building_data",
 		selected_building_data
@@ -432,9 +380,7 @@ func place_simple_building() -> bool:
 
 	get_parent().add_child(new_building)
 
-	new_building.global_position = (
-		current_world_position
-	)
+	new_building.global_position = current_world_position
 
 	var building_added: bool = (
 		grid_manager.add_building_footprint(
@@ -449,9 +395,12 @@ func place_simple_building() -> bool:
 		print("Could not reserve building grid cells.")
 		return false
 
+	if new_building is Crop:
+		crops[current_grid_position] = new_building as Crop
+
 	print(
 		"Placed ",
-		selected_building_type,
+		selected_building_data.display_name,
 		" at ",
 		current_grid_position
 	)
@@ -459,7 +408,6 @@ func place_simple_building() -> bool:
 	update_all_crop_speeds()
 
 	return true
-
 
 # --------------------------------------------------
 # REMOVING BUILDINGS

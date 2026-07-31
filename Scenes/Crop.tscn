@@ -1,14 +1,21 @@
 [gd_scene format=3 uid="uid://dxoaujptd6wsc"]
 
 [ext_resource type="Script" uid="uid://bcvpj16ljkmdm" path="res://Scenes/crop.gd" id="1_iww4e"]
-[ext_resource type="Resource" uid="uid://hgrf25r8m0o0" path="res://Materials/crop_data.tres" id="2_dmuak"]
-
-[sub_resource type="BoxMesh" id="BoxMesh_fhevo"]
-size = Vector3(3, 0.6, 3)
+[ext_resource type="PackedScene" uid="uid://cv4ndgpif88u6" path="res://Assests/Models/Crops/Crop_wheat_stage_04.glb" id="2_7f8m1"]
+[ext_resource type="PackedScene" uid="uid://o2oplr3ch5jd" path="res://Assests/Models/Crops/Crop_wheat_stage_01.glb" id="2_dmuak"]
+[ext_resource type="PackedScene" uid="uid://co5wa1xgadhtj" path="res://Assests/Models/Crops/Crop_wheat_stage_02.glb" id="3_iaeuw"]
+[ext_resource type="PackedScene" uid="uid://bpa88my3p7ujj" path="res://Assests/Models/Crops/Crop_wheat_stage_03.glb" id="5_jvy8c"]
 
 [node name="Crop" type="Node3D" unique_id=1933047879]
 script = ExtResource("1_iww4e")
-building_data = ExtResource("2_dmuak")
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=890356318]
-mesh = SubResource("BoxMesh_fhevo")
+[node name="Stage1" parent="." unique_id=237986072 instance=ExtResource("2_dmuak")]
+
+[node name="Stage2" parent="." unique_id=378924440 instance=ExtResource("3_iaeuw")]
+visible = false
+
+[node name="Stage3" parent="." unique_id=9084160 instance=ExtResource("5_jvy8c")]
+visible = false
+
+[node name="Stage4" parent="." unique_id=2134351835 instance=ExtResource("2_7f8m1")]
+visible = false

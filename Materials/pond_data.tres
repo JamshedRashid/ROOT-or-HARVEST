@@ -1,13 +1,14 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://dpsu5gxfqve7c"]
 
 [ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/building_data.gd" id="1_v0n4a"]
+[ext_resource type="PackedScene" uid="uid://bhi7ht2epkw2l" path="res://Scenes/Pond.tscn" id="1_xgmlw"]
 
 [resource]
 script = ExtResource("1_v0n4a")
 display_name = "Pond"
 building_type = "pond"
 build_cost = 100
-footprint = Vector2i(2, 2)
+building_scene = ExtResource("1_xgmlw")
 influence_type = 1
 influence_multipliers = Array[float]([2.0, 1.5])
 metadata/_custom_type_script = "uid://bb2jc6t00nctj"

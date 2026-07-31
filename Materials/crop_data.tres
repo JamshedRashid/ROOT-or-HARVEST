@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="CropData" format=3 uid="uid://hgrf25r8m0o0"]
 
+[ext_resource type="PackedScene" uid="uid://dxoaujptd6wsc" path="res://Scenes/Crop.tscn" id="1_fc451"]
 [ext_resource type="Script" uid="uid://cvexxrsrttivu" path="res://Scripts/crop_data.gd" id="1_uh6j2"]
 
 [resource]
@@ -7,8 +8,8 @@ resource_name = "wheat"
 script = ExtResource("1_uh6j2")
 growth_time = 40.0
 harvest_amount = 3
-produced_resource = "fuck"
 display_name = "Wheat Field"
 building_type = "crop"
 build_cost = 50
+building_scene = ExtResource("1_fc451")
 metadata/_custom_type_script = "uid://cvexxrsrttivu"

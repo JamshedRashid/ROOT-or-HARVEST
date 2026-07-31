@@ -2,7 +2,10 @@ extends Building
 class_name Crop
 
 
-@onready var crop_mesh: MeshInstance3D = $Mesh
+@onready var stage_1: Node3D = $Stage1
+@onready var stage_2: Node3D = $Stage2
+@onready var stage_3: Node3D = $Stage3
+@onready var stage_4: Node3D = $Stage4
 
 var crop_data: CropData
 
@@ -10,7 +13,6 @@ var growth_progress: float = 0.0
 var growth_speed: float = 1.0
 var is_finished: bool = false
 
-var crop_material: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -22,10 +24,7 @@ func _ready() -> void:
 		push_error("Crop needs a CropData resource.")
 		return
 
-	crop_material = StandardMaterial3D.new()
-	crop_material.albedo_color = Color(0.2, 0.8, 0.2)
 
-	crop_mesh.material_override = crop_material
 
 	update_visual()
 
@@ -79,11 +78,7 @@ func finish_growing() -> void:
 	is_finished = true
 	growth_progress = 1.0
 
-	crop_material.albedo_color = Color(
-		0.8,
-		0.9,
-		0.1
-	)
+
 
 	update_visual()
 
@@ -98,11 +93,7 @@ func try_harvest() -> bool:
 	growth_progress = 0.0
 	is_finished = false
 
-	crop_material.albedo_color = Color(
-		0.2,
-		0.8,
-		0.2
-	)
+
 
 	update_visual()
 
@@ -114,19 +105,13 @@ func get_crop_data() -> CropData:
 	return crop_data
 	
 func update_visual() -> void:
-	if crop_mesh == null:
-		return
-
-	var height_scale: float = lerpf(
-		0.2,
-		1.0,
-		growth_progress
+	stage_1.visible = growth_progress < 0.25
+	stage_2.visible = (
+		growth_progress >= 0.25
+		and growth_progress < 0.50
 	)
-
-	crop_mesh.scale = Vector3(
-		1.0,
-		height_scale,
-		1.0
+	stage_3.visible = (
+		growth_progress >= 0.50
+		and growth_progress < 0.75
 	)
-
-	crop_mesh.position.y = 0.3 * height_scale
+	stage_4.visible = growth_progress >= 0.75
