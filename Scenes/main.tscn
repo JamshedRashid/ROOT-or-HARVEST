@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://81464bjjo7pi" path="res://Scripts/grid_manager.gd" id="4_6bp64"]
 [ext_resource type="Resource" uid="uid://bvob6b1q12kr7" path="res://Materials/large_building_data.tres" id="5_344ge"]
 [ext_resource type="Script" uid="uid://dosenhkpbu8jf" path="res://Scenes/ui.gd" id="8_344ge"]
+[ext_resource type="PackedScene" uid="uid://ccn30mn6vvb26" path="res://Assests/Models/Pond/pond_01.glb" id="9_ynf5e"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_fhevo"]
 size = Vector3(64, 0.2, 64)
@@ -95,6 +96,9 @@ text = "Large Building - $200"
 [node name="MoneyLabel" type="Label" parent="UI/BuildMenu/MenuLayout" unique_id=1728852730]
 layout_mode = 2
 text = "Money: $500"
+
+[node name="pond_01" parent="." unique_id=1599771571 instance=ExtResource("9_ynf5e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6249425, 2.9700003, 0.033762217)
 
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/CropButton" to="UI" method="_on_crop_button_pressed"]
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/PondButton" to="UI" method="_on_pond_button_pressed"]
