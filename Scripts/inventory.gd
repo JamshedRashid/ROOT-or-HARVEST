@@ -39,6 +39,28 @@ func get_resource_amount(
 ) -> int:
 	return resources.get(resource_name, 0)
 	
+func remove_resource(
+	resource_name: String,
+	amount: int
+) -> bool:
+	if amount <= 0:
+		push_warning("Resource amount must be greater than zero.")
+		return false
+
+	if get_resource_amount(resource_name) < amount:
+		print("Not enough ", resource_name, " to remove.")
+		return false
+
+	resources[resource_name] -= amount
+
+	print(
+		resource_name.capitalize(),
+		": ",
+		resources[resource_name]
+	)
+
+	return true
+		
 func has_enough_money(amount: int) -> bool:
 	return money >= amount
 

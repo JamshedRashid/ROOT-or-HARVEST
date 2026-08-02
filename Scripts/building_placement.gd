@@ -31,11 +31,12 @@ var selected_building_color: Color = Color(0.2, 0.8, 0.2)
 var selected_building_footprint: Vector2i = Vector2i.ONE
 
 var selected_building_data: BuildingData
-
+var placement_mode_active: bool = false
+var session_buildings: Array[Dictionary] = []
 
 func _ready() -> void:
 	create_preview()
-	select_crop()
+	
 
 
 func _process(_delta: float) -> void:
@@ -100,7 +101,8 @@ func select_building(data: BuildingData) -> void:
 		return
 
 	selected_building_data = data
-
+	placement_mode_active = true
+	
 	selected_building_size = data.preview_size
 	selected_building_color = data.preview_color
 	selected_building_footprint = data.footprint
@@ -140,7 +142,47 @@ func get_selected_visual_size() -> Vector3:
 # --------------------------------------------------
 # PREVIEW
 # --------------------------------------------------
+func stop_placement() -> void:
+	placement_mode_active = false
+	current_position_is_valid = false
+	hide_preview()
+	
+	if preview_building != null:
+		preview_building.visible = false
 
+func finish_placement() -> void:
+	session_buildings.clear()
+	stop_placement()
+	print("Placement confirmed.")
+
+
+func cancel_placement_session() -> void:
+	var refund_amount: int = 0
+
+	for entry: Dictionary in session_buildings:
+		var building: Node3D = entry["building"] as Node3D
+		var grid_position: Vector2i = entry["grid_position"]
+		var build_cost: int = entry["build_cost"]
+
+		if not is_instance_valid(building):
+			continue
+
+		if building is Crop:
+			remove_crop_reference(building)
+
+		grid_manager.remove_building(grid_position)
+		building.queue_free()
+		refund_amount += build_cost
+
+	session_buildings.clear()
+
+	if refund_amount > 0:
+		inventory.add_money(refund_amount)
+		print("Placement cancelled. Refunded $", refund_amount)
+
+	update_all_crop_speeds()
+	stop_placement()
+			
 func create_preview() -> void:
 	preview_building = MeshInstance3D.new()
 
@@ -172,6 +214,9 @@ func update_preview_shape() -> void:
 
 
 func update_preview() -> void:
+	if preview_building == null:
+		return
+
 	if camera == null:
 		hide_preview()
 		return
@@ -206,7 +251,7 @@ func update_preview() -> void:
 		return
 
 	mouse_is_on_ground = true
-	preview_building.visible = true
+	preview_building.visible = placement_mode_active
 
 	var snapped_position: Vector3 = (
 		grid_manager.grid_to_world(
@@ -243,11 +288,12 @@ func update_preview() -> void:
 	)
 
 	current_position_is_valid = (
-		grid_manager.can_place_footprint(
+		placement_mode_active
+		and grid_manager.can_place_footprint(
 			current_grid_position,
 			selected_building_footprint
-		)
 	)
+)
 
 	update_preview_color()
 
@@ -285,6 +331,9 @@ func update_preview_color() -> void:
 # --------------------------------------------------
 
 func place_building() -> void:
+	
+	if not placement_mode_active:
+		return
 	if not mouse_is_on_ground:
 		return
 
@@ -361,7 +410,12 @@ func place_selected_building() -> bool:
 
 	if new_building is Crop:
 		crops[current_grid_position] = new_building as Crop
-
+	
+	session_buildings.append({
+	"building": new_building,
+	"grid_position": current_grid_position,
+	"build_cost": selected_building_data.build_cost
+})
 	print(
 		"Placed ",
 		selected_building_data.display_name,
@@ -457,9 +511,15 @@ func harvest_crop(grid_position: Vector2i) -> void:
 			push_error("Harvested crop has no CropData.")
 			return
 
-		var resource_name: String = (
-			harvested_crop_data.produced_resource
+		var produced_item: ItemData = (
+			harvested_crop_data.produced_item
 		)
+
+		if produced_item == null:
+			push_error("CropData has no Produced Item assigned.")
+			return
+
+		var resource_name: String = produced_item.item_id
 
 		var harvest_amount: int = (
 			harvested_crop_data.harvest_amount

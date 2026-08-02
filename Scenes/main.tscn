@@ -8,7 +8,6 @@
 [ext_resource type="Script" uid="uid://81464bjjo7pi" path="res://Scripts/grid_manager.gd" id="4_6bp64"]
 [ext_resource type="Resource" uid="uid://bvob6b1q12kr7" path="res://Materials/large_building_data.tres" id="5_344ge"]
 [ext_resource type="Script" uid="uid://dosenhkpbu8jf" path="res://Scenes/ui.gd" id="8_344ge"]
-[ext_resource type="PackedScene" uid="uid://ccn30mn6vvb26" path="res://Assests/Models/Pond/pond_01.glb" id="9_ynf5e"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_fhevo"]
 size = Vector3(64, 0.2, 64)
@@ -97,9 +96,43 @@ text = "Large Building - $200"
 layout_mode = 2
 text = "Money: $500"
 
-[node name="pond_01" parent="." unique_id=1599771571 instance=ExtResource("9_ynf5e")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6249425, 2.9700003, 0.033762217)
+[node name="ShopButton" type="Button" parent="UI" unique_id=1266521320]
+custom_minimum_size = Vector2(120, 50)
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -31.0
+offset_right = 56.0
+grow_vertical = 0
+text = "BUILD
+"
+
+[node name="PlacementControls" type="HBoxContainer" parent="UI" unique_id=1092625015]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -122.0
+offset_top = -50.0
+offset_right = 122.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 12
+
+[node name="DoneButton" type="Button" parent="UI/PlacementControls" unique_id=1385800169]
+custom_minimum_size = Vector2(120, 50)
+layout_mode = 2
+text = "✓ DONE"
+
+[node name="CancelButton" type="Button" parent="UI/PlacementControls" unique_id=1664682764]
+custom_minimum_size = Vector2(120, 50)
+layout_mode = 2
+text = "✕ CANCEL"
 
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/CropButton" to="UI" method="_on_crop_button_pressed"]
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/PondButton" to="UI" method="_on_pond_button_pressed"]
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/LargeBuildingButton" to="UI" method="_on_large_building_button_pressed"]
+[connection signal="pressed" from="UI/ShopButton" to="UI" method="_on_shop_button_pressed"]
+[connection signal="pressed" from="UI/PlacementControls/DoneButton" to="UI" method="_on_done_button_pressed"]
+[connection signal="pressed" from="UI/PlacementControls/CancelButton" to="UI" method="_on_cancel_button_pressed"]

@@ -2,12 +2,14 @@
 
 [ext_resource type="PackedScene" uid="uid://dxoaujptd6wsc" path="res://Scenes/Crop.tscn" id="1_fc451"]
 [ext_resource type="Script" uid="uid://cvexxrsrttivu" path="res://Scripts/crop_data.gd" id="1_uh6j2"]
+[ext_resource type="Resource" uid="uid://ceqklcdee0gg6" path="res://Materials/wheat_item.tres" id="2_tb05s"]
 
 [resource]
 resource_name = "wheat"
 script = ExtResource("1_uh6j2")
 growth_time = 40.0
 harvest_amount = 3
+produced_item = ExtResource("2_tb05s")
 display_name = "Wheat Field"
 building_type = "crop"
 build_cost = 50
