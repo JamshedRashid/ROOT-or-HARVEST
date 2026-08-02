@@ -12,4 +12,6 @@ display_name = "Wheat Field"
 building_type = "crop"
 build_cost = 50
 building_scene = ExtResource("1_fc451")
+preview_size = Vector3(3, 0.6, 3)
+preview_color = Color(0.2, 0.8, 0.2, 1)
 metadata/_custom_type_script = "uid://cvexxrsrttivu"

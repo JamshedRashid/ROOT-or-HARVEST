@@ -22,7 +22,7 @@ var current_world_position: Vector3 = Vector3.ZERO
 var mouse_is_on_ground: bool = false
 var current_position_is_valid: bool = false
 
-var selected_building_type: String = "crop"
+
 var selected_building_size: Vector3 = Vector3(3.0, 0.6, 3.0)
 var selected_building_color: Color = Color(0.2, 0.8, 0.2)
 
@@ -94,68 +94,32 @@ func handle_left_click() -> void:
 # BUILDING SELECTION
 # --------------------------------------------------
 
-func select_pond() -> void:
-	selected_building_type = "pond"
-	selected_building_data = pond_data
+func select_building(data: BuildingData) -> void:
+	if data == null:
+		push_error("Cannot select building: BuildingData is missing.")
+		return
 
-	selected_building_size = Vector3(
-		3.0,
-		0.4,
-		3.0
-	)
+	selected_building_data = data
 
-	if selected_building_data != null:
-		selected_building_footprint = selected_building_data.footprint
-	else:
-		selected_building_footprint = Vector2i.ONE
-		
-	selected_building_color = Color(0.1, 0.4, 1.0)
+	selected_building_size = data.preview_size
+	selected_building_color = data.preview_color
+	selected_building_footprint = data.footprint
 
 	update_preview_shape()
-	print("Selected: Pond")
+	print("Selected: ", data.display_name)
+
+
+func select_pond() -> void:
+	select_building(pond_data)
 
 
 func select_crop() -> void:
-	selected_building_type = "crop"
-	selected_building_data = crop_data
-
-	selected_building_size = Vector3(
-		3.0,
-		0.6,
-		3.0
-	)
-
-	if selected_building_data != null:
-		selected_building_footprint = selected_building_data.footprint
-	else:
-		selected_building_footprint = Vector2i.ONE
-		
-	selected_building_color = Color(0.2, 0.8, 0.2)
-
-	update_preview_shape()
-	print("Selected: Crop")
+	select_building(crop_data)
 
 
 func select_large_building() -> void:
-	selected_building_type = "large_building"
-	selected_building_data = large_building_data
-
-	selected_building_size = Vector3(
-		3.0,
-		3.0,
-		3.0
-	)
-
-	if selected_building_data != null:
-		selected_building_footprint = selected_building_data.footprint
-	else:
-		selected_building_footprint = Vector2i.ONE
-
-	selected_building_color = Color(0.5, 0.5, 0.5)
-
-	update_preview_shape()
-	print("Selected: Large Building")
-
+	select_building(large_building_data)
+	
 func get_selected_visual_size() -> Vector3:
 	var extra_x: float = (
 		(selected_building_footprint.x - 1)
@@ -560,47 +524,6 @@ func calculate_crop_growth_speed(
 	return growth_speed
 
 
-func get_nearest_building_distance(
-	start_position: Vector2i,
-	wanted_type: String
-) -> int:
-	var nearest_distance: int = 999
-
-	for building_position: Vector2i in (
-		grid_manager.get_all_positions()
-	):
-		var building: Node3D = (
-			grid_manager.get_building(
-				building_position
-			)
-		)
-
-		if building == null:
-			continue
-
-		var building_type: String = building.get_meta(
-			"building_type",
-			"unknown"
-		)
-
-		if building_type != wanted_type:
-			continue
-
-		var distance: int = (
-			abs(
-				start_position.x
-				- building_position.x
-			)
-			+ abs(
-				start_position.y
-				- building_position.y
-			)
-		)
-
-		if distance < nearest_distance:
-			nearest_distance = distance
-
-	return nearest_distance
 
 func get_distance_to_building(
 	start_position: Vector2i,
