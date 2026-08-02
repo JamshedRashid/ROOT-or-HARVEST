@@ -12,7 +12,7 @@ albedo_color = Color(0.14901961, 0.54509807, 0.8235294, 1)
 [node name="Pond" type="Node3D" unique_id=868031432]
 script = ExtResource("1_abhtr")
 
-[node name="pond_fiinal" parent="." unique_id=215288802 instance=ExtResource("2_vn302")]
+[node name="pond" parent="." unique_id=215288802 instance=ExtResource("2_vn302")]
 transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, -0.2, 0)
 
 [node name="Mesh" type="MeshInstance3D" parent="." unique_id=1047808711]

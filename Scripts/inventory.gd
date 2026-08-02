@@ -1,7 +1,7 @@
 extends Node
 
 signal money_changed(new_amount: int)
-
+signal resource_changed(resource_name: String, new_amount: int)
 @export var starting_money: int = 5000
 
 var money: int
@@ -27,7 +27,7 @@ func add_resource(
 		resources[resource_name] = 0
 
 	resources[resource_name] += amount
-
+	resource_changed.emit(resource_name, resources[resource_name])
 	print(
 		resource_name.capitalize(),
 		": ",
@@ -52,7 +52,7 @@ func remove_resource(
 		return false
 
 	resources[resource_name] -= amount
-
+	resource_changed.emit(resource_name, resources[resource_name])
 	print(
 		resource_name.capitalize(),
 		": ",

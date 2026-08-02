@@ -130,9 +130,87 @@ custom_minimum_size = Vector2(120, 50)
 layout_mode = 2
 text = "✕ CANCEL"
 
+[node name="SellMenu" type="PanelContainer" parent="UI" unique_id=798737660]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -275.0
+offset_top = -175.0
+offset_right = 275.0
+offset_bottom = 175.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MenuLayout" type="VBoxContainer" parent="UI/SellMenu" unique_id=1197131729]
+layout_mode = 2
+
+[node name="TitleRow" type="HBoxContainer" parent="UI/SellMenu/MenuLayout" unique_id=911480968]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="UI/SellMenu/MenuLayout/TitleRow" unique_id=1266034700]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SELL WHEAT"
+
+[node name="CloseButton" type="Button" parent="UI/SellMenu/MenuLayout/TitleRow" unique_id=802330274]
+custom_minimum_size = Vector2(45, 45)
+layout_mode = 2
+text = "×"
+
+[node name="WheatAmountLabel" type="Label" parent="UI/SellMenu/MenuLayout" unique_id=478059778]
+layout_mode = 2
+text = "Wheat available: 0"
+
+[node name="QuantityRow" type="HBoxContainer" parent="UI/SellMenu/MenuLayout" unique_id=116015435]
+layout_mode = 2
+alignment = 1
+
+[node name="MinusButton" type="Button" parent="UI/SellMenu/MenuLayout/QuantityRow" unique_id=2068497486]
+custom_minimum_size = Vector2(55, 50)
+layout_mode = 2
+text = "-"
+
+[node name="QuantityLabel" type="Label" parent="UI/SellMenu/MenuLayout/QuantityRow" unique_id=1536978864]
+custom_minimum_size = Vector2(70, 50)
+layout_mode = 2
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PlusButton" type="Button" parent="UI/SellMenu/MenuLayout/QuantityRow" unique_id=1333325576]
+custom_minimum_size = Vector2(55, 50)
+layout_mode = 2
+text = "+"
+
+[node name="SellButtonRow" type="HBoxContainer" parent="UI/SellMenu/MenuLayout" unique_id=84275336]
+layout_mode = 2
+
+[node name="SellSelectedButton" type="Button" parent="UI/SellMenu/MenuLayout/SellButtonRow" unique_id=1702137278]
+layout_mode = 2
+text = "SELL SELECTED"
+
+[node name="SellAllButton" type="Button" parent="UI/SellMenu/MenuLayout/SellButtonRow" unique_id=1257431994]
+layout_mode = 2
+text = "SELL ALL"
+
+[node name="SellMenuButton" type="Button" parent="UI" unique_id=1578641608]
+offset_left = 1005.0
+offset_right = 1155.0
+offset_bottom = 70.0
+text = "SELL"
+
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/CropButton" to="UI" method="_on_crop_button_pressed"]
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/PondButton" to="UI" method="_on_pond_button_pressed"]
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/LargeBuildingButton" to="UI" method="_on_large_building_button_pressed"]
 [connection signal="pressed" from="UI/ShopButton" to="UI" method="_on_shop_button_pressed"]
 [connection signal="pressed" from="UI/PlacementControls/DoneButton" to="UI" method="_on_done_button_pressed"]
 [connection signal="pressed" from="UI/PlacementControls/CancelButton" to="UI" method="_on_cancel_button_pressed"]
+[connection signal="pressed" from="UI/SellMenu/MenuLayout/TitleRow/CloseButton" to="UI" method="_on_close_button_pressed"]
+[connection signal="pressed" from="UI/SellMenu/MenuLayout/QuantityRow/MinusButton" to="UI" method="_on_minus_button_pressed"]
+[connection signal="pressed" from="UI/SellMenu/MenuLayout/QuantityRow/PlusButton" to="UI" method="_on_plus_button_pressed"]
+[connection signal="pressed" from="UI/SellMenu/MenuLayout/SellButtonRow/SellSelectedButton" to="UI" method="_on_sell_selected_button_pressed"]
+[connection signal="pressed" from="UI/SellMenu/MenuLayout/SellButtonRow/SellAllButton" to="UI" method="_on_sell_all_button_pressed"]
+[connection signal="pressed" from="UI/SellMenuButton" to="UI" method="_on_sell_menu_button_pressed"]
