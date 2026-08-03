@@ -7,9 +7,11 @@ const SAVE_PATH: String = "user://savegame.json"
 @onready var grid_manager: GridManager = $"../GridManager"
 @onready var building_placement: Node3D = $"../BuildingPlacement"
 
-
 func _ready() -> void:
 	print("SaveManager ready.")
+
+	if FileAccess.file_exists(SAVE_PATH):
+		load_game.call_deferred()
 
 
 # --------------------------------------------------

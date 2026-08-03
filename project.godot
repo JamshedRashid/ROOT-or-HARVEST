@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="project Harvest"
-run/main_scene="uid://t6rdvicqsiam"
+run/main_scene="uid://c3l8dk4pk6v7k"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
 

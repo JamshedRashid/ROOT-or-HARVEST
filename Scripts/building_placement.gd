@@ -8,7 +8,7 @@ extends Node3D
 
 @onready var inventory: Node = $"../Inventory"
 @onready var grid_manager: GridManager = $"../GridManager"
-
+@onready var save_manager: Node = $"../SaveManager"
 
 # Grid position -> Crop node
 var crops: Dictionary = {}
@@ -153,7 +153,8 @@ func stop_placement() -> void:
 func finish_placement() -> void:
 	session_buildings.clear()
 	stop_placement()
-	print("Placement confirmed.")
+	save_manager.save_game()
+	print("Placement confirmed and game autosaved.")
 
 
 func cancel_placement_session() -> void:
@@ -529,7 +530,9 @@ func harvest_crop(grid_position: Vector2i) -> void:
 			resource_name,
 			harvest_amount
 		)
-
+		
+		save_manager.save_game()
+		
 		print(
 			"Added ",
 			harvest_amount,

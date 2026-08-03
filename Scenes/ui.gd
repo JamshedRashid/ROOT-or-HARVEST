@@ -9,6 +9,8 @@ extends CanvasLayer
 @onready var sell_menu: PanelContainer = $SellMenu
 @onready var wheat_amount_label: Label = $SellMenu/MenuLayout/WheatAmountLabel
 @onready var quantity_label: Label = $SellMenu/MenuLayout/QuantityRow/QuantityLabel
+@onready var save_manager: Node = $"../SaveManager"
+
 
 const WHEAT_SELL_PRICE: int = 10
 var selected_sell_quantity: int = 1
@@ -115,9 +117,20 @@ func _on_sell_selected_button_pressed() -> void:
 	)
 
 	if inventory.remove_resource("wheat", amount_to_sell):
-		inventory.add_money(amount_to_sell * WHEAT_SELL_PRICE)
+		inventory.add_money(
+			amount_to_sell * WHEAT_SELL_PRICE
+		)
+
+		save_manager.save_game()
+
 		selected_sell_quantity = 1
 		update_quantity_label()
+
+		print(
+			"Sold ",
+			amount_to_sell,
+			" wheat and autosaved."
+		)
 
 
 func _on_sell_all_button_pressed() -> void:
@@ -128,6 +141,17 @@ func _on_sell_all_button_pressed() -> void:
 		return
 
 	if inventory.remove_resource("wheat", wheat_available):
-		inventory.add_money(wheat_available * WHEAT_SELL_PRICE)
+		inventory.add_money(
+			wheat_available * WHEAT_SELL_PRICE
+		)
+
+		save_manager.save_game()
+
 		selected_sell_quantity = 1
 		update_quantity_label()
+
+		print(
+			"Sold ",
+			wheat_available,
+			" wheat and autosaved."
+		)

@@ -5,6 +5,9 @@ class_name SellingSystem
 @export var inventory: Node
 @export var test_item: ItemData
 
+@onready var save_manager: Node = $"../SaveManager"
+
+
 func sell_item(item: ItemData, amount: int) -> bool:
 	if inventory == null:
 		push_error("SellingSystem has no Inventory assigned.")
@@ -24,19 +27,16 @@ func sell_item(item: ItemData, amount: int) -> bool:
 	var money_earned: int = item.sell_price * amount
 	inventory.add_money(money_earned)
 
+	save_manager.save_game()
+
 	print(
 		"Sold ",
 		amount,
 		" ",
 		item.display_name,
 		" for $",
-		money_earned
+		money_earned,
+		" and autosaved."
 	)
 
 	return true
-	
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey:
-		if event.pressed and not event.echo:
-			if event.keycode == KEY_S:
-				sell_item(test_item, 1)
