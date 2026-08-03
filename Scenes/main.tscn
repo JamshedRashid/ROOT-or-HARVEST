@@ -9,6 +9,7 @@
 [ext_resource type="Resource" uid="uid://bvob6b1q12kr7" path="res://Materials/large_building_data.tres" id="5_344ge"]
 [ext_resource type="Script" uid="uid://dosenhkpbu8jf" path="res://Scenes/ui.gd" id="8_344ge"]
 [ext_resource type="Script" uid="uid://klltvbborekw" path="res://Scenes/save_manager.gd" id="9_ynf5e"]
+[ext_resource type="PackedScene" uid="uid://cqud5lxo3ph6b" path="res://Assests/Models/Crops/crop_04.glb" id="9_ynf5e"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_fhevo"]
 size = Vector3(64, 0.2, 64)
@@ -97,114 +98,11 @@ text = "Large Building - $200"
 layout_mode = 2
 text = "Money: $500"
 
-[node name="ShopButton" type="Button" parent="UI" unique_id=1266521320]
-custom_minimum_size = Vector2(120, 50)
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_top = -31.0
-offset_right = 56.0
-grow_vertical = 0
-text = "BUILD
-"
+[node name="pond_01" parent="." unique_id=1599771571]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6249425, 2.9700003, 0.033762217)
 
-[node name="PlacementControls" type="HBoxContainer" parent="UI" unique_id=1092625015]
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -122.0
-offset_top = -50.0
-offset_right = 122.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_override_constants/separation = 12
-
-[node name="DoneButton" type="Button" parent="UI/PlacementControls" unique_id=1385800169]
-custom_minimum_size = Vector2(120, 50)
-layout_mode = 2
-text = "✓ DONE"
-
-[node name="CancelButton" type="Button" parent="UI/PlacementControls" unique_id=1664682764]
-custom_minimum_size = Vector2(120, 50)
-layout_mode = 2
-text = "✕ CANCEL"
-
-[node name="SellMenu" type="PanelContainer" parent="UI" unique_id=798737660]
-visible = false
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -275.0
-offset_top = -175.0
-offset_right = 275.0
-offset_bottom = 175.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="MenuLayout" type="VBoxContainer" parent="UI/SellMenu" unique_id=1197131729]
-layout_mode = 2
-
-[node name="TitleRow" type="HBoxContainer" parent="UI/SellMenu/MenuLayout" unique_id=911480968]
-layout_mode = 2
-
-[node name="TitleLabel" type="Label" parent="UI/SellMenu/MenuLayout/TitleRow" unique_id=1266034700]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "SELL WHEAT"
-
-[node name="CloseButton" type="Button" parent="UI/SellMenu/MenuLayout/TitleRow" unique_id=802330274]
-custom_minimum_size = Vector2(45, 45)
-layout_mode = 2
-text = "×"
-
-[node name="WheatAmountLabel" type="Label" parent="UI/SellMenu/MenuLayout" unique_id=478059778]
-layout_mode = 2
-text = "Wheat available: 0"
-
-[node name="QuantityRow" type="HBoxContainer" parent="UI/SellMenu/MenuLayout" unique_id=116015435]
-layout_mode = 2
-alignment = 1
-
-[node name="MinusButton" type="Button" parent="UI/SellMenu/MenuLayout/QuantityRow" unique_id=2068497486]
-custom_minimum_size = Vector2(55, 50)
-layout_mode = 2
-text = "-"
-
-[node name="QuantityLabel" type="Label" parent="UI/SellMenu/MenuLayout/QuantityRow" unique_id=1536978864]
-custom_minimum_size = Vector2(70, 50)
-layout_mode = 2
-text = "1"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="PlusButton" type="Button" parent="UI/SellMenu/MenuLayout/QuantityRow" unique_id=1333325576]
-custom_minimum_size = Vector2(55, 50)
-layout_mode = 2
-text = "+"
-
-[node name="SellButtonRow" type="HBoxContainer" parent="UI/SellMenu/MenuLayout" unique_id=84275336]
-layout_mode = 2
-
-[node name="SellSelectedButton" type="Button" parent="UI/SellMenu/MenuLayout/SellButtonRow" unique_id=1702137278]
-layout_mode = 2
-text = "SELL SELECTED"
-
-[node name="SellAllButton" type="Button" parent="UI/SellMenu/MenuLayout/SellButtonRow" unique_id=1257431994]
-layout_mode = 2
-text = "SELL ALL"
-
-[node name="SellMenuButton" type="Button" parent="UI" unique_id=1578641608]
-offset_left = 1005.0
-offset_right = 1155.0
-offset_bottom = 70.0
-text = "SELL"
-
-[node name="SaveManager" type="Node" parent="." unique_id=1437279735]
-script = ExtResource("9_ynf5e")
+[node name="crop_04" parent="." unique_id=1720822984 instance=ExtResource("9_ynf5e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.73743, 0.050000116, 1.0166943)
 
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/CropButton" to="UI" method="_on_crop_button_pressed"]
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/PondButton" to="UI" method="_on_pond_button_pressed"]

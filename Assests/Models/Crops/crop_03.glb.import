@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://co5wa1xgadhtj"
-path="res://.godot/imported/Crop_wheat_stage_02.glb-80b8b56f464591ed0552930340cb6514.scn"
+uid="uid://bmo7tqih6y32g"
+path="res://.godot/imported/crop_03.glb-8123468d8dc73d0cc03d9dfca995ac44.scn"
 
 [deps]
 
-source_file="res://Assests/Models/Crops/Crop_wheat_stage_02.glb"
-dest_files=["res://.godot/imported/Crop_wheat_stage_02.glb-80b8b56f464591ed0552930340cb6514.scn"]
+source_file="res://Assests/Models/Crops/crop_03.glb"
+dest_files=["res://.godot/imported/crop_03.glb-8123468d8dc73d0cc03d9dfca995ac44.scn"]
 
 [params]
 
