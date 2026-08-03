@@ -471,7 +471,9 @@ func remove_building() -> void:
 	)
 
 	update_all_crop_speeds()
-
+	save_manager.save_game()
+	
+	print("Building removal autosaved.")
 
 func remove_crop_reference(crop_node: Node3D) -> void:
 	var crop_position_to_remove: Variant = null

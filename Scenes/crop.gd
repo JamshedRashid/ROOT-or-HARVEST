@@ -105,13 +105,16 @@ func get_crop_data() -> CropData:
 	return crop_data
 	
 func update_visual() -> void:
-	stage_1.visible = growth_progress < 0.25
+	stage_1.visible = growth_progress < 0.33
+
 	stage_2.visible = (
-		growth_progress >= 0.25
-		and growth_progress < 0.50
+		growth_progress >= 0.33
+		and growth_progress < 0.66
 	)
+
 	stage_3.visible = (
-		growth_progress >= 0.50
-		and growth_progress < 0.75
+		growth_progress >= 0.66
+		and growth_progress < 1.0
 	)
-	stage_4.visible = growth_progress >= 0.75
+
+	stage_4.visible = growth_progress >= 1.0
