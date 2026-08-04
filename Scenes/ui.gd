@@ -10,6 +10,7 @@ extends CanvasLayer
 @onready var wheat_amount_label: Label = $SellMenu/MenuLayout/WheatAmountLabel
 @onready var quantity_label: Label = $SellMenu/MenuLayout/QuantityRow/QuantityLabel
 @onready var save_manager: Node = $"../SaveManager"
+@onready var coin_amount_label: Label = $CoinDisplay/CoinRow/CoinAmountLabel
 
 
 const WHEAT_SELL_PRICE: int = 10
@@ -51,6 +52,7 @@ func _ready() -> void:
 
 func _on_money_changed(new_amount: int) -> void:
 	money_label.text = "Money: $" + str(new_amount)
+	coin_amount_label.text = str(new_amount)
 
 func update_selected_button(selected_type: String) -> void:
 	crop_button.button_pressed = selected_type == "crop"
