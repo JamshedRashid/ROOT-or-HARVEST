@@ -175,3 +175,63 @@ position = Vector2i(0, 36)
 size = Vector2i(627, 100)
 ok_button_text = "START NEW GAME"
 dialog_text = "Starting a new game will permanently delete your previous farm. Are you sure?"
+
+[node name="SettingsPanel" type="PanelContainer" parent="." unique_id=910950267]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CenterContainer" type="CenterContainer" parent="SettingsPanel" unique_id=1136143289]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="SettingsPanel/CenterContainer" unique_id=2003591899]
+layout_mode = 2
+
+[node name="SettingsTitle" type="Label" parent="SettingsPanel/CenterContainer/VBoxContainer" unique_id=2121024358]
+layout_mode = 2
+text = "SETTINGS"
+
+[node name="MusicRow" type="HBoxContainer" parent="SettingsPanel/CenterContainer/VBoxContainer" unique_id=1248174912]
+layout_mode = 2
+
+[node name="MusicLabel" type="Label" parent="SettingsPanel/CenterContainer/VBoxContainer/MusicRow" unique_id=848383684]
+layout_mode = 2
+text = "MUSIC VOLUME"
+
+[node name="MusicSlider" type="HSlider" parent="SettingsPanel/CenterContainer/VBoxContainer/MusicRow" unique_id=373728611]
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 2
+value = 80.0
+
+[node name="SfxRow" type="HBoxContainer" parent="SettingsPanel/CenterContainer/VBoxContainer" unique_id=1108433225]
+layout_mode = 2
+
+[node name="SfxSlider" type="HSlider" parent="SettingsPanel/CenterContainer/VBoxContainer/SfxRow" unique_id=1451711570]
+custom_minimum_size = Vector2(250, 0)
+layout_mode = 2
+value = 80.0
+
+[node name="SfxLabel" type="Label" parent="SettingsPanel/CenterContainer/VBoxContainer/SfxRow" unique_id=1008146733]
+layout_mode = 2
+text = "Sound Effects"
+
+[node name="VibrationRow" type="HBoxContainer" parent="SettingsPanel/CenterContainer/VBoxContainer" unique_id=201040226]
+layout_mode = 2
+
+[node name="VibrationLabel" type="Label" parent="SettingsPanel/CenterContainer/VBoxContainer/VibrationRow" unique_id=1153270157]
+layout_mode = 2
+text = "Vibration"
+
+[node name="VibrationToggle" type="CheckButton" parent="SettingsPanel/CenterContainer/VBoxContainer/VibrationRow" unique_id=1028654340]
+layout_mode = 2
+
+[node name="BackButton" type="Button" parent="SettingsPanel/CenterContainer/VBoxContainer" unique_id=1999886126]
+layout_mode = 2
+text = "BACK"
+
+[connection signal="value_changed" from="SettingsPanel/CenterContainer/VBoxContainer/MusicRow/MusicSlider" to="." method="_on_music_slider_value_changed"]
+[connection signal="value_changed" from="SettingsPanel/CenterContainer/VBoxContainer/SfxRow/SfxSlider" to="." method="_on_sfx_slider_value_changed"]

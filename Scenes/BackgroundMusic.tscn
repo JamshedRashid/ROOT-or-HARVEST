@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dq1rndncns7tr"]
+
+
+[node name="MenuMusic" type="AudioStreamPlayer" unique_id=644156640]
+autoplay = true
+bus = &"Music"
