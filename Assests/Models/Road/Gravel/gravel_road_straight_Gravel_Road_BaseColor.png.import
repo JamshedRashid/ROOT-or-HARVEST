@@ -1,0 +1,44 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://htk4v1i2tr8d"
+path.s3tc="res://.godot/imported/gravel_road_straight_Gravel_Road_BaseColor.png-ce8f9e399c89d10bdbd350af201ecc72.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "0076adfb90473c7b9193dbfe24f2794a"
+}
+
+[deps]
+
+source_file="res://Assests/Models/Road/Gravel/gravel_road_straight_Gravel_Road_BaseColor.png"
+dest_files=["res://.godot/imported/gravel_road_straight_Gravel_Road_BaseColor.png-ce8f9e399c89d10bdbd350af201ecc72.s3tc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/channel_remap/red=0
+process/channel_remap/green=1
+process/channel_remap/blue=2
+process/channel_remap/alpha=3
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=0

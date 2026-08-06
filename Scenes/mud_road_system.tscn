@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://bjl4048vvxv7i"]
+
+[ext_resource type="PackedScene" uid="uid://dqibxe0nyqm4c" path="res://Assests/Models/Road/Mud/mud_road_system.glb" id="1_sjnua"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6lnx0"]
+albedo_color = Color(0.6313726, 0.47843137, 0.33333334, 1)
+
+[node name="mud_road_system" unique_id=2105530380 instance=ExtResource("1_sjnua")]
+
+[node name="MudRoad_Straight" parent="." index="0" unique_id=880329643]
+material_override = SubResource("StandardMaterial3D_6lnx0")
