@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://dq1rndncns7tr"]
 
+[ext_resource type="AudioStream" uid="uid://qyhpal8iixrm" path="res://Assests/Audio/Always with me -  Spirited Away OST Soundtrack.mp3" id="1_c8m3x"]
 
 [node name="MenuMusic" type="AudioStreamPlayer" unique_id=644156640]
+stream = ExtResource("1_c8m3x")
 autoplay = true
 bus = &"Music"

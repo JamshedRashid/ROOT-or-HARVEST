@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://dko0g85dqiomc" path="res://Assests/UI/buttonLong_brown_pressed.png" id="3_8saeu"]
 [ext_resource type="Shader" uid="uid://olpcjrctimg6" path="res://Scenes/MainMenu.gdshader" id="3_8um5k"]
 [ext_resource type="Texture2D" uid="uid://c6djhpfd68m6m" path="res://Assests/UI/buttonLong_grey_pressed.png" id="4_ghw46"]
-[ext_resource type="FontFile" uid="uid://drm51ketpg28f" path="res://Assests/UI/Fonts/LilitaOne-Regular.ttf" id="4_xim88"]
+[ext_resource type="FontFile" uid="uid://drm51ketpg28f" path="res://Assests/Fonts/LilitaOne-Regular.ttf" id="4_xim88"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_df05h"]
 shader = ExtResource("3_8um5k")
@@ -82,6 +82,58 @@ texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fnn4p"]
+bg_color = Color(0.9098039, 0.72156864, 0.41568628, 1)
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(0.7882353, 0.41568628, 0.16862746, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+corner_detail = 20
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_koqhg"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.47843137, 0.3529412, 0.20784314, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_loo7a"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.7882353, 0.41568628, 0.16862746, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cmrfp"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.47843137, 0.3529412, 0.20784314, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_if7li"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.7882353, 0.41568628, 0.16862746, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xim88"]
+bg_color = Color(0.7882353, 0.41568628, 0.16862746, 1)
+
 [node name="MainMenu" type="Control" unique_id=1648155051]
 layout_mode = 3
 anchors_preset = 15
@@ -143,6 +195,7 @@ text = "AGRI-ROOTS"
 custom_minimum_size = Vector2(300, 60)
 layout_mode = 2
 size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("4_xim88")
 theme_override_styles/normal = SubResource("StyleBoxTexture_ynf5e")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_ghw46")
 theme_override_styles/hover = SubResource("StyleBoxTexture_df05h")
@@ -153,6 +206,7 @@ custom_minimum_size = Vector2(300, 60)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_colors/font_disabled_color = Color(0.5411765, 0.5411765, 0.5411765, 1)
+theme_override_fonts/font = ExtResource("4_xim88")
 theme_override_styles/normal = SubResource("StyleBoxTexture_xim88")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_koqhg")
 theme_override_styles/hover = SubResource("StyleBoxTexture_cmrfp")
@@ -163,6 +217,7 @@ text = "CONTINUE"
 custom_minimum_size = Vector2(300, 60)
 layout_mode = 2
 size_flags_horizontal = 4
+theme_override_fonts/font = ExtResource("4_xim88")
 theme_override_styles/normal = SubResource("StyleBoxTexture_if7li")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_rrcx7")
 theme_override_styles/hover = SubResource("StyleBoxTexture_fh7cp")
@@ -177,60 +232,103 @@ ok_button_text = "START NEW GAME"
 dialog_text = "Starting a new game will permanently delete your previous farm. Are you sure?"
 
 [node name="SettingsPanel" type="PanelContainer" parent="." unique_id=910950267]
-visible = false
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -250.0
+offset_right = 380.0
+offset_bottom = 250.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_fnn4p")
 
 [node name="CenterContainer" type="CenterContainer" parent="SettingsPanel" unique_id=1136143289]
 layout_mode = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="SettingsPanel/CenterContainer" unique_id=2003591899]
+custom_minimum_size = Vector2(600, 340)
 layout_mode = 2
+theme_override_constants/separation = 20
 
 [node name="SettingsTitle" type="Label" parent="SettingsPanel/CenterContainer/VBoxContainer" unique_id=2121024358]
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95686275, 0.8745098, 1)
+theme_override_colors/font_outline_color = Color(0.41960785, 0.21960784, 0.14901961, 1)
+theme_override_constants/outline_size = 8
+theme_override_fonts/font = ExtResource("4_xim88")
+theme_override_font_sizes/font_size = 32
 text = "SETTINGS"
+horizontal_alignment = 1
 
 [node name="MusicRow" type="HBoxContainer" parent="SettingsPanel/CenterContainer/VBoxContainer" unique_id=1248174912]
 layout_mode = 2
 
 [node name="MusicLabel" type="Label" parent="SettingsPanel/CenterContainer/VBoxContainer/MusicRow" unique_id=848383684]
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95686275, 0.8745098, 1)
+theme_override_colors/font_outline_color = Color(0.41960785, 0.21960784, 0.14901961, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("4_xim88")
 text = "MUSIC VOLUME"
 
 [node name="MusicSlider" type="HSlider" parent="SettingsPanel/CenterContainer/VBoxContainer/MusicRow" unique_id=373728611]
-custom_minimum_size = Vector2(250, 0)
+custom_minimum_size = Vector2(360, 0)
 layout_mode = 2
+theme_override_styles/slider = SubResource("StyleBoxFlat_koqhg")
+theme_override_styles/grabber_area = SubResource("StyleBoxFlat_loo7a")
 value = 80.0
 
 [node name="SfxRow" type="HBoxContainer" parent="SettingsPanel/CenterContainer/VBoxContainer" unique_id=1108433225]
 layout_mode = 2
-
-[node name="SfxSlider" type="HSlider" parent="SettingsPanel/CenterContainer/VBoxContainer/SfxRow" unique_id=1451711570]
-custom_minimum_size = Vector2(250, 0)
-layout_mode = 2
-value = 80.0
+layout_direction = 2
 
 [node name="SfxLabel" type="Label" parent="SettingsPanel/CenterContainer/VBoxContainer/SfxRow" unique_id=1008146733]
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95686275, 0.8745098, 1)
+theme_override_colors/font_outline_color = Color(0.41960785, 0.21960784, 0.14901961, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("4_xim88")
 text = "Sound Effects"
+
+[node name="SfxSlider" type="HSlider" parent="SettingsPanel/CenterContainer/VBoxContainer/SfxRow" unique_id=1451711570]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_styles/slider = SubResource("StyleBoxFlat_cmrfp")
+theme_override_styles/grabber_area = SubResource("StyleBoxFlat_if7li")
+value = 80.0
 
 [node name="VibrationRow" type="HBoxContainer" parent="SettingsPanel/CenterContainer/VBoxContainer" unique_id=201040226]
 layout_mode = 2
 
 [node name="VibrationLabel" type="Label" parent="SettingsPanel/CenterContainer/VBoxContainer/VibrationRow" unique_id=1153270157]
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95686275, 0.8745098, 1)
+theme_override_colors/font_outline_color = Color(0.41960785, 0.21960784, 0.14901961, 1)
+theme_override_constants/outline_size = 6
+theme_override_fonts/font = ExtResource("4_xim88")
 text = "Vibration"
 
 [node name="VibrationToggle" type="CheckButton" parent="SettingsPanel/CenterContainer/VBoxContainer/VibrationRow" unique_id=1028654340]
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95686275, 0.8745098, 1)
+theme_override_colors/icon_normal_color = Color(0.47843137, 0.3529412, 0.20784314, 1)
+theme_override_colors/icon_pressed_color = Color(0.7882353, 0.41568628, 0.16862746, 1)
+theme_override_colors/icon_hover_color = Color(0.8509804, 0.47843137, 0.20784314, 1)
+theme_override_fonts/font = ExtResource("4_xim88")
 
 [node name="BackButton" type="Button" parent="SettingsPanel/CenterContainer/VBoxContainer" unique_id=1999886126]
+custom_minimum_size = Vector2(220, 26)
 layout_mode = 2
+theme_override_colors/font_outline_color = Color(1, 0.95686275, 0.8745098, 1)
+theme_override_constants/line_spacing = 0
+theme_override_fonts/font = ExtResource("4_xim88")
+theme_override_styles/normal = SubResource("StyleBoxFlat_xim88")
 text = "BACK"
 
 [connection signal="value_changed" from="SettingsPanel/CenterContainer/VBoxContainer/MusicRow/MusicSlider" to="." method="_on_music_slider_value_changed"]

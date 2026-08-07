@@ -340,5 +340,8 @@ func get_building_data(
 		"large_building":
 			return building_placement.large_building_data
 
+		"mud_road", "mud-road":
+			return building_placement.mud_road_data
+
 		_:
 			return null
