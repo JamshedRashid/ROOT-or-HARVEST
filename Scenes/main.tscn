@@ -7,8 +7,15 @@
 [ext_resource type="Resource" uid="uid://hgrf25r8m0o0" path="res://Materials/crop_data.tres" id="3_kry3j"]
 [ext_resource type="Script" uid="uid://81464bjjo7pi" path="res://Scripts/grid_manager.gd" id="4_6bp64"]
 [ext_resource type="Resource" uid="uid://bvob6b1q12kr7" path="res://Materials/large_building_data.tres" id="5_344ge"]
+[ext_resource type="Resource" uid="uid://sqp3epqryajw" path="res://Materials/mud_road_data.tres" id="6_jkdf5"]
 [ext_resource type="Script" uid="uid://dosenhkpbu8jf" path="res://Scenes/ui.gd" id="8_344ge"]
+[ext_resource type="Texture2D" uid="uid://b2mif3g0g4pgk" path="res://Assests/UI/buttonSquare_brown.png" id="9_6iyac"]
 [ext_resource type="Script" uid="uid://klltvbborekw" path="res://Scenes/save_manager.gd" id="9_ynf5e"]
+<<<<<<< HEAD
+=======
+[ext_resource type="Texture2D" uid="uid://cb8grtyrvi3vm" path="res://Assests/UI/buttonSquare_brown_pressed.png" id="10_fdnlq"]
+[ext_resource type="FontFile" uid="uid://drm51ketpg28f" path="res://Assests/Fonts/LilitaOne-Regular.ttf" id="11_fdnlq"]
+>>>>>>> 6220e4519aa3109fa3e8e95ac48619009f0f502f
 
 [sub_resource type="BoxMesh" id="BoxMesh_fhevo"]
 size = Vector3(64, 0.2, 64)
@@ -19,53 +26,23 @@ albedo_color = Color(0.36862746, 0.54901963, 0.22745098, 1)
 [sub_resource type="BoxShape3D" id="BoxShape3D_344ge"]
 size = Vector3(64, 0.2, 64)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ynf5e"]
-content_margin_left = 18.0
-content_margin_top = 10.0
-content_margin_right = 18.0
-content_margin_bottom = 10.0
-bg_color = Color(0.5411765, 0.3529412, 0.16862746, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.88235295, 0.6901961, 0.29803923, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_cmrfp"]
+texture = ExtResource("9_6iyac")
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_d1ilt"]
-content_margin_left = 18.0
-content_margin_top = 10.0
-content_margin_right = 18.0
-content_margin_bottom = 10.0
-bg_color = Color(0.40784314, 0.2509804, 0.11764706, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.77254903, 0.5647059, 0.20784314, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_loo7a"]
+texture = ExtResource("10_fdnlq")
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hptm8"]
-content_margin_left = 18.0
-content_margin_top = 10.0
-content_margin_right = 18.0
-content_margin_bottom = 10.0
-bg_color = Color(0.6627451, 0.43529412, 0.19607843, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 0.827451, 0.41568628, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_if7li"]
+texture = ExtResource("9_6iyac")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_6iyac"]
+texture = ExtResource("9_6iyac")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_jkdf5"]
+texture = ExtResource("10_fdnlq")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_fdnlq"]
+texture = ExtResource("9_6iyac")
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fdnlq"]
 bg_color = Color(0.35686275, 0.31764707, 0.2784314, 1)
@@ -90,6 +67,18 @@ corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jkdf5"]
+bg_color = Color(1, 0.99215686, 0.9490196, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.84705883, 0.8745098, 0.44705883, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
 
 [node name="Main" type="Node3D" unique_id=506395429]
 
@@ -124,6 +113,7 @@ camera = NodePath("../CameraPivot/MainCamera")
 pond_data = ExtResource("3_6bp64")
 crop_data = ExtResource("3_kry3j")
 large_building_data = ExtResource("5_344ge")
+mud_road_data = ExtResource("6_jkdf5")
 
 [node name="Inventory" type="Node" parent="." unique_id=1539668260]
 script = ExtResource("3_21xkr")
@@ -165,18 +155,28 @@ layout_mode = 2
 toggle_mode = true
 text = "Large Building - $200"
 
+[node name="RoadButton" type="Button" parent="UI/BuildMenu/MenuLayout/Buttons" unique_id=1614303929]
+layout_mode = 2
+toggle_mode = true
+text = "ROAD - $5"
+
 [node name="MoneyLabel" type="Label" parent="UI/BuildMenu/MenuLayout" unique_id=1728852730]
 layout_mode = 2
 text = "Money: $500"
 
 [node name="ShopButton" type="Button" parent="UI" unique_id=1266521320]
-custom_minimum_size = Vector2(120, 50)
+custom_minimum_size = Vector2(120, 60)
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_top = -31.0
 offset_right = 56.0
 grow_vertical = 0
+theme_override_fonts/font = ExtResource("11_fdnlq")
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxTexture_cmrfp")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_loo7a")
+theme_override_styles/hover = SubResource("StyleBoxTexture_if7li")
 text = "BUILD
 "
 
@@ -270,17 +270,21 @@ layout_mode = 2
 text = "SELL ALL"
 
 [node name="SellMenuButton" type="Button" parent="UI" unique_id=1578641608]
-offset_left = 1005.0
-offset_right = 1155.0
-offset_bottom = 70.0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -120.0
+offset_bottom = 60.0
+grow_horizontal = 0
 theme_override_colors/font_color = Color(1, 0.95686275, 0.8235294, 1)
 theme_override_colors/font_pressed_color = Color(1, 0.8862745, 0.6039216, 1)
 theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_colors/font_disabled_color = Color(0.7411765, 0.69803923, 0.627451, 1)
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("StyleBoxFlat_ynf5e")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_d1ilt")
-theme_override_styles/hover = SubResource("StyleBoxFlat_hptm8")
+theme_override_fonts/font = ExtResource("11_fdnlq")
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxTexture_6iyac")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_jkdf5")
+theme_override_styles/hover = SubResource("StyleBoxTexture_fdnlq")
 theme_override_styles/disabled = SubResource("StyleBoxFlat_fdnlq")
 theme_override_styles/focus = SubResource("StyleBoxFlat_6iyac")
 text = "SELL"
@@ -288,6 +292,7 @@ text = "SELL"
 [node name="CoinDisplay" type="PanelContainer" parent="UI" unique_id=576960149]
 offset_right = 180.0
 offset_bottom = 55.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_jkdf5")
 
 [node name="CoinRow" type="HBoxContainer" parent="UI/CoinDisplay" unique_id=2079752201]
 layout_mode = 2
@@ -297,6 +302,9 @@ layout_mode = 2
 
 [node name="CoinAmountLabel" type="Label" parent="UI/CoinDisplay/CoinRow" unique_id=1597111452]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.16862746, 0.12941177, 0.09411765, 1)
+theme_override_fonts/font = ExtResource("11_fdnlq")
+theme_override_font_sizes/font_size = 20
 text = "Coins: 0"
 
 [node name="SaveManager" type="Node" parent="." unique_id=1437279735]
@@ -305,6 +313,7 @@ script = ExtResource("9_ynf5e")
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/CropButton" to="UI" method="_on_crop_button_pressed"]
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/PondButton" to="UI" method="_on_pond_button_pressed"]
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/LargeBuildingButton" to="UI" method="_on_large_building_button_pressed"]
+[connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/RoadButton" to="UI" method="_on_road_button_pressed"]
 [connection signal="pressed" from="UI/ShopButton" to="UI" method="_on_shop_button_pressed"]
 [connection signal="pressed" from="UI/PlacementControls/DoneButton" to="UI" method="_on_done_button_pressed"]
 [connection signal="pressed" from="UI/PlacementControls/CancelButton" to="UI" method="_on_cancel_button_pressed"]

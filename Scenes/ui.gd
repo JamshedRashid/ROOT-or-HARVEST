@@ -6,6 +6,7 @@ extends CanvasLayer
 @onready var crop_button: Button = $BuildMenu/MenuLayout/Buttons/CropButton
 @onready var pond_button: Button = $BuildMenu/MenuLayout/Buttons/PondButton
 @onready var large_building_button: Button = $BuildMenu/MenuLayout/Buttons/LargeBuildingButton
+@onready var road_button: Button = $BuildMenu/MenuLayout/Buttons/RoadButton
 @onready var sell_menu: PanelContainer = $SellMenu
 @onready var wheat_amount_label: Label = $SellMenu/MenuLayout/WheatAmountLabel
 @onready var quantity_label: Label = $SellMenu/MenuLayout/QuantityRow/QuantityLabel
@@ -33,7 +34,13 @@ func _on_large_building_button_pressed() -> void:
 	update_selected_button("large_building")
 	$BuildMenu.hide()
 	$PlacementControls.show()
-	
+
+func _on_road_button_pressed() -> void:
+	building_placement.select_mud_road()
+	update_selected_button("mud_road")
+	$BuildMenu.hide()
+	$PlacementControls.show()
+		
 func _ready() -> void:
 	inventory.money_changed.connect(_on_money_changed)
 	_on_money_changed(inventory.money)
@@ -58,7 +65,7 @@ func update_selected_button(selected_type: String) -> void:
 	crop_button.button_pressed = selected_type == "crop"
 	pond_button.button_pressed = selected_type == "pond"
 	large_building_button.button_pressed = selected_type == "large_building"
-
+	road_button.button_pressed = selected_type == "mud_road"
 
 func _on_shop_button_pressed() -> void:
 	$BuildMenu.visible = not $BuildMenu.visible # Replace with function body.
