@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://t6rdvicqsiam"]
 
 [ext_resource type="Script" uid="uid://dylaao7bxc6mn" path="res://Scripts/camera_pivot.gd" id="1_jjvhh"]
+[ext_resource type="PackedScene" uid="uid://mbexhuvibb6r" path="res://Scenes/cow.tscn" id="1_jkdf5"]
 [ext_resource type="Script" uid="uid://cre47mbm363t3" path="res://Scripts/building_placement.gd" id="2_kry3j"]
 [ext_resource type="Resource" uid="uid://dpsu5gxfqve7c" path="res://Materials/pond_data.tres" id="3_6bp64"]
 [ext_resource type="Script" uid="uid://ev7rcd57hdfx" path="res://Scripts/inventory.gd" id="3_21xkr"]
@@ -9,13 +10,11 @@
 [ext_resource type="Resource" uid="uid://bvob6b1q12kr7" path="res://Materials/large_building_data.tres" id="5_344ge"]
 [ext_resource type="Resource" uid="uid://sqp3epqryajw" path="res://Materials/mud_road_data.tres" id="6_jkdf5"]
 [ext_resource type="Script" uid="uid://dosenhkpbu8jf" path="res://Scenes/ui.gd" id="8_344ge"]
-[ext_resource type="Texture2D" uid="uid://b2mif3g0g4pgk" path="res://Assests/UI/buttonSquare_brown.png" id="9_6iyac"]
+[ext_resource type="Resource" uid="uid://b36grq2usofdf" path="res://Materials/cow_data.tres" id="8_wsu2k"]
+[ext_resource type="Texture2D" uid="uid://b2mif3g0g4pgk" path="res://Assests/UI/button/buttonSquare_brown.png" id="9_6iyac"]
 [ext_resource type="Script" uid="uid://klltvbborekw" path="res://Scenes/save_manager.gd" id="9_ynf5e"]
-<<<<<<< HEAD
-=======
-[ext_resource type="Texture2D" uid="uid://cb8grtyrvi3vm" path="res://Assests/UI/buttonSquare_brown_pressed.png" id="10_fdnlq"]
+[ext_resource type="Texture2D" uid="uid://cb8grtyrvi3vm" path="res://Assests/UI/button/buttonSquare_brown_pressed.png" id="10_fdnlq"]
 [ext_resource type="FontFile" uid="uid://drm51ketpg28f" path="res://Assests/Fonts/LilitaOne-Regular.ttf" id="11_fdnlq"]
->>>>>>> 6220e4519aa3109fa3e8e95ac48619009f0f502f
 
 [sub_resource type="BoxMesh" id="BoxMesh_fhevo"]
 size = Vector3(64, 0.2, 64)
@@ -82,6 +81,9 @@ corner_radius_bottom_left = 18
 
 [node name="Main" type="Node3D" unique_id=506395429]
 
+[node name="Cow" parent="." unique_id=1665310566 instance=ExtResource("1_jkdf5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
 [node name="Ground" type="MeshInstance3D" parent="." unique_id=2116417922]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3768406, -0.36441383, 0.21163559)
 mesh = SubResource("BoxMesh_fhevo")
@@ -114,6 +116,7 @@ pond_data = ExtResource("3_6bp64")
 crop_data = ExtResource("3_kry3j")
 large_building_data = ExtResource("5_344ge")
 mud_road_data = ExtResource("6_jkdf5")
+cow_data = ExtResource("8_wsu2k")
 
 [node name="Inventory" type="Node" parent="." unique_id=1539668260]
 script = ExtResource("3_21xkr")
@@ -159,6 +162,11 @@ text = "Large Building - $200"
 layout_mode = 2
 toggle_mode = true
 text = "ROAD - $5"
+
+[node name="CowButton" type="Button" parent="UI/BuildMenu/MenuLayout/Buttons" unique_id=1882047467]
+layout_mode = 2
+toggle_mode = true
+text = "Cow - $10"
 
 [node name="MoneyLabel" type="Label" parent="UI/BuildMenu/MenuLayout" unique_id=1728852730]
 layout_mode = 2
@@ -314,6 +322,7 @@ script = ExtResource("9_ynf5e")
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/PondButton" to="UI" method="_on_pond_button_pressed"]
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/LargeBuildingButton" to="UI" method="_on_large_building_button_pressed"]
 [connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/RoadButton" to="UI" method="_on_road_button_pressed"]
+[connection signal="pressed" from="UI/BuildMenu/MenuLayout/Buttons/CowButton" to="UI" method="_on_cow_button_pressed"]
 [connection signal="pressed" from="UI/ShopButton" to="UI" method="_on_shop_button_pressed"]
 [connection signal="pressed" from="UI/PlacementControls/DoneButton" to="UI" method="_on_done_button_pressed"]
 [connection signal="pressed" from="UI/PlacementControls/CancelButton" to="UI" method="_on_cancel_button_pressed"]

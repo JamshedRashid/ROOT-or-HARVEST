@@ -5,6 +5,7 @@ extends Node3D
 @export var rotation_speed: float = 1.5
 @export var keyboard_zoom_speed: float = 12.0
 @export var phone_zoom_speed: float = 0.015
+@export var phone_pan_speed: float = 0.0025
 
 @export var min_zoom: float = 8.0
 @export var max_zoom: float = 60.0
@@ -36,7 +37,7 @@ func _process(delta: float) -> void:
 
 	rotate_y(rotation_direction * rotation_speed * delta)
 
-	# Desktop testing controls.
+	# Desktop zoom controls.
 	if Input.is_key_pressed(KEY_EQUAL):
 		camera.size -= keyboard_zoom_speed * delta
 
@@ -55,7 +56,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	elif event is InputEventScreenDrag:
 		handle_screen_drag(event)
-
+		
+	elif event is InputEventMouseMotion:
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			handle_phone_pan(event.relative)
 
 func handle_screen_touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:
@@ -70,8 +74,29 @@ func handle_screen_touch(event: InputEventScreenTouch) -> void:
 func handle_screen_drag(event: InputEventScreenDrag) -> void:
 	touch_positions[event.index] = event.position
 
-	if touch_positions.size() == 2:
+	if touch_positions.size() == 1:
+		handle_phone_pan(event.relative)
+
+	elif touch_positions.size() == 2:
 		handle_phone_pinch_zoom()
+
+
+func handle_phone_pan(drag_amount: Vector2) -> void:
+	var camera_right := camera.global_basis.x
+	camera_right.y = 0.0
+	camera_right = camera_right.normalized()
+
+	var camera_forward := -camera.global_basis.z
+	camera_forward.y = 0.0
+	camera_forward = camera_forward.normalized()
+
+	# Scale panning with zoom so it feels consistent.
+	var pan_scale := camera.size * phone_pan_speed
+
+	global_position += (
+		camera_right * -drag_amount.x
+		+ camera_forward * drag_amount.y
+	) * pan_scale
 
 
 func handle_phone_pinch_zoom() -> void:
@@ -88,9 +113,7 @@ func handle_phone_pinch_zoom() -> void:
 		previous_touch_distance = current_distance
 		return
 
-	var distance_change: float = (
-		current_distance - previous_touch_distance
-	)
+	var distance_change := current_distance - previous_touch_distance
 
 	distance_change = clampf(
 		distance_change,

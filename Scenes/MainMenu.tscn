@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://c3l8dk4pk6v7k"]
 
 [ext_resource type="Script" uid="uid://8q6hk6k1nk87" path="res://Scenes/main_menu.gd" id="1_tt5f1"]
-[ext_resource type="Texture2D" uid="uid://bketddgsohk8" path="res://Assests/UI/buttonLong_brown.png" id="2_853f1"]
-[ext_resource type="Texture2D" uid="uid://dbd3ix7c8ryyq" path="res://Assests/UI/main_menu_background.png" id="2_df05h"]
-[ext_resource type="Texture2D" uid="uid://dko0g85dqiomc" path="res://Assests/UI/buttonLong_brown_pressed.png" id="3_8saeu"]
+[ext_resource type="Texture2D" uid="uid://bketddgsohk8" path="res://Assests/UI/button/buttonLong_brown.png" id="2_853f1"]
+[ext_resource type="Texture2D" uid="uid://dbd3ix7c8ryyq" path="res://Assests/UI/button/main_menu_background.png" id="2_df05h"]
+[ext_resource type="Texture2D" uid="uid://dko0g85dqiomc" path="res://Assests/UI/button/buttonLong_brown_pressed.png" id="3_8saeu"]
 [ext_resource type="Shader" uid="uid://olpcjrctimg6" path="res://Scenes/MainMenu.gdshader" id="3_8um5k"]
-[ext_resource type="Texture2D" uid="uid://c6djhpfd68m6m" path="res://Assests/UI/buttonLong_grey_pressed.png" id="4_ghw46"]
+[ext_resource type="Texture2D" uid="uid://c6djhpfd68m6m" path="res://Assests/UI/button/buttonLong_grey_pressed.png" id="4_ghw46"]
 [ext_resource type="FontFile" uid="uid://drm51ketpg28f" path="res://Assests/Fonts/LilitaOne-Regular.ttf" id="4_xim88"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_df05h"]

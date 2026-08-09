@@ -6,6 +6,7 @@ extends Node3D
 @export var crop_data: BuildingData
 @export var large_building_data: BuildingData
 @export var mud_road_data: BuildingData
+@export var cow_data: BuildingData
 
 @onready var inventory: Node = $"../Inventory"
 @onready var grid_manager: GridManager = $"../GridManager"
@@ -125,7 +126,10 @@ func select_large_building() -> void:
 
 func select_mud_road() -> void:
 	select_building(mud_road_data)	
-	
+
+func select_cow() -> void:
+	select_building(cow_data)
+		
 func get_selected_visual_size() -> Vector3:
 	var extra_x: float = (
 		(selected_building_footprint.x - 1)

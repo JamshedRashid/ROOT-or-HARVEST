@@ -12,6 +12,7 @@ extends CanvasLayer
 @onready var quantity_label: Label = $SellMenu/MenuLayout/QuantityRow/QuantityLabel
 @onready var save_manager: Node = $"../SaveManager"
 @onready var coin_amount_label: Label = $CoinDisplay/CoinRow/CoinAmountLabel
+@onready var cow_button: Button = $BuildMenu/MenuLayout/Buttons/CowButton
 
 
 const WHEAT_SELL_PRICE: int = 10
@@ -40,7 +41,13 @@ func _on_road_button_pressed() -> void:
 	update_selected_button("mud_road")
 	$BuildMenu.hide()
 	$PlacementControls.show()
-		
+
+func _on_cow_button_pressed() -> void:
+	building_placement.select_cow()
+	update_selected_button("cow")
+	$BuildMenu.hide()
+	$PlacementControls.show()
+			
 func _ready() -> void:
 	inventory.money_changed.connect(_on_money_changed)
 	_on_money_changed(inventory.money)
@@ -66,7 +73,8 @@ func update_selected_button(selected_type: String) -> void:
 	pond_button.button_pressed = selected_type == "pond"
 	large_building_button.button_pressed = selected_type == "large_building"
 	road_button.button_pressed = selected_type == "mud_road"
-
+	cow_button.button_pressed = selected_type == "cow"
+	
 func _on_shop_button_pressed() -> void:
 	$BuildMenu.visible = not $BuildMenu.visible # Replace with function body.
 	
