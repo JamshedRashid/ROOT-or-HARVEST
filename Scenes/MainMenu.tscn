@@ -7,6 +7,7 @@
 [ext_resource type="Shader" uid="uid://olpcjrctimg6" path="res://Scenes/MainMenu.gdshader" id="3_8um5k"]
 [ext_resource type="Texture2D" uid="uid://c6djhpfd68m6m" path="res://Assests/UI/button/buttonLong_grey_pressed.png" id="4_ghw46"]
 [ext_resource type="FontFile" uid="uid://drm51ketpg28f" path="res://Assests/Fonts/LilitaOne-Regular.ttf" id="4_xim88"]
+[ext_resource type="PackedScene" uid="uid://dt0j363orsrbt" path="res://Assests/Models/Pond/pond_new.glb" id="8_koqhg"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_df05h"]
 shader = ExtResource("3_8um5k")
@@ -330,6 +331,9 @@ theme_override_constants/line_spacing = 0
 theme_override_fonts/font = ExtResource("4_xim88")
 theme_override_styles/normal = SubResource("StyleBoxFlat_xim88")
 text = "BACK"
+
+[node name="pond_new" parent="." unique_id=639783199 instance=ExtResource("8_koqhg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8530861, 0, -4.4983473)
 
 [connection signal="value_changed" from="SettingsPanel/CenterContainer/VBoxContainer/MusicRow/MusicSlider" to="." method="_on_music_slider_value_changed"]
 [connection signal="value_changed" from="SettingsPanel/CenterContainer/VBoxContainer/SfxRow/SfxSlider" to="." method="_on_sfx_slider_value_changed"]
