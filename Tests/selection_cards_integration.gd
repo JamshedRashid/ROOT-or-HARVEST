@@ -36,6 +36,19 @@ func run() -> void:
 	farmer.global_position += Vector3(12, 0, 0)
 	ui.inspector.update_anchor()
 	check(ui.inspector.position != before, "floating card follows a moving worker")
+	var camera_position := camera.global_position
+	var projected_before := camera.unproject_position(farmer.global_position + Vector3(0, 3.2, 0))
+	before = ui.inspector.position
+	camera.global_position += Vector3(8, 0, 0)
+	ui.inspector.update_anchor()
+	var projected_after := camera.unproject_position(farmer.global_position + Vector3(0, 3.2, 0))
+	check((ui.inspector.position - before).distance_to(projected_after - projected_before) < 0.1, "camera panning moves the card exactly with its world target")
+	camera.global_position += Vector3(1000, 0, 0)
+	ui.inspector.update_anchor()
+	check(not ui.inspector.visible and not ui.inspector.glass.visible, "offscreen targets hide both the card and glass instead of pinning them to the screen")
+	camera.global_position = camera_position
+	ui.inspector.refresh()
+	check(ui.inspector.visible and ui.inspector.glass.visible, "returning to the selected target restores its card")
 	placement.clear_selection()
 	ui.inspector.refresh()
 	check(not ui.inspector.visible and placement.inspected_worker == null, "deselection closes worker details")

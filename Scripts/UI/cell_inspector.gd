@@ -283,17 +283,22 @@ func update_anchor() -> void:
 	var target: Node3D = ui.placement.inspected_worker if is_instance_valid(ui.placement.inspected_worker) else ui.placement.inspected_building
 	if not is_instance_valid(target):
 		hide()
+		glass.hide()
 		return
 	var camera: Camera3D = ui.placement.camera
 	var world_point := target.global_position + Vector3(0, 3.2 if not target is Building else maxf(1.5, target.building_data.preview_size.y), 0)
 	if camera.is_position_behind(world_point):
 		hide()
+		glass.hide()
 		return
 	var point := camera.unproject_position(world_point)
-	var viewport_size := get_viewport().get_visible_rect().size
-	var bottom_limit := maxf(72, viewport_size.y - size.y - ui.footer.size.y - 20)
-	var top_limit := minf(240, bottom_limit) if viewport_size.x < 650 else 72.0
-	position = Vector2(clampf(point.x - size.x / 2, 16, maxf(16, viewport_size.x - size.x - 16)), clampf(point.y - size.y - 18, top_limit, bottom_limit))
+	# Keep the card attached to the world object, including near screen edges.
+	position = point - Vector2(size.x / 2, size.y + 18)
+	if not get_viewport().get_visible_rect().has_point(point):
+		hide()
+		glass.hide()
+		return
+	glass.show()
 	glass.size = size
 	glass.position = position
 	glass.material.set_shader_parameter("panel_size", size)
