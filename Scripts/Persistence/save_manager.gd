@@ -39,6 +39,11 @@ func initialize() -> void:
 	if FileAccess.file_exists(save_path):
 		load_game()
 	else:
+		if world_kind == "your_town":
+			SoloStarterVillage.populate(self)
+			building_placement.update_all_crop_speeds()
+			save_game()
+			return
 		create_building(building_placement.catalog.building_for("farmer_home"), (Vector2i(14, 15) if world_kind == "friends_valley" else Vector2i(6, 9)), {})
 		create_building(building_placement.catalog.building_for("cow_shed"), (Vector2i(18, 15) if world_kind == "friends_valley" else Vector2i(8, 7)), {"feed_exempt": true})
 		create_building(building_placement.catalog.building_for("drinking_well"), (Vector2i(20, 15) if world_kind == "friends_valley" else Vector2i(10, 7)), {})
@@ -74,6 +79,8 @@ func capture_state() -> Dictionary:
 		var entry := {"building_type": building.get_building_type(), "grid_x": building.grid_position.x, "grid_y": building.grid_position.y, "position_y": building.global_position.y}
 		if building is Crop or building is WoodTree:
 			entry["growth_progress"] = building.growth_progress
+		if building is WoodTree:
+			entry["visual_size"] = building.visual_size
 		if building is FishingPond:
 			entry["fish_progress"] = building.fish_progress
 		if building is MilkCow:
@@ -268,6 +275,7 @@ func create_building(data: BuildingData, cell: Vector2i, entry: Dictionary) -> B
 		building.update_visual()
 		building_placement.crops[cell] = building
 	if building is WoodTree:
+		building.visual_size = clampf(float(entry.get("visual_size", 1.0)), 0.65, 1.2)
 		building.growth_progress = clampf(float(entry.get("growth_progress", 1.0)), 0.0, 1.0)
 		building.update_visual()
 	if building is MilkCow:

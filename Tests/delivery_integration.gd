@@ -9,6 +9,8 @@ var inventory: Node
 var ui: Node
 var failures: int = 0
 var tested_states: Dictionary = {}
+var use_legacy_fixture := true
+var fixture_initialized := false
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -35,6 +37,14 @@ func worker(role: String) -> Node3D:
 			return node
 	return null
 func freeze() -> void:
+	# Existing behavior suites use a fixed fixture, independent of randomized new towns.
+	if not fixture_initialized:
+		fixture_initialized = true
+		if use_legacy_fixture and save.world_kind == "your_town":
+			save.load_data({"version": 6, "road_rules_version": 1, "money": 5000, "resources": {"wood": 30}, "buildings": [{"building_type": "farmer_home", "grid_x": 6, "grid_y": 9}, {"building_type": "cow_shed", "grid_x": 8, "grid_y": 7, "feed_exempt": true}, {"building_type": "drinking_well", "grid_x": 10, "grid_y": 7}]})
+			save.ensure_bootstrap()
+			save.add_starter_roads()
+			main.get_node("BuildingPlacement").update_all_crop_speeds()
 	for node: Node in main.get_children():
 		node.set_process(false)
 	for home: Building in all_buildings():

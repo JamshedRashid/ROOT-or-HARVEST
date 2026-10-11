@@ -44,11 +44,11 @@ func run() -> void:
  var workers_after := 0
  for worker: Node in get_nodes_in_group("farmers"):
   if worker.get_parent() == solo or worker.get_parent() == second: workers_after += 1
- check(workers_before == workers_after and workers_after == 6, "room reload cannot delete NPCs in solo or another room")
+ check(workers_before == workers_after and workers_after == 4, "room reload cannot delete NPCs in solo or another room")
  check(FileAccess.get_file_as_string(solo.get_node("SaveManager").save_path) == solo_file and FileAccess.get_file_as_string(second.get_node("SaveManager").save_path) == second_file, "room reload cannot rewrite solo or another room save")
  check(solo.get_node("Inventory").get_resource_amount("wheat") == 17 and first.get_node("Inventory").get_resource_amount("wheat") == 0 and second.get_node("Inventory").get_resource_amount("wheat") == 0, "solo items do not transfer to rooms")
  check(first.get_node("Inventory").get_resource_amount("fish") == 9 and solo.get_node("Inventory").get_resource_amount("fish") == 0 and second.get_node("Inventory").get_resource_amount("fish") == 0, "room items never transfer between worlds")
- check(solo.get_node("Inventory").money == 5777 and first.get_node("Inventory").money == 4877 and second.get_node("Inventory").money == 5000, "all three economies keep independent balances")
+ check(solo.get_node("Inventory").money == 70777 and first.get_node("Inventory").money == 4877 and second.get_node("Inventory").money == 5000, "all three economies keep independent balances")
  var save: Node = first.get_node("SaveManager")
  var real_path: String = save.save_path
  save.save_path = solo.get_node("SaveManager").save_path

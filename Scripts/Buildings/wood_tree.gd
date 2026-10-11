@@ -5,6 +5,7 @@ var regrowth_time: float = 75.0
 var wood_yield: int = 4
 var canopy: Node3D
 var cut_phase: float = 0.0
+var visual_size: float = 1.0
 
 func _ready() -> void:
 	canopy = Node3D.new()
@@ -41,7 +42,7 @@ func _process(delta: float) -> void:
 	update_visual()
 
 func update_visual() -> void:
-	canopy.scale = Vector3.ONE * maxf(0.1, growth_progress)
+	canopy.scale = Vector3.ONE * maxf(0.1, growth_progress) * visual_size
 	canopy.rotation.z = sin(cut_phase * TAU * 4.0) * 0.05
 
 func ready_for_wood() -> bool:
