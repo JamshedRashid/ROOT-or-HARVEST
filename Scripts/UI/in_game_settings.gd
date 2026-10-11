@@ -218,7 +218,7 @@ func _process(_delta: float) -> void:
 	for worker: Node in get_tree().get_nodes_in_group("farmers"):
 		if worker.get_parent() != world: continue
 		if is_instance_valid(worker.status): worker.status.visible = shown
-		if is_instance_valid(worker.home): worker.home.home_label.visible = shown
+		if is_instance_valid(worker.home): worker.home.home_label.visible = false
 
 func _input(event: InputEvent) -> void:
 	if opened() and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:

@@ -28,6 +28,7 @@ func _ready() -> void:
 
 func make_storage_label() -> void:
 	storage_label = Label3D.new()
+	storage_label.visible = false
 	storage_label.position.y = 2.5
 	storage_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	storage_label.font_size = 28

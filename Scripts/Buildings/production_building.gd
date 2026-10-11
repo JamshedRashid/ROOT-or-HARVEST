@@ -38,6 +38,7 @@ func _ready() -> void:
 		for x: float in [0.7, 1.4, 2.1]:
 			FarmVisuals.box(self, Vector3(x, 0.93, 2.0), Vector3(0.45, 0.28, 0.6), Color("c99655"))
 	production_label = Label3D.new()
+	production_label.visible = false
 	production_label.position = Vector3(0, 6.3 if get_building_type() == "mill" else 4.8, 0)
 	production_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	production_label.pixel_size = 0.009

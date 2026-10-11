@@ -34,6 +34,7 @@ func _ready() -> void:
 		for x: float in [-1.0, 1.0]:
 			FarmVisuals.box(self, Vector3(x, 0.25, 1.7), Vector3(0.6, 0.5, 0.5), Color("c3a566"))
 	home_label = Label3D.new()
+	home_label.visible = false
 	home_label.text = building_data.display_name
 	home_label.position.y = 4.0
 	home_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED

@@ -40,6 +40,7 @@ func _ready() -> void:
 	# Fixed collection marker by the left shed wall, outside the yard.
 	pickup = FarmVisuals.box(self, Vector3(-2, 0.2, 1.65), Vector3(0.7, 0.4, 0.45), Color("eee8d8"))
 	milk_label = Label3D.new()
+	milk_label.visible = false
 	milk_label.position = Vector3(-2, 3.8, 1.5)
 	milk_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	milk_label.pixel_size = 0.01
