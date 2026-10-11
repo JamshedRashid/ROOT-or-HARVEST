@@ -18,6 +18,7 @@ var shade_value: Label
 var shade_bar: ProgressBar
 var cast_label: Label
 var labor_label: Label
+var glass: ColorRect
 
 func effect_row(body: Control, icon_path: String) -> Label:
 	var row := HBoxContainer.new()
@@ -36,7 +37,14 @@ func effect_row(body: Control, icon_path: String) -> Label:
 	return text
 
 func _ready() -> void:
-	add_theme_stylebox_override("panel", ui.style(Color(0.93, 0.92, 0.79, 0.94), 22, Color("c8c8a1")))
+	add_theme_stylebox_override("panel", ui.style(Color(0, 0, 0, 0), 24, Color(0, 0, 0, 0)))
+	glass = ColorRect.new()
+	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glass.z_index = -1
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://Assets/Shaders/selection_glass.gdshader")
+	glass.material = material
+	get_parent().add_child.call_deferred(glass)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 6)
 	add_child(body)
@@ -171,10 +179,18 @@ func readings() -> Dictionary:
 	return data
 
 func refresh() -> void:
+	if is_instance_valid(ui.placement.inspected_worker) and not ui.placement.inspected_worker.is_queued_for_deletion():
+		refresh_worker()
+		return
 	var data := readings()
 	visible = not data.is_empty() and not ui.overlay.visible and not ui.placement.placement_mode_active and not ui.placement.removal_mode
 	if not visible: return
-	title.text = data["title"] + " · %s,%s" % [data["cell"].x + 1, data["cell"].y + 1]
+	status.show()
+	water_value.get_parent().show()
+	shade_value.get_parent().show()
+	shade_bar.show()
+	detail.show()
+	title.text = data["title"]
 	picture.texture = ui.building_previews.get(data.get("type", ""))
 	picture.visible = picture.texture != null
 	status.text = data["status"]
@@ -238,9 +254,53 @@ func refresh() -> void:
 	custom_minimum_size = Vector2(minf(380, viewport_size.x - 32), 0)
 	size = Vector2(custom_minimum_size.x, 0)
 	reset_size()
-	position = Vector2(16 if viewport_size.x < 650 else viewport_size.x - size.x - 16, viewport_size.y - size.y - (ui.footer.size.y + 28 if viewport_size.x < 650 else 16))
+	update_anchor()
+
+func refresh_worker() -> void:
+	var worker: Node3D = ui.placement.inspected_worker
+	visible = not ui.overlay.visible and not ui.placement.placement_mode_active and not ui.placement.removal_mode
+	if not visible: return
+	title.text = "Dairy keeper" if worker.role == "dairy" else str(worker.role).capitalize()
+	picture.texture = load("res://Assets/Portraits/" + str(worker.role) + ".svg") if ResourceLoader.exists("res://Assets/Portraits/" + str(worker.role) + ".svg") else null
+	picture.visible = picture.texture != null
+	status.text = worker.status.text if not worker.status.text.is_empty() else str(worker.state).capitalize()
+	status.visible = bool(GameSettings.read("display", "worker_labels", true))
+	detail.text = "Assigned to " + worker.home.building_data.display_name
+	if not worker.cargo.is_empty():
+		var goods: Array[String] = []
+		for id: String in worker.cargo: goods.append("%s %s" % [worker.cargo[id], id.replace("_", " ")])
+		detail.text += "\nCarrying " + ", ".join(goods)
+	for control: Control in [progress, water_value.get_parent(), shade_value.get_parent(), shade_bar, cast_label, environment_label, road_label, production_button, recipe_picker, sell_button]: control.hide()
+	labor_label.get_parent().show()
+	labor_label.text = BuildingEffects.labor(ui.get_parent(), worker.role)
+	custom_minimum_size = Vector2(minf(340, get_viewport().get_visible_rect().size.x - 32), 0)
+	size = Vector2(custom_minimum_size.x, 0)
+	reset_size()
+	update_anchor()
+
+func update_anchor() -> void:
+	if not visible: return
+	var target: Node3D = ui.placement.inspected_worker if is_instance_valid(ui.placement.inspected_worker) else ui.placement.inspected_building
+	if not is_instance_valid(target):
+		hide()
+		return
+	var camera: Camera3D = ui.placement.camera
+	var world_point := target.global_position + Vector3(0, 3.2 if not target is Building else maxf(1.5, target.building_data.preview_size.y), 0)
+	if camera.is_position_behind(world_point):
+		hide()
+		return
+	var point := camera.unproject_position(world_point)
+	var viewport_size := get_viewport().get_visible_rect().size
+	var bottom_limit := maxf(72, viewport_size.y - size.y - ui.footer.size.y - 20)
+	var top_limit := minf(240, bottom_limit) if viewport_size.x < 650 else 72.0
+	position = Vector2(clampf(point.x - size.x / 2, 16, maxf(16, viewport_size.x - size.x - 16)), clampf(point.y - size.y - 18, top_limit, bottom_limit))
+	glass.size = size
+	glass.position = position
+	glass.material.set_shader_parameter("panel_size", size)
 
 func _process(delta: float) -> void:
+	glass.visible = visible
+	update_anchor()
 	pulse += delta
 	if pulse >= 0.2:
 		pulse = 0

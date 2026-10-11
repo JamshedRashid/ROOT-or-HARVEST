@@ -78,6 +78,13 @@ func _process(delta: float) -> void:
 	clamp_focus()
 
 func _input(event: InputEvent) -> void:
+	var ui := get_parent().get_node_or_null("UI")
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and ui != null and is_instance_valid(ui.inspector) and ui.inspector.visible and ui.inspector.get_global_rect().has_point(event.position):
+		_unhandled_input(event)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and right_down:
+		_unhandled_input(event)
+		get_viewport().set_input_as_handled()
 	# Releases must clear drag state even when a modal/control consumes them.
 	if event is InputEventMouseButton and not event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT: left_down = false

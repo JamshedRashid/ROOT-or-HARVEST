@@ -59,7 +59,10 @@ func run() -> void:
 	var second_cell := work.world(cow.grid_position + Vector2i(1, 0))
 	await click(camera.unproject_position(second_cell))
 	check(placement.inspected_building == cow, "shed yard cell selects the complete two-cell structure")
-	await click(camera.unproject_position(work.world(Vector2i(9, 10))))
+	# The inspector now floats over the map; choose unobscured ground below it.
+	var empty_point := camera.unproject_position(work.world(Vector2i(9, 14)))
+	check(not ui.inspector.get_global_rect().has_point(empty_point), "empty-ground fixture is outside the floating card")
+	await click(empty_point)
 	check(placement.inspected_building == null, "empty-ground click clears selection")
 	var pond := add("pond", Vector2i(9, 12))
 	placement.removal_mode = true

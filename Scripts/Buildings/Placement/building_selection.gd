@@ -8,8 +8,13 @@ func _init(context: VillagePlacement) -> void:
 	ctx = context
 
 func clear_selection() -> void:
+	var ui := ctx.get_parent().get_node_or_null("UI")
+	if ui != null and is_instance_valid(ui.inspector):
+		ui.inspector.hide()
+		if is_instance_valid(ui.inspector.glass): ui.inspector.glass.hide()
 	ctx.has_inspection = false
 	ctx.inspected_building = null
+	ctx.inspected_worker = null
 	if is_instance_valid(ctx.selection_outline):
 		ctx.selection_outline.hide()
 
@@ -31,6 +36,9 @@ func selection_description() -> String:
 	return title + " · Selected · Open details to sell"
 
 func update_selection_outline() -> void:
+	if is_instance_valid(ctx.inspected_worker):
+		if is_instance_valid(ctx.selection_outline): ctx.selection_outline.hide()
+		return
 	if not ctx.has_inspection:
 		if is_instance_valid(ctx.selection_outline): ctx.selection_outline.hide()
 		return
@@ -83,6 +91,33 @@ func pick_building(screen_position: Vector2) -> Building:
 					nearest = distance
 					picked = item
 	return picked
+
+func select_worker_at(screen_position: Vector2) -> bool:
+	var origin := ctx.camera.project_ray_origin(screen_position)
+	var direction := ctx.camera.project_ray_normal(screen_position)
+	var candidates: Array[Node3D] = []
+	var nearby_building := pick_building(screen_position)
+	if nearby_building != null: candidates.append(nearby_building)
+	for worker: Node in ctx.get_tree().get_nodes_in_group("farmers"):
+		if worker.get_parent() == ctx.get_parent() and not worker.is_queued_for_deletion(): candidates.append(worker)
+	var nearest := INF
+	var selected: Node3D
+	for item: Node3D in candidates:
+		for node: Node in item.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			if mesh.mesh == null or not mesh.is_visible_in_tree(): continue
+			var inverse := mesh.global_transform.affine_inverse()
+			var hit: Variant = mesh.get_aabb().intersects_ray(inverse * origin, inverse.basis * direction)
+			if hit is Vector3:
+				var distance := origin.distance_to(mesh.global_transform * hit)
+				if distance < nearest:
+					nearest = distance
+					selected = item
+	if selected == null or selected is Building: return false
+	clear_selection()
+	ctx.inspected_worker = selected
+	ctx.has_inspection = true
+	return true
 
 func update_pointer(screen_position: Vector2) -> void:
 	if ctx.placement_mode_active and not ctx.removal_mode:

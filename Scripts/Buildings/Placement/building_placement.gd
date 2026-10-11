@@ -7,6 +7,7 @@ var removal_mode: bool = false
 var pending_removals: Array[Building] = []
 var removal_markers: Node3D
 var inspected_building: Building
+var inspected_worker: Node3D
 var selection_outline: Node3D
 var inspected_cell := Vector2i.ZERO
 var has_inspection := false
@@ -120,6 +121,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				click_pending = false
 				if click_dragged or event.position.distance_to(click_start) > 8:
 					return
+				if not placement_mode_active and not removal_mode and building_selection.select_worker_at(event.position):
+					get_viewport().set_input_as_handled()
+					return
 				var boat: TradeBoat = get_parent().get_node("TradeBoat")
 				if not placement_mode_active and not removal_mode and boat.hit_test(event.position, camera):
 					get_parent().get_node("UI").open_menu("market")
@@ -138,6 +142,7 @@ func handle_left_click() -> void:
 		return
 	var building := grid_manager.get_building(current_grid_position) as Building
 	if is_instance_valid(building):
+		inspected_worker = null
 		inspected_building = building
 		inspected_cell = current_grid_position
 		has_inspection = true

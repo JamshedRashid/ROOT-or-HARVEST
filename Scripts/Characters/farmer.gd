@@ -26,6 +26,7 @@ func _ready() -> void:
 	avatar.role = role
 	add_child(avatar)
 	status = Label3D.new()
+	status.visible = false
 	status.position.y = 3.15
 	status.pixel_size = 0.009
 	status.billboard = BaseMaterial3D.BILLBOARD_ENABLED

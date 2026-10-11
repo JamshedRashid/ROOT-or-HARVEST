@@ -66,7 +66,7 @@ func _ready() -> void:
 	music_slider = audio_control(body, "Music", "music_volume", 80.0)
 	sfx_slider = audio_control(body, "Sound effects", "sfx_volume", 80.0)
 	labels_toggle = CheckButton.new()
-	labels_toggle.text = "Show worker status labels"
+	labels_toggle.text = "Show selected worker status"
 	labels_toggle.button_pressed = bool(GameSettings.read("display", "worker_labels", true))
 	body.add_child(labels_toggle)
 	labels_toggle.toggled.connect(func(value: bool): preference("display", "worker_labels", value))
@@ -217,7 +217,7 @@ func _process(_delta: float) -> void:
 	var shown := bool(labels_toggle.button_pressed)
 	for worker: Node in get_tree().get_nodes_in_group("farmers"):
 		if worker.get_parent() != world: continue
-		if is_instance_valid(worker.status): worker.status.visible = shown
+		if is_instance_valid(worker.status): worker.status.visible = false
 		if is_instance_valid(worker.home): worker.home.home_label.visible = false
 
 func _input(event: InputEvent) -> void:

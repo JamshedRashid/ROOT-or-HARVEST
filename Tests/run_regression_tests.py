@@ -6,6 +6,7 @@ godot = "/Users/jamshedrashid/Downloads/Godot.app/Contents/MacOS/Godot"
 names = ["delivery", "boat_shop", "inspector", "map_camera", "desktop_controls", "selection", "continuous_world", "production_roads", "tree_placement", "full_plan", "recipe_safety", "condiments", "solo_player", "six_role", "world_isolation", "valley_economy", "valley_solo_test", "storage", "removal", "content_extension", "effects_ui", "shade_height", "road_connections", "livestock_water", "settings"]
 failed = []
 names.append("starter_village")
+names.append("selection_cards")
 for name in names:
  log = out / ("regression-" + name + ".log")
  with log.open("w") as stream:
