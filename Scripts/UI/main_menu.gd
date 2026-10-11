@@ -20,6 +20,7 @@ const SETTINGS_PATH: String = "user://settings.cfg"
 
 
 var settings_are_loading: bool = false
+var gameplay_settings: InGameSettings
 
 
 func _ready() -> void:
@@ -49,6 +50,9 @@ func _ready() -> void:
 		vibration_toggle.toggled.connect(_on_vibration_toggle_toggled)
 
 	_load_settings()
+	gameplay_settings = InGameSettings.new()
+	gameplay_settings.main_menu_mode = true
+	add_child(gameplay_settings)
 
 
 func _on_new_game_pressed() -> void:
@@ -75,8 +79,7 @@ func _on_continue_pressed() -> void:
 
 
 func _on_settings_pressed() -> void:
-	settings_panel.show()
-	menu_container.hide()
+	gameplay_settings.open()
 
 
 func _on_back_pressed() -> void:
@@ -122,6 +125,7 @@ func _set_bus_volume(bus_name: String, value: float) -> void:
 
 func _save_settings() -> void:
 	var config := ConfigFile.new()
+	config.load(GameSettings.path)
 
 	config.set_value("audio", "music_volume", music_slider.value)
 	config.set_value("audio", "sfx_volume", sfx_slider.value)
@@ -131,7 +135,7 @@ func _save_settings() -> void:
 		vibration_toggle.button_pressed
 	)
 
-	var error: Error = config.save(SETTINGS_PATH)
+	var error: Error = config.save(GameSettings.path)
 
 	if error != OK:
 		push_error("Could not save settings.")
@@ -141,7 +145,7 @@ func _load_settings() -> void:
 	settings_are_loading = true
 
 	var config := ConfigFile.new()
-	var load_error: Error = config.load(SETTINGS_PATH)
+	var load_error: Error = config.load(GameSettings.path)
 
 	if load_error == OK:
 		music_slider.value = float(

@@ -54,6 +54,7 @@ var card_panels: Dictionary = {}
 var last_selected_id: String = ""
 var map_inventory: Control
 var building_previews: Dictionary = {}
+var gameplay_settings: InGameSettings
 var inspector: PanelContainer
 var dock_link: Button
 
@@ -141,6 +142,11 @@ func _ready() -> void:
 	resize()
 	refresh()
 	sync_placement()
+	var save := get_parent().get_node("SaveManager")
+	if save.authoritative and save.world_kind == "your_town":
+		gameplay_settings = InGameSettings.new()
+		gameplay_settings.game_world = get_parent()
+		add_child(gameplay_settings)
 
 func make_hud() -> void:
 	village_hud.make_hud()

@@ -1,0 +1,229 @@
+extends CanvasLayer
+class_name InGameSettings
+
+var game_world: Node3D
+var valley_client: ValleyClientUI
+var main_menu_mode := false
+var root_control: Control
+var shade: ColorRect
+var panel: PanelContainer
+var gear: Button
+var hint: Label
+var previously_paused := false
+var music_slider: HSlider
+var sfx_slider: HSlider
+var master_slider: HSlider
+var labels_toggle: CheckButton
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 90
+	root_control = Control.new()
+	root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var theme := Theme.new()
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Avenir Next", "Arial"])
+	theme.default_font = font
+	theme.default_font_size = 17
+	theme.set_color("font_color", "CheckButton", Color("315c48"))
+	theme.set_color("font_hover_color", "CheckButton", Color("315c48"))
+	theme.set_color("font_pressed_color", "CheckButton", Color("315c48"))
+	root_control.theme = theme
+	add_child(root_control)
+	gear = button("", open)
+	gear.icon = load("res://Assets/Icons/settings.svg")
+	gear.expand_icon = true
+	gear.add_theme_constant_override("icon_max_width", 28)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var box := gear.get_theme_stylebox(state).duplicate()
+		box.content_margin_left = 8
+		box.content_margin_right = 8
+		gear.add_theme_stylebox_override(state, box)
+	gear.tooltip_text = "Settings"
+	gear.custom_minimum_size = Vector2(48, 48)
+	root_control.add_child(gear)
+	gear.visible = not main_menu_mode and valley_client == null
+	shade = ColorRect.new()
+	shade.color = Color(0.08, 0.14, 0.1, 0.55)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root_control.add_child(shade)
+	panel = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", style(Color("f7f2df")))
+	shade.add_child(panel)
+	var stack := VBoxContainer.new()
+	panel.add_child(stack)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stack.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 12)
+	scroll.add_child(body)
+	body.add_child(label("Settings", 26))
+	master_slider = audio_control(body, "Overall volume", "master_volume", 100.0)
+	music_slider = audio_control(body, "Music", "music_volume", 80.0)
+	sfx_slider = audio_control(body, "Sound effects", "sfx_volume", 80.0)
+	labels_toggle = CheckButton.new()
+	labels_toggle.text = "Show worker status labels"
+	labels_toggle.button_pressed = bool(GameSettings.read("display", "worker_labels", true))
+	body.add_child(labels_toggle)
+	labels_toggle.toggled.connect(func(value: bool): preference("display", "worker_labels", value))
+	if OS.has_feature("pc") and DisplayServer.get_name() != "headless":
+		var fullscreen := CheckButton.new()
+		fullscreen.text = "Fullscreen"
+		fullscreen.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+		body.add_child(fullscreen)
+		fullscreen.toggled.connect(func(value: bool):
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if value else DisplayServer.WINDOW_MODE_WINDOWED)
+			preference("display", "fullscreen", value))
+	if not main_menu_mode:
+		body.add_child(label("Camera", 18))
+		var camera_actions := HBoxContainer.new()
+		body.add_child(camera_actions)
+		for entry in [["−", 1.2], ["+", 1.0 / 1.2]]:
+			var factor: float = entry[1]
+			camera_actions.add_child(button(entry[0], func():
+				var world := current_world()
+				if world != null: world.get_node("CameraPivot").zoom_by(factor)))
+		camera_actions.add_child(button("Fit village", func():
+			var world := current_world()
+			if world != null: world.get_node("CameraPivot").fit_town()))
+	var controls := label("Controls\nMove / pan: WASD or arrows\nInteract while walking: F\nRotate view: Q / E · Zoom: wheel or pinch\nPlacement: Enter to confirm · Escape to cancel\nTouch: drag the map and use onscreen buttons", 14)
+	controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(button("Controls guide", func(): controls.visible = not controls.visible))
+	body.add_child(controls)
+	controls.hide()
+	hint = label("", 14)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(hint)
+	stack.add_child(button("Back" if main_menu_mode else "Resume game", close))
+	if not main_menu_mode: stack.add_child(button("Return to main menu", return_to_menu))
+	shade.hide()
+	GameSettings.audio()
+	if DisplayServer.get_name() != "headless" and bool(GameSettings.read("display", "fullscreen", false)):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	get_viewport().size_changed.connect(resize)
+	resize()
+
+func current_world() -> Node3D:
+	return valley_client.world if is_instance_valid(valley_client) else game_world
+
+func style(color: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(14)
+	box.content_margin_left = 16
+	box.content_margin_right = 16
+	box.content_margin_top = 12
+	box.content_margin_bottom = 12
+	return box
+
+func label(text: String, font_size: int) -> Label:
+	var node := Label.new()
+	node.text = text
+	node.add_theme_font_size_override("font_size", font_size)
+	node.add_theme_color_override("font_color", Color("315c48"))
+	return node
+
+func button(text: String, action: Callable) -> Button:
+	var node := Button.new()
+	node.text = text
+	node.custom_minimum_size.y = 48
+	node.add_theme_font_size_override("font_size", 17)
+	node.add_theme_color_override("font_color", Color("244e3b"))
+	for state in ["normal", "hover", "pressed", "focus"]:
+		node.add_theme_stylebox_override(state, style(Color("e2c897") if state != "pressed" else Color("ccb07e")))
+	node.pressed.connect(action)
+	return node
+
+func audio_control(body: VBoxContainer, caption: String, key: String, fallback: float) -> HSlider:
+	var heading := label(caption, 17)
+	body.add_child(heading)
+	var slider := HSlider.new()
+	var track := style(Color("d8ddc9"))
+	track.content_margin_left = 0
+	track.content_margin_right = 0
+	track.content_margin_top = 3
+	track.content_margin_bottom = 3
+	slider.add_theme_stylebox_override("slider", track)
+	slider.add_theme_stylebox_override("grabber_area", style(Color("6b9972")))
+	slider.max_value = 100
+	slider.step = 1
+	slider.custom_minimum_size.y = 32
+	slider.value = float(GameSettings.read("audio", key, fallback))
+	body.add_child(slider)
+	heading.text = "%s · %s%%" % [caption, int(slider.value)]
+	slider.value_changed.connect(func(value: float):
+		heading.text = "%s · %s%%" % [caption, int(value)]
+		preference("audio", key, value)
+		GameSettings.audio())
+	return slider
+
+func preference(section: String, key: String, value: Variant) -> void:
+	if not GameSettings.write(section, key, value): hint.text = "Settings could not be saved. Please try again."
+
+func opened() -> bool:
+	return is_instance_valid(shade) and shade.visible
+
+func open() -> void:
+	if opened(): return
+	previously_paused = get_tree().paused
+	if game_world != null and valley_client == null: get_tree().paused = true
+	shade.show()
+	hint.text = "Settings are saved automatically." if main_menu_mode else "Friends’ Valley keeps running. Progress is saved by the server." if valley_client != null else "Your town is paused. Progress saves automatically and before returning to the menu."
+	get_viewport().gui_release_focus()
+	resize()
+
+func close() -> void:
+	shade.hide()
+	if game_world != null and valley_client == null: get_tree().paused = previously_paused
+	get_viewport().gui_release_focus()
+
+func return_to_menu() -> bool:
+	if valley_client != null:
+		# An embedded test server must persist each room before disconnecting.
+		if is_instance_valid(valley_client.local_server):
+			for code: String in valley_client.local_server.rooms:
+				if not valley_client.local_server.rooms[code].world.get_node("SaveManager").save_game():
+					hint.text = "Could not save your test valley. You are still in the game; please try again."
+					return false
+		close()
+		valley_client.leave_after_save()
+		return true
+	if game_world == null: return false
+	var placement := game_world.get_node("BuildingPlacement")
+	if placement.placement_mode_active: placement.cancel_placement_session(false)
+	if placement.removal_mode: game_world.get_node("UI").toggle_removal()
+	if not game_world.get_node("SaveManager").save_game():
+		hint.text = "Could not save your town. You are still in the game; please try again."
+		return false
+	close()
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://Scenes/UI/MainMenu.tscn")
+	return true
+
+func resize() -> void:
+	var size := get_viewport().get_visible_rect().size
+	gear.position = Vector2(minf(259, size.x - 64), 16)
+	panel.custom_minimum_size.x = minf(440, size.x - 32)
+	panel.size = Vector2(minf(440, size.x - 32), minf(730, size.y - 32))
+	panel.position = (size - panel.size) / 2.0
+
+func _process(_delta: float) -> void:
+	var world := current_world()
+	if world == null: return
+	var shown := bool(labels_toggle.button_pressed)
+	for worker: Node in get_tree().get_nodes_in_group("farmers"):
+		if worker.get_parent() != world: continue
+		if is_instance_valid(worker.status): worker.status.visible = shown
+		if is_instance_valid(worker.home): worker.home.home_label.visible = shown
+
+func _input(event: InputEvent) -> void:
+	if opened() and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		close()
+		get_viewport().set_input_as_handled()
+
+func _exit_tree() -> void:
+	if game_world != null and valley_client == null and opened(): get_tree().paused = previously_paused

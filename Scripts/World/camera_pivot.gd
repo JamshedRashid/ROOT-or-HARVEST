@@ -37,6 +37,8 @@ func finish_setup() -> void:
 	fit_town()
 
 func blocked() -> bool:
+	var client := get_parent().get_parent().get_node_or_null("ClientUI") as ValleyClientUI
+	if client != null and is_instance_valid(client.gameplay_settings) and client.gameplay_settings.opened(): return true
 	var services := get_parent().get_node_or_null("SoloServices")
 	if services != null and is_instance_valid(services.panel) and services.panel.visible: return true
 	var ui := get_parent().get_node_or_null("UI")

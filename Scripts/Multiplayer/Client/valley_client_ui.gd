@@ -26,6 +26,7 @@ var local_container: Node
 var local_server: ValleyNetwork
 var test_profiles: OptionButton
 var applied_layout := ""
+var gameplay_settings: InGameSettings
 @onready var network: ValleyNetwork = $".."
 
 var valley_action_board: ValleyActionBoard = ValleyActionBoard.new(self)
@@ -33,6 +34,9 @@ var valley_local_test: ValleyLocalTest = ValleyLocalTest.new(self)
 var valley_replica: ValleyReplica = ValleyReplica.new(self)
 
 func _ready() -> void:
+	gameplay_settings = InGameSettings.new()
+	gameplay_settings.valley_client = self
+	add_child(gameplay_settings)
 	var helper: Node = preload("res://Scripts/UI/village_ui.gd").new()
 	root_control = Control.new()
 	root_control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -90,6 +94,7 @@ func _ready() -> void:
 	body.add_child(status)
 	body.add_child(helper.button("Test valley alone · All six characters", start_local_test, true))
 	body.add_child(helper.button("Back to world selection", leave))
+	body.add_child(helper.button("Settings", gameplay_settings.open))
 	hud = VBoxContainer.new()
 	hud.add_theme_constant_override("separation", 6)
 	root_control.add_child(hud)
@@ -130,6 +135,7 @@ func _ready() -> void:
 	action_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud.add_child(action_status)
 	hud.add_child(helper.button("Leave valley", leave))
+	hud.add_child(helper.button("Settings", gameplay_settings.open))
 	actions_panel = PanelContainer.new()
 	actions_panel.add_theme_stylebox_override("panel", helper.style(helper.CREAM, 16))
 	root_control.add_child(actions_panel)
@@ -255,7 +261,8 @@ func apply_world(data: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if network.local_room.is_empty() or world == null: return
 	var direction := Vector2.ZERO if actions_panel.visible else pad
-	if get_viewport().gui_get_focus_owner() == null and not actions_panel.visible:
+	if gameplay_settings.opened(): direction = Vector2.ZERO
+	if get_viewport().gui_get_focus_owner() == null and not actions_panel.visible and not gameplay_settings.opened():
 		direction += Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)), float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
 	var camera: Camera3D = world.get_node("CameraPivot/MainCamera")
 	var right := camera.global_basis.x
@@ -301,6 +308,7 @@ func interact() -> void:
 		network.request_gather.rpc_id(1, nearest.grid_position, request_id)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if gameplay_settings.opened(): return
 	if world != null and not actions_panel.visible and ((event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed)):
 		var camera: Camera3D = world.get_node("CameraPivot/MainCamera")
 		var hit: Variant = Plane(Vector3.UP, world.get_node("FarmWork").height()).intersects_ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
@@ -312,6 +320,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func leave() -> void:
+	gameplay_settings.open()
+	gameplay_settings.return_to_menu()
+
+func leave_after_save() -> void:
 	network.close()
 	stop_local_test()
 	get_tree().change_scene_to_file("res://Scenes/UI/MainMenu.tscn")
