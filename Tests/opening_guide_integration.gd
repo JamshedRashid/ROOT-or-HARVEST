@@ -18,6 +18,10 @@ func run() -> void:
 	guide.refresh()
 	check(by_type("builder_yard") == null and by_type("woodcutter_home") == null, "new town contains no supplied builder or woodcutter hut")
 	check(by_type("woodshed") != null and by_type("large_building") != null and by_type("farmer_home") != null, "starter farm and both stores remain")
+	guide.update_hand()
+	check(guide.button_hand.visible and guide.world_hand.visible, "pointing hands mark the next action and village target")
+	guide.finish()
+	check(int(save.opening_guide.step) == 0, "guide cannot be dismissed before its six steps finish")
 	check(guide.visible and guide.action.text == "Show farmer", "guide begins with existing farmer rather than supplied worker huts")
 	guide.begin()
 	check(int(save.opening_guide.step) == 1 and placement.inspected_building is FarmerHome, "show farmer selects the real home and advances the first step")
@@ -53,6 +57,10 @@ func run() -> void:
 	add("mud-road", Vector2i(13, 10))
 	add("mud-road", Vector2i(13, 9))
 	var hut := place("builder_yard", Vector2i(13, 7))
+	ui.sync_placement()
+	guide.refresh()
+	guide.update_hand()
+	check(guide.button_hand.visible and guide.button_hand.get_global_rect().intersects(ui.confirm_action.get_global_rect()), "placement hand points to Confirm without intercepting clicks")
 	check(hut != null and placement.finish_placement() and hut.is_operational(), "first hut is confirmed by the player and opens immediately")
 	guide.refresh()
 	check(int(save.opening_guide.step) == 4, "confirmed builder advances instructions")
@@ -84,15 +92,15 @@ func run() -> void:
 	guide.begin()
 	check(int(save.opening_guide.step) == 7 and not guide.visible, "free-play action dismisses the completed guide")
 	check(save.load_game() and int(save.opening_guide.step) == 7, "finished guide remains dismissed after reload")
-	# A failed preference save must preserve the previous guide step.
-	save.opening_guide = {"version": 2, "step": 0}
+	# Only the completed celebration can dismiss; its save must still be atomic.
+	save.opening_guide = {"version": 2, "step": 6}
 	var good_path: String = save.save_path
 	save.save_path = "user://missing-opening-guide-folder/save.json"
 	guide.finish()
-	check(int(save.opening_guide.step) == 0, "failed skip save does not lose guide progress")
+	check(int(save.opening_guide.step) == 6, "failed completion save keeps the guide for retry")
 	save.save_path = good_path
 	guide.finish()
-	check(int(save.opening_guide.step) == 7, "skip is optional and saves free-play state")
+	check(int(save.opening_guide.step) == 7, "completed guide saves free-play state")
 	var state: Dictionary = save.capture_state()
 	state.erase("opening_guide")
 	check(save.load_data(state), "existing save remains loadable")

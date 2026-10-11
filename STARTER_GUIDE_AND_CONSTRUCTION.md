@@ -4,7 +4,7 @@ New Your Town games keep the farmer home and farmer, three wheat fields, crop st
 
 ## Guided start
 
-Six non-blocking steps: meet the farmer, receive the first wheat delivery, inspect crop storage, place the Builder Hut, finish the Woodcutter Hut, and complete a wheat sale by boat. The guide focuses the farm, marks the current target, opens the existing details/build/market controls, and ends with free play. Skip Guide is optional. Long text scrolls while the buttons remain visible.
+Six non-blocking steps: meet the farmer, receive the first wheat delivery, inspect crop storage, place the Builder Hut, finish the Woodcutter Hut, and complete a wheat sale by boat. The guide focuses the farm, marks the current target, opens the existing details/build/market controls, and ends with free play. The six steps are required for new towns; there is no Skip button. A custom animated pointing hand marks the next action, current village target and placement confirmation. Long text scrolls while the buttons remain visible.
 
 Progress is saved with the town. Wheat counts only after a farmer's actual home delivery; a failed save rolls back the goods and guide event together. Construction counts only after the hut is operational. Trading counts after the boat returns. Old saves without a guide stay unchanged. The earlier two-hut guide maps its saved steps to the equivalent new steps.
 
@@ -18,6 +18,6 @@ Canceling a site uses the existing confirmation flow and refunds all prepaid coi
 
 ## Verification
 
-Opening-guide check exercises real farmer delivery, failed-delivery rollback, storage inspection, hut placement, building completion, wheat trade, reload, optional skip, and old-save compatibility. Construction checks cover materials, paths, saved cargo, queueing, refunds and save failures. The wider thirty-suite gameplay regression passed after correcting its old single-builder-fixture expectation. Desktop and simulated phone layouts were inspected; these are not physical iOS tests.
+Opening-guide check exercises real farmer delivery, failed-delivery rollback, storage inspection, hut placement, building completion, wheat trade, reload, mandatory completion, and old-save compatibility. Construction checks cover materials, paths, saved cargo, queueing, refunds and save failures. The wider thirty-suite gameplay regression passed after correcting its old single-builder-fixture expectation. Desktop and simulated phone layouts were inspected; these are not physical iOS tests.
 
 The original local background song is reconnected and loops. The audio file remains excluded from Git; the music player tolerates its absence in other checkouts so it cannot prevent game loading.

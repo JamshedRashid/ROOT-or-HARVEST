@@ -7,8 +7,8 @@ var detail: Label
 var scroll: ScrollContainer
 var introduced := false
 var action: Button
-var skip: Button
-var arrow: Label3D
+var world_hand: Sprite3D
+var button_hand: TextureRect
 var pulse := 0.0
 const TITLES := ["Meet your farmer", "Harvest your first wheat", "Check crop storage", "Bring in a builder", "Bring in a woodcutter", "Make your first sale", "Your village is ready!"]
 const DETAILS := [
@@ -39,24 +39,30 @@ func _ready() -> void:
 	scroll.add_child(detail)
 	action = ui.button("", begin)
 	body.add_child(action)
-	skip = ui.button("Skip guide", finish)
-	skip.custom_minimum_size.y = 36
-	body.add_child(skip)
-	arrow = Label3D.new()
-	arrow.text = "↓"
-	arrow.font_size = 80
-	arrow.modulate = Color("ffdc79")
-	arrow.outline_modulate = Color("314a31")
-	arrow.outline_size = 12
-	arrow.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	arrow.no_depth_test = true
-	ui.get_parent().add_child(arrow)
+	var texture := preload("res://Assets/Icons/tutorial_hand.svg")
+	world_hand = Sprite3D.new()
+	world_hand.texture = texture
+	world_hand.pixel_size = 0.03
+	world_hand.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	world_hand.no_depth_test = true
+	world_hand.flip_v = true
+	ui.get_parent().add_child(world_hand)
+	button_hand = TextureRect.new()
+	button_hand.texture = texture
+	button_hand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	button_hand.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	button_hand.size = Vector2(64, 64)
+	button_hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button_hand.z_index = 20
+	ui.root_control.add_child(button_hand)
 	refresh()
 
 func _exit_tree() -> void:
-	if is_instance_valid(arrow): arrow.queue_free()
+	if is_instance_valid(world_hand): world_hand.queue_free()
+	if is_instance_valid(button_hand): button_hand.queue_free()
 
 func _process(delta: float) -> void:
+	update_hand()
 	pulse += delta
 	if pulse < 0.25: return
 	pulse = 0.0
@@ -105,7 +111,8 @@ func refresh() -> void:
 	var save: Node = ui.save_manager
 	if save.loading or save.world_kind != "your_town" or save.opening_guide.is_empty():
 		hide()
-		arrow.hide()
+		world_hand.hide()
+		button_hand.hide()
 		return
 	var step := guide_step()
 	if step < 6 and ui.placement.session_buildings.is_empty() and completed(step):
@@ -114,8 +121,8 @@ func refresh() -> void:
 			ui.notify("Step complete · " + TITLES[step])
 	visible = step < 7 and not ui.placement.placement_mode_active and ui.placement.session_buildings.is_empty() and not ui.overlay.visible and not ui.inspector.visible and not (is_instance_valid(ui.gameplay_settings) and ui.gameplay_settings.shade.visible) and not ui.get_parent().get_node("SoloServices").panel.visible
 	var item := target(step)
-	arrow.visible = step < 3 and is_instance_valid(item) and not ui.overlay.visible and not ui.placement.placement_mode_active
-	if arrow.visible: arrow.global_position = item.global_position + Vector3(0, 6.0 + sin(Time.get_ticks_msec() / 250.0) * 0.3, 0)
+	world_hand.visible = step < 3 and is_instance_valid(item) and not ui.overlay.visible and not ui.placement.placement_mode_active
+	if world_hand.visible: world_hand.global_position = item.global_position + Vector3(0, 6.0 + sin(Time.get_ticks_msec() / 250.0) * 0.3, 0)
 	if step >= 7: return
 	heading.text = TITLES[step] + (" · %s / 6" % (step + 1) if step < 6 else "")
 	detail.text = DETAILS[step]
@@ -126,7 +133,6 @@ func refresh() -> void:
 		for site: Building in ui.get_parent().get_node("SoloServices").construction.sites():
 			if site.get_building_type() == "woodcutter_home": detail.text += "\nUnder construction · " + site.construction_status()
 	action.text = ACTIONS[step]
-	skip.visible = step < 6
 	var viewport_size := get_viewport().get_visible_rect().size
 	var width := minf(320, viewport_size.x - 32)
 	scroll.custom_minimum_size.y = minf(maxf(80, detail.get_minimum_size().y), 170 if viewport_size.y >= 650 else 105)
@@ -184,6 +190,21 @@ func begin() -> void:
 	else: finish()
 
 func finish() -> void:
+	# Completion is the only dismissal; no skip control or early finish exists.
+	if guide_step() != 6: return
 	if set_step(7):
 		hide()
-		arrow.hide()
+		world_hand.hide()
+		button_hand.hide()
+
+func update_hand() -> void:
+	if not is_instance_valid(button_hand): return
+	var save: Node = ui.save_manager
+	var step := guide_step()
+	var pointing: Control = action if visible else null
+	if not save.opening_guide.is_empty() and step in [3, 4] and not ui.placement.session_buildings.is_empty() and ui.confirm_action.is_visible_in_tree():
+		pointing = ui.confirm_action
+	button_hand.visible = not save.opening_guide.is_empty() and step < 7 and is_instance_valid(pointing) and pointing.is_visible_in_tree()
+	if not button_hand.visible: return
+	var bounds := pointing.get_global_rect()
+	button_hand.global_position = Vector2(bounds.end.x - 58, bounds.end.y - 24 + sin(Time.get_ticks_msec() / 220.0) * 4)
