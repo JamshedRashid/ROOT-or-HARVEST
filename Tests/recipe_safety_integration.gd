@@ -76,6 +76,7 @@ func run() -> void:
 	boat.set_process(false)
 	cow = by_type("cow_shed") as MilkCow
 	check(cow.feed_exempt and cow.milk_progress == 12 and inventory.money == 2222, "version-five cow preserves grazing, progress and money")
+	add("drinking_well", Vector2i(10, 7))
 	cow._process(1)
 	check(cow.milk_progress == 13 and inventory.get_resource_amount("animal_feed") == 0, "legacy cow keeps producing without new feed cost")
 	var mill := factory("mill")

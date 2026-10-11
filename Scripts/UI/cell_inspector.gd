@@ -140,6 +140,8 @@ func readings() -> Dictionary:
 		data["progress"] = 100.0 if item.milk_ready else item.milk_progress / item.milk_interval * 100
 		data["status"] = "Milk ready for dairy keeper" if item.milk_ready else "Waiting for animal feed" if item.milk_item_id == "milk" and not item.feed_exempt and not item.feed_reserved else "Producing milk"
 		data["detail"] = "One batch waiting at pickup" if item.milk_ready else "%ss until milk · %s" % [ceili(item.milk_interval - item.milk_progress), "Traditional grazing" if item.feed_exempt or item.milk_item_id != "milk" else "1 animal feed per batch; dairy keeper delivers"]
+		if not item.milk_ready and not LivestockWater.supplied(item): data["status"] = "Needs drinking water"
+		data["detail"] += "\n" + LivestockWater.status(item)
 	elif item is WoodTree:
 		data["progress"] = item.growth_progress * 100
 		data["status"] = "Ready for woodcutter" if item.ready_for_wood() else "Regrowing"
@@ -186,6 +188,10 @@ func refresh() -> void:
 	if inspected is Crop and not inspected.is_finished:
 		timer_label.text = BuildingEffects.timer((1 - inspected.growth_progress) * inspected.crop_data.growth_time / inspected.growth_speed)
 	water_value.text = "Water level · %.2f× growth" % float(data.water)
+	if inspected.building_data.needs_drinking_water:
+		water_value.text = "Drinking water · " + ("Adjacent well" if LivestockWater.adjacent_well(inspected) != null else "Bucket delivered" if inspected.drinking_water > 0 else "Needs delivery")
+	elif inspected.building_data.drinking_water_source:
+		water_value.text = "Fresh drinking water · Ready"
 	shade_value.text = "Shade · %s%% · %s" % [roundi((1 - shade) * 100), "Clear sunlight" if shade >= 1 else "Moderate" if shade > 0.5 else "Heavy"]
 	shade_bar.value = (1 - shade) * 100
 	shade_bar.add_theme_stylebox_override("fill", ui.style(color, 5))

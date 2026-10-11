@@ -1,4 +1,5 @@
 extends SceneTree
+var fixture_water: bool = true
 const TEST_SAVE := "user://harvest-delivery-integration-test.json"
 var main: Node3D
 var save: Node
@@ -67,6 +68,17 @@ func add(type: String, cell: Vector2i, data: Dictionary = {}) -> Building:
 	var item: Building = save.create_building(save.get_building_data(type), cell, fixture)
 	if item != null:
 		item.set_process(false)
+		# Non-water suites model supplied farms; the dedicated water suite opts out.
+		if fixture_water and item.building_data.needs_drinking_water and not LivestockWater.supplied(item):
+			for occupied: Vector2i in work.grid.get_footprint_cells(cell, item.building_data.footprint):
+				for step: Vector2i in FarmWork.STEPS:
+					var candidate := occupied + step
+					if candidate == cell + Vector2i(0, 1): continue
+					if work.grid.can_place_footprint(candidate, Vector2i.ONE):
+						var source: Building = save.create_building(save.get_building_data("drinking_well"), candidate, {})
+						source.set_process(false)
+						break
+				if LivestockWater.supplied(item): break
 	return item
 func assign(node: Node3D, item: Building) -> void:
 	node.preferred_job = item

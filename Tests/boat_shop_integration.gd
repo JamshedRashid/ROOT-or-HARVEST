@@ -38,7 +38,7 @@ func run() -> void:
 	for category in ["Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape"]:
 		ui.category = category
 		ui.open_menu("shop")
-		var expected := 4 if category == "Workers" else 3 if category in ["Trees", "Livestock", "Storage", "Landscape"] else 12 if category == "Production" else 10
+		var expected := 4 if category in ["Workers", "Livestock"] else 3 if category in ["Trees", "Storage", "Landscape"] else 12 if category == "Production" else 10
 		check(ui.purchase_buttons.size() == expected, category + " category has correct entries")
 	ui.category = "All"
 	ui.open_menu("shop")

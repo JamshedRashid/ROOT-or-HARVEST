@@ -9,6 +9,8 @@ enum InfluenceType {
 
 @export var road_required: bool = true
 @export var is_road: bool = false
+@export var drinking_water_source: bool = false
+@export var needs_drinking_water: bool = false
 @export var recipes: Array[RecipeData] = []
 @export var recipe_inputs: Dictionary = {}
 @export var recipe_output: String = ""

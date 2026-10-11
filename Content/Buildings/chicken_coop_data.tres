@@ -24,3 +24,5 @@ building_scene = ExtResource("scene")
 preview_size = Vector3(3.6, 0.2, 3.6)
 preview_color = Color(0.7, 0.6, 0.4, 1)
 shade_size = "small"
+
+needs_drinking_water = true

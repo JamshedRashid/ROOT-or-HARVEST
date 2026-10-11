@@ -14,9 +14,11 @@ var scan_remaining: float = 0.0
 var preferred_job: Building
 var avatar: VoxelFarmer
 var status: Label3D
+var water_delivery: WorkerWaterDelivery
 const DURATIONS := {"HARVESTING": 2.4, "CHOPPING": 2.8, "MILKING": 2.0, "FISHING": 4.0, "STANDING": 0.65, "DELIVERING": 1.2}
 
 func _ready() -> void:
+	water_delivery = WorkerWaterDelivery.new(self)
 	add_to_group("farmers")
 	var services := get_parent().get_node_or_null("SoloServices")
 	if services != null and int(services.worker_levels.get(role, 1)) > 1: move_speed = 4.0
@@ -46,6 +48,7 @@ func _exit_tree() -> void:
 
 func save_state() -> Dictionary:
 	var data := {"position": [global_position.x, global_position.z], "at_home": at_home, "state": state, "cargo": cargo.duplicate(true), "action_remaining": action_remaining, "valley_task": valley_task}
+	data["water_delivery"] = water_delivery.save_state()
 	if is_instance_valid(preferred_job):
 		data["preferred"] = [preferred_job.grid_position.x, preferred_job.grid_position.y]
 	if is_instance_valid(target):
@@ -95,6 +98,7 @@ func restore(data: Dictionary) -> void:
 		path = work().route(global_position, [home.door_cell()])
 	visible = true
 	update_pose(0.0)
+	water_delivery.restore(data.get("water_delivery", {}))
 
 func update_pose(delta: float) -> void:
 	var progress: float = 1.0 - action_remaining / float(DURATIONS.get(state, 1.0)) if DURATIONS.has(state) else 0.0
@@ -130,7 +134,7 @@ func begin_return() -> void:
 
 func acquire_job() -> bool:
 	var economy := get_parent().get_node_or_null("ValleyEconomy")
-	if economy != null and not economy.holder(role).is_empty() and not is_instance_valid(preferred_job): return false
+	if economy != null and not economy.holder(role).is_empty() and not is_instance_valid(preferred_job): return water_delivery.begin()
 	var job: Dictionary = {}
 	if is_instance_valid(preferred_job):
 		job = work().claim_specific(self, preferred_job)
@@ -138,7 +142,7 @@ func acquire_job() -> bool:
 		job = work().claim_nearest(self)
 	preferred_job = null
 	if job.is_empty():
-		return false
+		return water_delivery.begin()
 	target = job["target"]
 	path = job["path"]
 	state = "WALKING"
@@ -216,6 +220,10 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	if not home.placement_confirmed:
+		return
+	if get_parent().get_node("SaveManager").loading or not get_parent().get_node("BuildingPlacement").session_buildings.is_empty(): return
+	if water_delivery.active():
+		water_delivery.step(delta)
 		return
 	if state in ["WALKING", "HARVESTING", "MILKING", "CHOPPING", "FISHING"] and not work().ready(target):
 		begin_return()

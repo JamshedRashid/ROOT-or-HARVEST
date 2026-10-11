@@ -25,7 +25,7 @@ func run() -> void:
 	freeze()
 	boat.set_process(false)
 	inventory.resources["wood"] = 200
-	check(placement.catalog.buildings.size() == 38 and placement.catalog.produce.size() == 38, "catalog includes mill, bakery, flour and bread")
+	check(placement.catalog.buildings.size() == 39 and placement.catalog.produce.size() == 38, "catalog includes mill, bakery, flour and bread")
 	for data: BuildingData in placement.catalog.buildings:
 		var expected: bool = data.building_type in ["farmer_home", "woodcutter_home", "dairy_home", "cow_shed", "goat_shed", "large_building", "dairy_store", "woodshed", "mill", "bakery", "rice_mill", "jute_workshop", "oil_mill", "gur_workshop", "feed_mill", "tomato_workshop", "pickle_workshop", "dairy_workshop", "chicken_coop", "fermentation_workshop", "fish_kitchen", "fisherman_home", "builder_yard"]
 		check(data.road_required == expected, "road requirement correct for " + data.building_type)
@@ -154,6 +154,7 @@ func run() -> void:
 	var home := by_type("farmer_home")
 	var cow := by_type("cow_shed") as MilkCow
 	check(home.grid_position == Vector2i(15, 15) and cow.grid_position == Vector2i(18, 15) and home.legacy_road_exempt and cow.legacy_road_exempt and home.road_access_active(), "legacy no-road town is grandfathered without relocation")
+	add("drinking_well", Vector2i(20, 15))
 	cow._process(1)
 	check(cow.milk_progress >= 13 and inventory.money == 4321, "legacy cow continues production without charges")
 	check(save.save_game(), "legacy exemption saves in version five")

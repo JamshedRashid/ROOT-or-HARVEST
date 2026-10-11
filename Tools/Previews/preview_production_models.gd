@@ -6,6 +6,7 @@ func run() -> void:
 	for catalog_data: BuildingData in catalog.buildings:
 		var type := catalog_data.building_type
 		if OS.get_cmdline_user_args().has("--pond-only") and type != "pond": continue
+		if OS.get_cmdline_user_args().has("--well-only") and type != "drinking_well": continue
 		var viewport := SubViewport.new()
 		viewport.size = Vector2i(480, 360)
 		viewport.transparent_bg = true

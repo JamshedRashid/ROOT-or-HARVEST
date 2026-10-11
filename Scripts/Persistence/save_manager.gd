@@ -41,6 +41,7 @@ func initialize() -> void:
 	else:
 		create_building(building_placement.catalog.building_for("farmer_home"), (Vector2i(14, 15) if world_kind == "friends_valley" else Vector2i(6, 9)), {})
 		create_building(building_placement.catalog.building_for("cow_shed"), (Vector2i(18, 15) if world_kind == "friends_valley" else Vector2i(8, 7)), {"feed_exempt": true})
+		create_building(building_placement.catalog.building_for("drinking_well"), (Vector2i(20, 15) if world_kind == "friends_valley" else Vector2i(10, 7)), {})
 		ensure_bootstrap()
 		add_starter_roads()
 		building_placement.update_all_crop_speeds()
@@ -81,6 +82,7 @@ func capture_state() -> Dictionary:
 			entry["milk_progress"] = building.milk_progress
 			entry["milk_ready"] = building.milk_ready
 		entry["legacy_road_exempt"] = building.legacy_road_exempt
+		entry["drinking_water"] = building.drinking_water
 		if building is ProductionBuilding:
 			entry["production"] = building.production_save()
 		if building is FarmerHome:
@@ -251,6 +253,7 @@ func create_building(data: BuildingData, cell: Vector2i, entry: Dictionary) -> B
 	building.setup(cell, data)
 	building.set_meta("building_data", data)
 	building.legacy_road_exempt = bool(entry.get("legacy_road_exempt", false))
+	building.drinking_water = clampi(int(entry.get("drinking_water", 0)), 0, 1)
 	get_parent().add_child(building)
 	var base := grid_manager.grid_to_world(cell)
 	building.global_position = Vector3(base.x + (data.footprint.x - 1) * grid_manager.cell_size / 2.0, float(entry.get("position_y", work.height() + data.preview_size.y / 2.0)), base.z + (data.footprint.y - 1) * grid_manager.cell_size / 2.0)

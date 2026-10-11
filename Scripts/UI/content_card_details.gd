@@ -12,6 +12,8 @@ static func attach_item(body: VBoxContainer, ui: VillageUI, item: ItemData) -> v
 
 static func description(data: BuildingData, catalog: GameCatalog) -> String:
 	var text := data.description + "\n\n"
+	if data.needs_drinking_water:
+		text += "Needs fresh drinking water: place a well directly beside the farm, or a dairy keeper must carry a bucket from a distant well. One bucket per batch.\n\n"
 	if data is CropData:
 		text += "Produces %s %s\nBase growth time: %s\nWater speeds growth; shade slows it." % [data.harvest_amount, data.produced_item.display_name, BuildingEffects.timer(data.growth_time)]
 	elif not data.recipes.is_empty():

@@ -36,7 +36,7 @@ func run() -> void:
 	boat = main.get_node("TradeBoat")
 	freeze()
 	boat.set_process(false)
-	check(placement.catalog.buildings.size() == 38 and placement.catalog.produce.size() == 38, "all concrete crops/buildings/goods exist")
+	check(placement.catalog.buildings.size() == 39 and placement.catalog.produce.size() == 38, "all concrete crops/buildings/goods exist")
 	for id: String in ["paddy", "jute", "mustard", "potatoes", "corn", "lentils", "tomatoes", "cucumbers", "crop", "sugarcane"]:
 		var crop := place(id, Vector2i(7, 12)) as Crop
 		check(placement.finish_placement(), id + " actual crop purchase confirms")
@@ -100,6 +100,7 @@ func run() -> void:
 	await produce("feed_mill", "cake_feed")
 	await produce("tomato_workshop", "sauce")
 	await produce("pickle_workshop", "pickles")
+	add("drinking_well", Vector2i(23, 24))
 	await produce("chicken_coop", "eggs")
 	# A new cow consumes one feed; saving a reserved batch does not consume again.
 	var cow := add("cow_shed", Vector2i(11, 12)) as MilkCow

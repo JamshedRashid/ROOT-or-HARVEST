@@ -43,6 +43,7 @@ func _ready() -> void:
 	production_label.pixel_size = 0.009
 	production_label.font_size = 32
 	add_child(production_label)
+	if building_data.needs_drinking_water: add_child(LivestockWaterMarker.new())
 
 func context() -> String:
 	if not placement_confirmed: return "Confirm to start"
@@ -50,6 +51,7 @@ func context() -> String:
 	if get_parent().get_node("SaveManager").loading: return "Loading farm"
 	if not get_parent().get_node("BuildingPlacement").session_buildings.is_empty(): return "Confirm or cancel placement to continue"
 	if not enabled: return "Paused"
+	if not LivestockWater.supplied(self): return LivestockWater.status(self)
 	return ""
 
 func active_recipe() -> Dictionary:
@@ -128,6 +130,8 @@ func _process(delta: float) -> void:
 	if float(batch.elapsed) >= float(batch.duration):
 		if not inventory.can_store(batch.outputs, self): return
 		var completed := batch.duplicate(true)
+		var previous_water := drinking_water
+		LivestockWater.consume(self)
 		batch.clear()
 		for id: Variant in completed.outputs:
 			inventory.add_resource(str(id), int(completed.outputs[id]))
@@ -135,6 +139,7 @@ func _process(delta: float) -> void:
 			for id: Variant in completed.outputs:
 				inventory.remove_resource(str(id), int(completed.outputs[id]))
 			batch = completed
+			drinking_water = previous_water
 			get_parent().get_node("UI").notify("Production could not be saved · Batch kept for retry")
 
 func build_workshop_visual() -> void:

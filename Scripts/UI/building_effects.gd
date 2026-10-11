@@ -13,6 +13,7 @@ static func timer(seconds: float) -> String:
 	return "%dm %02ds" % [remaining / 60, remaining % 60] if remaining >= 60 else "%ss" % remaining
 
 static func casts(data: BuildingData) -> String:
+	if data.drinking_water_source: return "Fresh drinking water · Adjacent livestock; dairy keeper delivers farther away"
 	if data.shade_size != "none":
 		return "%s shade · %s tiles · %s%% nearby" % [data.shade_size.capitalize(), data.shade_multipliers().size(), roundi((1 - data.shade_multipliers()[0]) * 100)]
 	if data.influence_type == BuildingData.InfluenceType.NONE: return "No area effects"

@@ -22,3 +22,5 @@ preview_size = Vector3(3.8, 0.2, 3.8)
 preview_color = Color(0.76862746, 0.6039216, 0.42352942, 1)
 shade_size = "small"
 metadata/_custom_type_script = "uid://bb2jc6t00nctj"
+
+needs_drinking_water = true

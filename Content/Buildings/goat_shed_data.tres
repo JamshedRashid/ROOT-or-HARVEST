@@ -20,3 +20,5 @@ footprint = Vector2i(2, 1)
 building_scene = ExtResource("scene")
 preview_size = Vector3(3.8, 0.2, 3.8)
 shade_size = "small"
+
+needs_drinking_water = true

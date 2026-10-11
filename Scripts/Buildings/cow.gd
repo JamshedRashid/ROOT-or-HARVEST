@@ -45,6 +45,7 @@ func _ready() -> void:
 	milk_label.pixel_size = 0.01
 	milk_label.font_size = 34
 	add_child(milk_label)
+	add_child(LivestockWaterMarker.new())
 
 func _process(delta: float) -> void:
 	if not placement_confirmed:
@@ -52,6 +53,9 @@ func _process(delta: float) -> void:
 		return
 	if not road_access_active():
 		milk_label.text = "Needs road"
+		return
+	if not milk_ready and not LivestockWater.supplied(self):
+		milk_label.text = LivestockWater.status(self)
 		return
 	if not milk_ready and milk_item_id == "milk" and not feed_exempt and not feed_reserved:
 		var save: Node = get_parent().get_node("SaveManager")
@@ -69,6 +73,7 @@ func _process(delta: float) -> void:
 	if not milk_ready:
 		milk_progress = minf(milk_progress + delta, milk_interval)
 		milk_ready = milk_progress >= milk_interval
+		if milk_ready: LivestockWater.consume(self)
 	milk_label.text = "MILK READY • pickup" if milk_ready else "Milk in %ss" % ceili(milk_interval - milk_progress)
 	milk_label.modulate = Color("fbe4a1") if milk_ready else Color.WHITE
 	production_phase += delta

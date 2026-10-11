@@ -3,7 +3,7 @@ import subprocess
 project = Path(__file__).resolve().parents[1]
 out = Path("/Users/jamshedrashid/Documents/Codex/2026-10-09/implement-a-farmer-in-the-existing/outputs")
 godot = "/Users/jamshedrashid/Downloads/Godot.app/Contents/MacOS/Godot"
-names = ["delivery", "boat_shop", "inspector", "map_camera", "desktop_controls", "selection", "continuous_world", "production_roads", "tree_placement", "full_plan", "recipe_safety", "condiments", "solo_player", "six_role", "world_isolation", "valley_economy", "valley_solo_test", "storage", "removal", "content_extension", "effects_ui", "shade_height"]
+names = ["delivery", "boat_shop", "inspector", "map_camera", "desktop_controls", "selection", "continuous_world", "production_roads", "tree_placement", "full_plan", "recipe_safety", "condiments", "solo_player", "six_role", "world_isolation", "valley_economy", "valley_solo_test", "storage", "removal", "content_extension", "effects_ui", "shade_height", "road_connections", "livestock_water"]
 failed = []
 for name in names:
  log = out / ("regression-" + name + ".log")

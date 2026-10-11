@@ -5,6 +5,7 @@ class_name Building
 
 var placement_confirmed: bool = true
 var legacy_road_exempt: bool = false
+var drinking_water: int = 0
 
 var grid_position: Vector2i = Vector2i.ZERO
 
