@@ -12,13 +12,13 @@ static func adjacent_well(animal: Building) -> Building:
 	return null
 
 static func valid_well(source: Building) -> bool:
-	return is_instance_valid(source) and not source.is_queued_for_deletion() and source.placement_confirmed and source.building_data != null and source.building_data.drinking_water_source
+	return is_instance_valid(source) and not source.is_queued_for_deletion() and source.is_operational() and source.building_data != null and source.building_data.drinking_water_source
 
 static func supplied(animal: Building) -> bool:
 	return not animal.building_data.needs_drinking_water or animal.drinking_water > 0 or adjacent_well(animal) != null
 
 static func needs_delivery(animal: Building) -> bool:
-	if not is_instance_valid(animal) or animal.is_queued_for_deletion() or not animal.placement_confirmed or not animal.road_access_active(): return false
+	if not is_instance_valid(animal) or animal.is_queued_for_deletion() or not animal.is_operational() or not animal.road_access_active(): return false
 	if not animal.building_data.needs_drinking_water or supplied(animal): return false
 	if animal is MilkCow: return not animal.milk_ready
 	return animal is ProductionBuilding and animal.enabled

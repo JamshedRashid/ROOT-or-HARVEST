@@ -27,7 +27,7 @@ func _process(delta: float) -> void:
 				node.add_child(sign)
 				markers[node] = sign
 			var full: bool = inventory.storage_used(data.storage_category) + inventory.storage_reserved(data.storage_category) >= inventory.storage_capacity(data.storage_category)
-			markers[node].visible = node.placement_confirmed and node.road_access_active() and full
+			markers[node].visible = node.is_operational() and node.road_access_active() and full
 	for node: Variant in markers.keys():
 		if not is_instance_valid(node):
 			markers.erase(node)

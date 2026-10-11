@@ -188,7 +188,11 @@ func deliver() -> void:
 	var old_resources: Dictionary = inventory.resources.duplicate(true)
 	var old_economy: Dictionary = economy.data().duplicate(true) if economy != null else {}
 	var old_task := valley_task
+	var save: Node = get_parent().get_node("SaveManager")
+	var old_guide: Dictionary = save.opening_guide.duplicate(true)
 	var delivered := cargo.duplicate(true)
+	if role == "farmer" and int(delivered.get("wheat", 0)) > 0 and not save.opening_guide.is_empty():
+		save.opening_guide["wheat_delivered"] = true
 	cargo.clear()
 	for id: Variant in delivered: inventory.add_resource(str(id), int(delivered[id]))
 	if economy != null and not valley_task.is_empty():
@@ -200,6 +204,7 @@ func deliver() -> void:
 	scan_remaining = 1.5
 	if not get_parent().get_node("SaveManager").save_game():
 		inventory.resources = old_resources
+		save.opening_guide = old_guide
 		cargo = delivered
 		valley_task = old_task
 		if economy != null: economy.save.room_metadata.economy = old_economy
@@ -220,7 +225,7 @@ func _process(delta: float) -> void:
 		release_job()
 		queue_free()
 		return
-	if not home.placement_confirmed:
+	if not home.is_operational():
 		return
 	if get_parent().get_node("SaveManager").loading or not get_parent().get_node("BuildingPlacement").session_buildings.is_empty(): return
 	if water_delivery.active():

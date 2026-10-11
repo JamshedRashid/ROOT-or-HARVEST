@@ -56,6 +56,7 @@ var map_inventory: Control
 var building_previews: Dictionary = {}
 var gameplay_settings: InGameSettings
 var inspector: PanelContainer
+var opening_guide: Node
 var dock_link: Button
 
 
@@ -147,6 +148,9 @@ func _ready() -> void:
 		gameplay_settings = InGameSettings.new()
 		gameplay_settings.game_world = get_parent()
 		add_child(gameplay_settings)
+		opening_guide = preload("res://Scripts/UI/solo_opening_guide.gd").new()
+		opening_guide.ui = self
+		root_control.add_child(opening_guide)
 
 func make_hud() -> void:
 	village_hud.make_hud()

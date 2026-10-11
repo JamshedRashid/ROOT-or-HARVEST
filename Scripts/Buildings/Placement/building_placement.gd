@@ -225,15 +225,24 @@ func finish_placement() -> bool:
 		if is_instance_valid(item) and item.building_data.road_required and not grid_manager.has_adjacent_road(item.grid_position, item.building_data.footprint):
 			get_parent().get_node("UI").notify("Add a road beside " + item.building_data.display_name + " before confirming")
 			return false
-	for entry: Dictionary in session_buildings:
-		var building: Node3D = entry["building"]
+	var pending := session_buildings.duplicate()
+	for entry: Dictionary in pending:
+		var building: Building = entry["building"]
 		if is_instance_valid(building):
 			building.placement_confirmed = true
+			get_parent().get_node("SoloServices").construction.enqueue(building)
 	session_buildings.clear()
+	if not save_manager.save_game():
+		for entry: Dictionary in pending:
+			var building: Building = entry["building"]
+			building.placement_confirmed = false
+			building.set_construction({})
+		session_buildings.assign(pending)
+		get_parent().get_node("UI").notify("Placement could not be saved · Confirm again or cancel")
+		return false
 	update_all_crop_speeds()
 	stop_placement()
-	save_manager.save_game()
-	print("Placement confirmed and game autosaved.")
+	get_parent().get_node("UI").notify("Builder will collect reserved materials for construction")
 	return true
 
 

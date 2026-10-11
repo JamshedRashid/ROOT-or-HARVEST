@@ -24,7 +24,7 @@ func walkable(cell: Vector2i) -> bool:
 	return building == null or building.is_queued_for_deletion() or building.get_building_type() in ["mud-road", "mud_road"]
 
 func ready(building: Building) -> bool:
-	if not is_instance_valid(building) or building.is_queued_for_deletion() or not building.placement_confirmed or not building.road_access_active():
+	if not is_instance_valid(building) or building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active():
 		return false
 	return (building is Crop and building.is_finished) or (building is MilkCow and building.milk_ready) or (building is WoodTree and building.ready_for_wood()) or (building is FishingPond and building.fish_ready())
 
@@ -124,7 +124,7 @@ func placement_problem(origin: Vector2i, footprint: Vector2i, type: String) -> S
 	if type == "builder_yard" and not walkable(origin + Vector2i(0, 2)):
 		return "Keep the builder courtyard entrance clear"
 	var services := get_parent().get_node_or_null("SoloServices")
-	if services != null and (services.busy() or services.returning) and new_cells.has(grid.world_to_grid(services.global_position)):
+	if services != null and (services.builder.visible) and new_cells.has(grid.world_to_grid(services.global_position)):
 		return "The builder is working here"
 	return ""
 

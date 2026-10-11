@@ -67,7 +67,9 @@ func run() -> void:
 	road = place("mud-road", Vector2i(22, 21))
 	mill = place("mill", Vector2i(20, 20)) as ProductionBuilding
 	bakery = place("bakery", Vector2i(23, 20)) as ProductionBuilding
-	check(placement.finish_placement() and mill.placement_confirmed and road.placement_confirmed, "confirm atomically activates road, mill and bakery")
+	check(placement.finish_placement() and mill.placement_confirmed and road.placement_confirmed, "confirmation records road and inactive construction sites")
+	check(not mill.is_operational() and not bakery.is_operational(), "mill and bakery wait for builder deliveries")
+	complete_building_sites()
 	mill.set_process(false)
 	bakery.set_process(false)
 	var paid_money: int = inventory.money

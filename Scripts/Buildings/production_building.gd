@@ -48,6 +48,7 @@ func _ready() -> void:
 
 func context() -> String:
 	if not placement_confirmed: return "Confirm to start"
+	if not construction.is_empty(): return "Under construction"
 	if not road_access_active(): return "Needs road"
 	if get_parent().get_node("SaveManager").loading: return "Loading farm"
 	if not get_parent().get_node("BuildingPlacement").session_buildings.is_empty(): return "Confirm or cancel placement to continue"

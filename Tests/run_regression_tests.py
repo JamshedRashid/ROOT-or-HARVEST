@@ -8,6 +8,8 @@ failed = []
 names.append("starter_village")
 names.append("selection_cards")
 names.append("main_menu")
+names.append("construction")
+names.append("opening_guide")
 for name in names:
  log = out / ("regression-" + name + ".log")
  with log.open("w") as stream:

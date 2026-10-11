@@ -30,6 +30,7 @@ func run() -> void:
  var home := place("fisherman_home", Vector2i(13, 12)) as FarmerHome
  check(pond != null and home != null, "pond and material-backed fisherman courtyard place")
  placement.finish_placement()
+ complete_building_sites()
  freeze()
  pond._process(20)
  check(not pond.fish_ready(), "pond does not create fish before replenishment")
@@ -52,6 +53,7 @@ func run() -> void:
  var kitchen_road := place("mud-road", Vector2i(20, 11))
  var kitchen := place("fish_kitchen", Vector2i(20, 12)) as ProductionBuilding
  placement.finish_placement()
+ complete_building_sites()
  inventory.add_resource("salt", 1)
  check(kitchen != null, "river kitchen construction uses timber and rope")
  await produce("fish_kitchen", "smoked_fish")
@@ -63,7 +65,8 @@ func run() -> void:
  var yard_road := place("mud-road", Vector2i(24, 11))
  var yard := place("builder_yard", Vector2i(24, 12)) as BuilderYard
  placement.finish_placement()
- check(yard != null and services.yard() == yard, "roadside bamboo courtyard activates builder")
+ complete_building_sites()
+ check(yard != null and yard.is_operational() and services.yard() != null, "roadside builder hut becomes operational without replacing an existing builder home")
  var resources_before: Dictionary = inventory.resources.duplicate(true)
  money_before = inventory.money
  check(services.start_project("dock"), "builder reserves a quoted dock project")

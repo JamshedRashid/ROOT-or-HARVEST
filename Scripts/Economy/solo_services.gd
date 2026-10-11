@@ -1,6 +1,8 @@
 extends Node3D
 class_name SoloServices
 
+var construction := BuildingConstruction.new(self)
+
 var job: Dictionary = {}
 var worker_levels: Dictionary = {}
 var builder: VoxelFarmer
@@ -57,7 +59,7 @@ func _ready() -> void:
 
 func yard() -> BuilderYard:
  for building: Building in work.grid.occupied_positions.values():
-  if building is BuilderYard and building.placement_confirmed and building.road_access_active():
+  if building is BuilderYard and building.is_operational() and building.road_access_active():
    return building
  return null
 
@@ -75,7 +77,7 @@ func destination(id: String) -> Vector2i:
  return home.grid_position + Vector2i(0, 2) if home != null else Vector2i(-1, -1)
 
 func available(id: String) -> bool:
- if not job.is_empty() or boat.state != "IDLE" or not $"../BuildingPlacement".session_buildings.is_empty(): return false
+ if construction.busy() or not job.is_empty() or boat.state != "IDLE" or not $"../BuildingPlacement".session_buildings.is_empty(): return false
  if id == "repair": return boat.hull_condition < 100
  if yard() == null: return false
  return boat.dock_level < 3 if id == "dock" else int(worker_levels.get(id, 1)) < 2
@@ -139,6 +141,10 @@ func refresh_panel() -> void:
 func _process(delta: float) -> void:
  if panel.visible: refresh_panel()
  if $"../SaveManager".loading or not $"../BuildingPlacement".session_buildings.is_empty(): return
+ if not busy():
+  construction.advance(delta)
+  if construction.busy(): returning = false
+  return
  builder.visible = busy() and str(job.id) != "repair" if busy() else returning
  if not busy():
   if returning: walk_path(delta)
@@ -205,9 +211,10 @@ func walk_path(delta: float) -> void:
   path.pop_front()
 
 func save_state() -> Dictionary:
- return {"job": job.duplicate(true), "worker_levels": worker_levels.duplicate(true), "position": [global_position.x, global_position.z], "milestones": milestones.duplicate(true)}
+ return {"construction": construction.save_state(), "job": job.duplicate(true), "worker_levels": worker_levels.duplicate(true), "position": [global_position.x, global_position.z], "milestones": milestones.duplicate(true)}
 
 func restore(data: Dictionary) -> void:
+ construction.restore(data.get("construction", {}))
  var saved_milestones: Variant = data.get("milestones", {})
  milestones = saved_milestones.duplicate(true) if saved_milestones is Dictionary else {}
  var raw: Variant = data.get("job", {})

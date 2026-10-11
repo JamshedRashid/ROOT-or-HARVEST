@@ -139,7 +139,7 @@ func nearest_building() -> Building:
  var result: Building
  var distance := 6.5
  for building: Building in grid.occupied_positions.values():
-  if not is_instance_valid(building) or not building.placement_confirmed: continue
+  if not is_instance_valid(building) or not building.is_operational(): continue
   for cell: Vector2i in work.access_cells(building):
    var d := work.world(cell).distance_to(global_position)
    if d < distance:

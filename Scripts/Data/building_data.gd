@@ -17,6 +17,7 @@ enum InfluenceType {
 @export var recipe_quantity: int = 1
 @export var production_seconds: float = 20.0
 
+@export var construction_seconds: float = 8.0
 @export var resource_costs: Dictionary = {}
 @export var worker_role: String = ""
 

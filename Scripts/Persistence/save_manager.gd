@@ -1,12 +1,13 @@
 extends Node
 
 const SAVE_PATH: String = "user://savegame.json"
-const SAVE_VERSION: int = 6
+const SAVE_VERSION: int = 7
 @export var save_path: String = SAVE_PATH
 var authoritative: bool = true
 var world_kind: String = "your_town"
 var room_id: String = ""
 var room_metadata: Dictionary = {}
+var opening_guide: Dictionary = {}
 var unplaced_entries: Array[Dictionary] = []
 var checkpoint_remaining: float = 15.0
 var loading: bool = false
@@ -90,6 +91,7 @@ func capture_state() -> Dictionary:
 			entry["milk_ready"] = building.milk_ready
 		entry["legacy_road_exempt"] = building.legacy_road_exempt
 		entry["drinking_water"] = building.drinking_water
+		if not building.construction.is_empty(): entry["construction"] = building.construction.duplicate(true)
 		if building is ProductionBuilding:
 			entry["production"] = building.production_save()
 		if building is FarmerHome:
@@ -99,6 +101,7 @@ func capture_state() -> Dictionary:
 	entries.append_array(unplaced_entries)
 	var data := {"version": SAVE_VERSION, "money": inventory.money, "resources": inventory.resources.duplicate(true), "buildings": entries, "boat": get_parent().get_node("TradeBoat").save_state()}
 	data["solo"] = {"mode": world_kind, "player": get_parent().get_node("TownPlayer").save_state(), "services": get_parent().get_node("SoloServices").save_state()}
+	data["opening_guide"] = opening_guide.duplicate(true)
 	data["world_kind"] = world_kind
 	data["room_id"] = room_id
 	if world_kind == "friends_valley": data["room"] = room_metadata.duplicate(true)
@@ -158,6 +161,8 @@ func load_data(data: Dictionary) -> bool:
 		DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path), ProjectSettings.globalize_path(save_path + ".legacy-backup"))
 	var saved_room: Variant = data.get("room", {})
 	if world_kind == "friends_valley" and saved_room is Dictionary: room_metadata = saved_room.duplicate(true)
+	var guide: Variant = data.get("opening_guide", {})
+	opening_guide = guide.duplicate(true) if guide is Dictionary and world_kind == "your_town" else {}
 	loading = true
 	building_placement.cancel_placement_session(false)
 	for building: Node in get_parent().get_children():
@@ -260,11 +265,13 @@ func create_building(data: BuildingData, cell: Vector2i, entry: Dictionary) -> B
 	building.setup(cell, data)
 	building.set_meta("building_data", data)
 	building.legacy_road_exempt = bool(entry.get("legacy_road_exempt", false))
+	building.construction = entry.get("construction", {}).duplicate(true)
 	building.drinking_water = clampi(int(entry.get("drinking_water", 0)), 0, 1)
 	get_parent().add_child(building)
 	var base := grid_manager.grid_to_world(cell)
 	building.global_position = Vector3(base.x + (data.footprint.x - 1) * grid_manager.cell_size / 2.0, float(entry.get("position_y", work.height() + data.preview_size.y / 2.0)), base.z + (data.footprint.y - 1) * grid_manager.cell_size / 2.0)
 	grid_manager.add_building_footprint(cell, data.footprint, building)
+	building.set_construction(building.construction)
 	if building is FishingPond:
 		building.fish_progress = clampf(float(entry.get("fish_progress", 0)), 0, FishingPond.FISH_INTERVAL)
 	if building is ProductionBuilding:

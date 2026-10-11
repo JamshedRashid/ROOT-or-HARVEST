@@ -102,7 +102,7 @@ func get_nearest_influence_multiplier(
 			null
 		) as BuildingData
 
-		if building_data == null or not building.placement_confirmed:
+		if building_data == null or not building.is_operational():
 			continue
 
 		var multipliers: Array[float] = building_data.shade_multipliers() if wanted_influence == BuildingData.InfluenceType.SHADE else building_data.influence_multipliers

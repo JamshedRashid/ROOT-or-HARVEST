@@ -2,6 +2,7 @@ extends Node3D
 class_name VoxelFarmer
 
 var role: String = "farmer"
+var rope_coil: Node3D
 var logs: Node3D
 var axe: Node3D
 var rig: Node3D
@@ -111,6 +112,20 @@ func _ready() -> void:
 	logs = pivot(rig, Vector3(0, 1.1, 0.5))
 	for i: int in range(3):
 		box(logs, Vector3((i - 1) * 0.18, 0, 0), Vector3(0.16, 0.16, 0.75), "976e45")
+	rope_coil = pivot(rig, Vector3(0, 1.1, 0.5))
+	for i: int in range(4):
+		var coil := MeshInstance3D.new()
+		var mesh := TorusMesh.new()
+		mesh.inner_radius = 0.16
+		mesh.outer_radius = 0.28
+		mesh.rings = 12
+		mesh.ring_segments = 8
+		coil.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color("d8bc75")
+		coil.material_override = material
+		coil.position.y = i * 0.07
+		rope_coil.add_child(coil)
 	stool = pivot(self, Vector3(0, 0.22, -0.08))
 	box(stool, Vector3.ZERO, Vector3(0.7, 0.12, 0.55), "926548")
 	for side: float in [-1.0, 1.0]:
@@ -147,6 +162,7 @@ func pose(state: String, dt: float, progress: float, cargo: Dictionary) -> void:
 	right_elbow.rotation.x = -0.25
 	bundle.visible = cargo.has("wheat") or cargo.has("sugarcane")
 	logs.visible = cargo.has("wood")
+	rope_coil.visible = cargo.has("rope")
 	axe.visible = role == "woodcutter" and not loaded and state != "RESTING"
 	milk_pail.visible = (cargo.has("milk") or cargo.has("goat_milk")) or state == "MILKING"
 	sickle.visible = role == "farmer" and not loaded and state not in ["RESTING", "MILKING", "DELIVERING"]

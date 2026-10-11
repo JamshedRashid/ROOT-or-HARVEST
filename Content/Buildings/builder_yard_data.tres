@@ -6,11 +6,13 @@
 script = ExtResource("script")
 building_scene = ExtResource("scene")
 icon = ExtResource("icon")
-display_name = "Builder's bamboo courtyard"
+display_name = "Builder Hut"
 building_type = "builder_yard"
 build_cost = 300
 resource_costs = {"wood": 10}
 footprint = Vector2i(2, 2)
-description = "A village carpenter constructs dock expansions and better worker equipment. Needs timber and jute rope."
+description = "A village builder hauls materials from storage to construction sites and completes buildings. Also handles dock and equipment projects."
 preview_size = Vector3(3.6, 0.2, 3.6)
-menu_category = "Landscape"
+menu_category = "Workers"
+
+shade_size = "small"

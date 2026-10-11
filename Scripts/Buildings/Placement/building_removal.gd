@@ -9,7 +9,7 @@ func _init(context: VillagePlacement) -> void:
 
 func removal_problem(building: Building) -> String:
 	if not is_instance_valid(building) or building.is_queued_for_deletion(): return "This building is no longer available"
-	if building is BuilderYard and ctx.get_parent().get_node("SoloServices").busy(): return "Finish the builder project before removing the courtyard"
+	if building is BuilderYard and (ctx.get_parent().get_node("SoloServices").busy() or ctx.get_parent().get_node("SoloServices").construction.busy()): return "Finish the builder project before removing the courtyard"
 	if building is FarmerHome and is_instance_valid(building.worker) and (not building.worker.cargo.is_empty() or building.worker.state != "RESTING"):
 		return "Wait for the worker to finish and return home before removing this building"
 	if building.building_data.is_road:
@@ -101,7 +101,7 @@ func remove_building(save_after: bool = true) -> void:
 
 	if building == null:
 		return
-	if building is BuilderYard and ctx.get_parent().get_node("SoloServices").busy():
+	if building is BuilderYard and (ctx.get_parent().get_node("SoloServices").busy() or ctx.get_parent().get_node("SoloServices").construction.busy()):
 		ctx.get_parent().get_node("UI").notify("Finish the builder project before removing the courtyard.")
 		return
 	if building is FarmerHome and is_instance_valid(building.worker) and not building.worker.cargo.is_empty():
@@ -129,7 +129,9 @@ func remove_building(save_after: bool = true) -> void:
 		ctx.current_grid_position
 	)
 
-	if building.placement_confirmed and building is Building:
+	if not building.construction.is_empty():
+		ctx.get_parent().get_node("SoloServices").construction.cancel(building)
+	elif building.placement_confirmed and building is Building:
 		ctx.inventory.add_money(int(building.building_data.build_cost / 2))
 		ctx.inventory.refund_resources(building.building_data.resource_costs, 0.5)
 	for entry: Dictionary in ctx.session_buildings.duplicate():

@@ -1,6 +1,11 @@
 extends "res://Tests/boat_shop_integration.gd"
 
 func inspect(item: Building, cell: Vector2i) -> void:
+	if is_instance_valid(item):
+		var camera: Camera3D = placement.camera
+		var center := item.global_position
+		camera.global_position = center + Vector3(12, 12, 12)
+		camera.look_at(center)
 	placement.inspected_building = item
 	placement.inspected_cell = cell
 	placement.has_inspection = true

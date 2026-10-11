@@ -48,7 +48,7 @@ func freeze() -> void:
 	for node: Node in main.get_children():
 		node.set_process(false)
 	for home: Building in all_buildings():
-		if home is FarmerHome:
+		if home is FarmerHome and home.is_operational():
 			if not is_instance_valid(home.worker):
 				home.spawn_worker()
 			home.worker.set_process(false)
@@ -103,6 +103,17 @@ func place(type: String, cell: Vector2i) -> Building:
 	placement.current_position_is_valid = work.grid.can_place_footprint(cell, data.footprint) and work.placement_accessible(cell, data.footprint, type)
 	placement.place_building()
 	return work.grid.get_building(cell)
+func complete_building_sites() -> void:
+	var services: SoloServices = main.get_node("SoloServices")
+	if not services.construction.busy(): return
+	if services.yard() == null: add("builder_yard", Vector2i(13, 3))
+	if services.construction.source_for("wood") == null: add("woodshed", Vector2i(10, 3))
+	if services.construction.source_for("crops") == null: add("large_building", Vector2i(8, 3))
+	for i in range(20000):
+		services._process(0.1)
+		if not services.construction.busy(): return
+	check(false, "fixture builder completes ordinary construction")
+
 func reload() -> void:
 	check(save.load_game(), "saved farm reloads")
 	freeze()
@@ -219,6 +230,7 @@ func run() -> void:
 	check(inventory.money == money_before and inventory.get_resource_amount("wood") == wood_before, "cancellation fully refunds both costs")
 	bought = place("farmer_home", Vector2i(1, 11))
 	placement.finish_placement()
+	complete_building_sites()
 	bought._process(0)
 	check(is_instance_valid(bought.worker), "confirmed worker home spawns its own worker")
 	placement.mouse_is_on_ground = true

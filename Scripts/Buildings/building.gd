@@ -3,6 +3,9 @@ class_name Building
 
 @export var building_data: BuildingData
 
+var construction: Dictionary = {}
+var construction_visual: Node3D
+
 var placement_confirmed: bool = true
 var legacy_road_exempt: bool = false
 var drinking_water: int = 0
@@ -67,3 +70,44 @@ func road_status() -> String:
 	if legacy_road_exempt:
 		return "Existing building: road optional (legacy)"
 	return "Road connected" if road_access_active() else "Needs a road beside its footprint"
+
+func is_operational() -> bool:
+	return placement_confirmed and construction.is_empty() and not is_queued_for_deletion()
+
+func set_construction(data: Dictionary) -> void:
+	construction = data.duplicate(true)
+	if not is_inside_tree(): return
+	for child: Node in get_children():
+		if not child is Node3D or child == construction_visual: continue
+		if not child.has_meta("construction_visible"): child.set_meta("construction_visible", child.visible)
+		child.visible = bool(child.get_meta("construction_visible")) if construction.is_empty() else false
+	refresh_construction_visual()
+
+func refresh_construction_visual() -> void:
+	if is_instance_valid(construction_visual):
+		remove_child(construction_visual)
+		construction_visual.queue_free()
+	construction_visual = null
+	if construction.is_empty(): return
+	construction_visual = Node3D.new()
+	add_child(construction_visual)
+	var ground: float = get_parent().get_node("FarmWork").height() - global_position.y
+	var half := Vector3(building_data.footprint.x * 1.8, 0, building_data.footprint.y * 1.8)
+	for x: float in [-half.x, half.x]:
+		for z: float in [-half.z, half.z]:
+			FarmVisuals.box(construction_visual, Vector3(x, ground + 1.2, z), Vector3(0.12, 2.4, 0.12), Color("b89b58"))
+	for side: float in [-1, 1]:
+		FarmVisuals.box(construction_visual, Vector3(0, ground + 0.5, side * half.z), Vector3(half.x * 2, 0.1, 0.1), Color("d7bb79"))
+		FarmVisuals.box(construction_visual, Vector3(side * half.x, ground + 0.5, 0), Vector3(0.1, 0.1, half.z * 2), Color("d7bb79"))
+	for i: int in range(mini(6, int(construction.delivered.get("wood", 0)))):
+		FarmVisuals.box(construction_visual, Vector3(-half.x * 0.4, ground + 0.12 + i * 0.14, 0), Vector3(1.8, 0.13, 0.25), Color("a57b43"))
+	if int(construction.delivered.get("rope", 0)) > 0:
+		FarmVisuals.box(construction_visual, Vector3(half.x * 0.4, ground + 0.2, 0), Vector3(0.65, 0.4, 0.65), Color("dfbe74"))
+
+func construction_status() -> String:
+	if construction.is_empty(): return ""
+	var parts: Array[String] = []
+	for id: String in building_data.resource_costs:
+		parts.append("%s/%s %s delivered" % [construction.delivered.get(id, 0), building_data.resource_costs[id], id.replace("_", " ")])
+	var services := get_parent().get_node("SoloServices")
+	return String.chr(10).join(parts) + "\n" + (services.construction.message if services.construction.target == self else "Queued for builder") + "\n%ss building work remaining" % ceili(float(construction.duration) - float(construction.elapsed))

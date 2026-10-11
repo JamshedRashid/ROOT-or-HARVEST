@@ -135,6 +135,15 @@ func readings() -> Dictionary:
 	if not item.placement_confirmed:
 		data["status"] = "Pending placement"
 		data["detail"] = "Confirm to activate; cancel refunds both costs."
+	elif not item.construction.is_empty():
+		data["status"] = "Under construction"
+		data["detail"] = item.construction_status()
+		var needed := 0.0
+		var delivered := 0.0
+		for id: String in item.construction.get("costs", item.building_data.resource_costs):
+			needed += float(item.construction.get("costs", item.building_data.resource_costs)[id])
+			delivered += float(item.construction.delivered.get(id, 0))
+		data["progress"] = (75.0 * delivered / needed if needed > 0 else 75.0) + 25.0 * float(item.construction.elapsed) / float(item.construction.duration)
 	elif item is ProductionBuilding:
 		data["progress"] = float(item.batch.elapsed) / float(item.batch.duration) * 100 if not item.batch.is_empty() else 0.0
 		data["status"] = item.production_status()
@@ -159,8 +168,8 @@ func readings() -> Dictionary:
 		data["status"] = "Fish ready for fisherman" if item.fish_ready() else "Pond fish replenishing"
 		data["detail"] = "2 fish per catch · Home delivery required. Also waters nearby crops."
 	elif item is BuilderYard:
-		data["status"] = "Carpenter available"
-		data["detail"] = "Open Village projects for dock construction and worker equipment. Materials come from timber and jute rope."
+		data["status"] = ui.get_parent().get_node("SoloServices").construction.message
+		data["detail"] = "Builder carries up to 3 materials per trip, then builds the site. Village projects use the same builder."
 	elif item is StorageBuilding:
 		var inventory: Node = ui.inventory
 		var kind: String = item.building_data.storage_category
@@ -218,7 +227,7 @@ func refresh() -> void:
 	if labor_label.get_parent().visible:
 		var role: String = inspected.building_data.worker_role if inspected is FarmerHome else "builder"
 		labor_label.text = BuildingEffects.labor(ui.get_parent(), role)
-	if inspected is StorageBuilding:
+	if inspected is StorageBuilding and inspected.construction.is_empty():
 		var kind: String = inspected.building_data.storage_category
 		var used: int = ui.inventory.storage_used(kind)
 		var capacity: int = ui.inventory.storage_capacity(kind)
@@ -233,15 +242,15 @@ func refresh() -> void:
 	var selected: Building = ui.placement.inspected_building
 	sell_button.visible = is_instance_valid(selected) and selected.placement_confirmed
 	if sell_button.visible:
-		sell_button.text = "Sell building · +$%s" % int(selected.building_data.build_cost / 2)
+		sell_button.text = "Cancel construction · +$%s" % selected.building_data.build_cost if not selected.construction.is_empty() else "Sell building · +$%s" % int(selected.building_data.build_cost / 2)
 		var refund: Array[String] = []
 		for id: String in selected.building_data.resource_costs:
 			var amount := int(int(selected.building_data.resource_costs[id]) * 0.5)
 			if amount > 0: refund.append("%s %s" % [amount, id.replace("_", " ")])
-		sell_button.tooltip_text = "Returns half the construction price" + (" and " + ", ".join(refund) if not refund.is_empty() else "") + ". Confirm or cancel before selling."
+		sell_button.tooltip_text = "Returns every reserved, carried and delivered material, plus the construction price. Confirmation required." if not selected.construction.is_empty() else "Returns half the construction price" + (" and " + ", ".join(refund) if not refund.is_empty() else "") + ". Confirm or cancel before selling."
 	environment_label.hide()
-	production_button.visible = selected is ProductionBuilding and selected.placement_confirmed
-	recipe_picker.visible = selected is ProductionBuilding and selected.placement_confirmed and selected.building_data.recipes.size() > 1
+	production_button.visible = selected is ProductionBuilding and selected.is_operational()
+	recipe_picker.visible = selected is ProductionBuilding and selected.is_operational() and selected.building_data.recipes.size() > 1
 	if recipe_picker.visible:
 		recipe_picker.clear()
 		for recipe: RecipeData in selected.building_data.recipes:

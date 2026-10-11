@@ -151,7 +151,9 @@ func build(type: String, cell: Vector2i, request_id: int) -> void:
 		inventory.refund_resources(data.resource_costs)
 		economy.cancel(task_id)
 		return
-	economy.complete(task_id)
+	var construction: BuildingConstruction = world.get_node("SoloServices").construction
+	construction.enqueue(building, task_id)
+	if building.construction.is_empty(): economy.complete(task_id)
 	if not save.save_game():
 		for occupied: Vector2i in grid.get_footprint_cells(cell, data.footprint): grid.occupied_positions.erase(occupied)
 		building.queue_free()
@@ -159,7 +161,7 @@ func build(type: String, cell: Vector2i, request_id: int) -> void:
 		inventory.refund_resources(data.resource_costs)
 		save.room_metadata.economy = before
 		ctx.action_reply.rpc_id(sender, "Construction could not be saved · All costs returned.")
-	else: ctx.action_reply.rpc_id(sender, "Construction complete · $60 labor paid to your account.")
+	else: ctx.action_reply.rpc_id(sender, "Construction queued · Materials reserved · $60 labor paid after completion." if not building.construction.is_empty() else "Building ready · $60 labor paid to your account.")
 	ctx.publish_world(code)
 
 func investigate(role: String) -> void:
@@ -199,12 +201,13 @@ func demolish(cell: Vector2i, request_id: int) -> void:
 	if person.root_identity != save.room_metadata.get("owner", ""):
 		ctx.action_reply.rpc_id(sender, "Only the valley creator can remove shared buildings.")
 		return
-	for task: Dictionary in room.world.get_node("ValleyEconomy").data().tasks.values():
-		if task.status == "working":
-			ctx.action_reply.rpc_id(sender, "Finish all reserved jobs before removing shared buildings.")
-			return
 	var building: Building = room.world.get_node("GridManager").get_building(cell)
 	if building == null: return
+	for task_id: String in room.world.get_node("ValleyEconomy").data().tasks:
+		var task: Dictionary = room.world.get_node("ValleyEconomy").data().tasks[task_id]
+		if task.status == "working" and task_id != str(building.construction.get("task", "")):
+			ctx.action_reply.rpc_id(sender, "Finish all reserved jobs before removing shared buildings.")
+			return
 	if building is FarmerHome and is_instance_valid(building.worker) and (not building.worker.cargo.is_empty() or building.worker.state != "RESTING"):
 		ctx.action_reply.rpc_id(sender, "Wait for this worker to return home before removal.")
 		return

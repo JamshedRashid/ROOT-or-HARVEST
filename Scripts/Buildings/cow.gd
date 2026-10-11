@@ -49,7 +49,7 @@ func _ready() -> void:
 	add_child(LivestockWaterMarker.new())
 
 func _process(delta: float) -> void:
-	if not placement_confirmed:
+	if not is_operational():
 		milk_label.text = "Confirm to start"
 		return
 	if not road_access_active():
@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 	cow_visual.animate(delta, walking, milk_ready)
 
 func try_collect_milk() -> bool:
-	if not placement_confirmed or not road_access_active() or not milk_ready:
+	if not is_operational() or not road_access_active() or not milk_ready:
 		return false
 	milk_ready = false
 	feed_reserved = false

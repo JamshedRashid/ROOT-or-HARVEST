@@ -21,7 +21,7 @@ var storage_limit := STORAGE_LIMIT
 func storage_capacity(kind: String) -> int:
 	var capacity := storage_limit
 	for node: Node in get_parent().get_children():
-		if node is Building and not node.is_queued_for_deletion() and node.placement_confirmed and node.road_access_active() and node.building_data.storage_category == kind:
+		if node is Building and not node.is_queued_for_deletion() and node.is_operational() and node.road_access_active() and node.building_data.storage_category == kind:
 			capacity += node.building_data.storage_slots
 	return capacity
 
@@ -31,7 +31,7 @@ func storage_kind(id: String) -> String:
 	return item.storage_category if item != null else "crops"
 
 func storage_used(kind: String) -> int:
-	var used := 0
+	var used: int = get_parent().get_node("SoloServices").construction.reserved_storage(kind)
 	for id: String in resources:
 		if storage_kind(id) == kind: used += int(resources[id])
 	return used
@@ -48,7 +48,7 @@ func harvest_goods(source: Building) -> Dictionary:
 # Reservations derive from saved cargo, targets, batches and incoming boat orders.
 # This prevents two workers from claiming the same last storage slots after reload.
 func storage_reserved(kind: String, except_owner: Node = null) -> int:
-	var count := 0
+	var count: int = get_parent().get_node("SoloServices").construction.refund_storage_reservation(kind)
 	for node: Node in get_parent().get_children():
 		if node == except_owner or node.is_queued_for_deletion(): continue
 		var goods: Dictionary = {}

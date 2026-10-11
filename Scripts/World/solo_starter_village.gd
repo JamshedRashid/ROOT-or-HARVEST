@@ -4,6 +4,7 @@ const PLAYTEST_STARTING_COINS := 70000
 
 # Only used when creating a fresh solo save; loading a town never repopulates it.
 static func populate(save: Node) -> void:
+	save.opening_guide = {"version": 2, "step": 0}
 	save.inventory.money = PLAYTEST_STARTING_COINS
 	save.inventory.money_changed.emit(save.inventory.money)
 	for entry: Array in [["farmer_home", Vector2i(6, 9)], ["large_building", Vector2i(9, 9)], ["woodshed", Vector2i(11, 9)], ["drinking_well", Vector2i(5, 7)], ["crop", Vector2i(6, 7)], ["crop", Vector2i(7, 7)], ["crop", Vector2i(8, 7)]]:

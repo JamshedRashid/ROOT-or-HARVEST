@@ -70,6 +70,7 @@ func run() -> void:
 	add("mud-road", Vector2i(14, 14))
 	var jute := place("jute_workshop", Vector2i(14, 15)) as ProductionBuilding
 	check(jute != null and placement.finish_placement(), "jute workshop bootstraps with wood and no rope")
+	complete_building_sites()
 	jute.set_process(false)
 	await produce("jute_workshop", "fiber")
 	await produce("jute_workshop", "rope")
@@ -91,6 +92,7 @@ func run() -> void:
 		var before_rope: int = inventory.get_resource_amount("rope")
 		var item := place(types[i], cell)
 		check(item != null and placement.finish_placement(), types[i] + " actual shop purchase and road placement confirm")
+		complete_building_sites()
 		item.set_process(false)
 		check(inventory.get_resource_amount("rope") == before_rope - int(item.building_data.resource_costs.get("rope", 0)), types[i] + " construction rope spent exactly")
 	await produce("rice_mill", "rice")

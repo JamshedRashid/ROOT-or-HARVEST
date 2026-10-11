@@ -75,6 +75,7 @@ func run() -> void:
 		add("mud-road", cell + Vector2i(0, -1))
 		var building := place(types[i], cell)
 		check(building != null and placement.finish_placement(), types[i] + " shop purchase with road confirms")
+		complete_building_sites()
 		building.set_process(false)
 	check(factory("gur_workshop").active_recipe().id == "gur" and factory("tomato_workshop").active_recipe().id == "sauce" and factory("pickle_workshop").active_recipe().id == "pickles", "existing workshops keep original default recipes")
 	await produce("gur_workshop", "sugar")

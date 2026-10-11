@@ -46,11 +46,11 @@ func door_cell() -> Vector2i:
 	return grid_position + Vector2i(0, 1)
 
 func _process(_delta: float) -> void:
-	if placement_confirmed and road_access_active() and not is_instance_valid(worker):
+	if is_operational() and road_access_active() and not is_instance_valid(worker):
 		spawn_worker()
 
 func spawn_worker() -> void:
-	if not is_inside_tree() or is_queued_for_deletion():
+	if not is_inside_tree() or is_queued_for_deletion() or not is_operational():
 		return
 	worker = Node3D.new()
 	worker.set_script(load("res://Scripts/Characters/farmer.gd"))

@@ -14,13 +14,14 @@ func refresh_replica(data: Dictionary) -> void:
 	ctx.world.get_node("TradeBoat").restore(data.get("boat", {}))
 	var services: SoloServices = ctx.world.get_node("SoloServices")
 	services.restore(data.get("solo", {}).get("services", {}))
-	services.builder.visible = services.busy() and str(services.job.get("id", "")) != "repair"
-	if services.builder.visible: services.builder.pose("CHOPPING", 0, 0.5, {})
+	services.builder.visible = services.yard() != null and str(services.job.get("id", "")) != "repair"
+	if services.builder.visible: services.builder.pose("CARRYING" if not services.construction.cargo.is_empty() else "CHOPPING" if services.busy() or services.construction.phase == "BUILDING" else "WALKING", 0.1, 0.5, services.construction.cargo)
 	var work: FarmWork = ctx.world.get_node("FarmWork")
 	work.claims.clear()
 	for entry: Dictionary in data.get("buildings", []):
 		var building := work.grid.get_building(Vector2i(int(entry.grid_x), int(entry.grid_y))) as Building
 		if building == null: continue
+		building.set_construction(entry.get("construction", {}))
 		if building is Crop:
 			building.growth_progress = float(entry.get("growth_progress", 0))
 			building.is_finished = building.growth_progress >= 1
@@ -35,7 +36,11 @@ func refresh_replica(data: Dictionary) -> void:
 		if building is ProductionBuilding:
 			building.restore_production(entry.get("production", {}))
 			building.production_label.text = building.production_status()
-		if building is FarmerHome and is_instance_valid(building.worker):
+		if building is FarmerHome and building.is_operational():
+			if not is_instance_valid(building.worker) and not entry.get("worker", {}).is_empty():
+				building.spawn_worker()
+				building.worker.set_process(false)
+			if not is_instance_valid(building.worker): continue
 			var worker: Node3D = building.worker
 			var state: Dictionary = entry.get("worker", {})
 			var position: Array = state.get("position", [])
