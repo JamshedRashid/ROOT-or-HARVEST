@@ -1,6 +1,6 @@
 # Harvest opening menu
 
-Original river-village background, warm cream and gold town controls, and a separate deep-teal Friends’ Valley card. Returning players see Continue first; new players see Start a new town. Existing town replacement confirmation, shared settings, and game destinations are preserved. Small screens scroll rather than hiding navigation.
+Original river-village background with a wheat-and-boat emblem, HARVEST title and small “A village by the river” tagline. Exactly four buttons: New Town, Continue Your Town, Friends’ Valley, Settings. Continue remains visible but disabled without a save. No mode cards, descriptions, badges or footer text. Desktop and portrait layouts use a simple vertical stack; short landscape phone views put branding beside the buttons. Existing replacement confirmation, shared settings and game destinations are preserved.
 
 UI composition is in `Scripts/UI/main_menu_presentation.gd`; navigation and save protection are in `Scripts/UI/main_menu.gd`. No gameplay or save format changes.
 

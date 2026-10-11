@@ -18,7 +18,9 @@ func run() -> void:
 	current_scene = menu
 	await process_frame
 	await process_frame
-	check(menu.continue_button.disabled and not menu.continue_button.visible and menu.new_game_button.visible, "a fresh player gets one clear start-town action")
+	check(menu.continue_button.disabled and menu.continue_button.visible and menu.new_game_button.visible, "Continue stays visible but disabled for a fresh player")
+	check(menu.presentation.actions.get_child_count() == 4 and menu.new_game_button.text == "New Town" and menu.continue_button.text == "Continue Your Town" and menu.friends_button.text == "Friends’ Valley" and menu.settings_button.text == "Settings", "opening menu has exactly the four requested actions")
+	check(menu.presentation.brand.get_child_count() == 3 and menu.presentation.subtitle.text == "A village by the river", "branding contains only emblem, title and tagline")
 	check(menu.new_game_button.pressed.is_connected(menu._on_new_game_pressed) and menu.continue_button.pressed.is_connected(menu._on_continue_pressed), "new and continue actions retain their gameplay navigation")
 	check(ResourceLoader.exists(menu.GAME_SCENE_PATH), "town destination is loadable")
 	menu.settings_button.pressed.emit()
@@ -36,7 +38,7 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	check(menu.continue_button.visible and not menu.continue_button.disabled and menu.continue_button.has_focus(), "returning players get a focused continue action")
-	check(menu.continue_button.find_next_valid_focus() == menu.new_game_button, "keyboard navigation moves from Continue to New town")
+	check(menu.new_game_button.find_next_valid_focus() == menu.continue_button, "keyboard navigation follows the displayed button order")
 	menu.new_game_button.pressed.emit()
 	check(menu.new_game_confirmation.visible, "a new town still requires confirmation when progress exists")
 	menu.new_game_confirmation.get_cancel_button().pressed.emit()
@@ -49,9 +51,9 @@ func run() -> void:
 		await process_frame
 		var view: Control = menu.presentation.scroll
 		check(view.position.x >= 0 and view.position.y >= 0 and view.position.x + view.size.x <= dimensions.x and view.position.y + view.size.y <= dimensions.y, "menu fits %s with scrolling for short screens" % dimensions)
-		if dimensions.y >= 768 and dimensions.x >= 1024:
-			check(menu.settings_button.get_global_rect().end.y <= dimensions.y - 40, "desktop actions stay visible without scrolling at %s" % dimensions)
-		check(menu.presentation.content.size.x <= view.size.x + 1, "mode cards do not overflow horizontally at %s" % dimensions)
+		if dimensions.y >= 768 or dimensions == Vector2i(844, 390):
+			check(menu.settings_button.get_global_rect().end.y <= dimensions.y - 20, "desktop actions stay visible without scrolling at %s" % dimensions)
+		check(menu.presentation.content.size.x <= view.size.x + 1, "menu controls do not overflow horizontally at %s" % dimensions)
 	menu.friends_button.pressed.emit()
 	await process_frame
 	await process_frame
