@@ -4,9 +4,11 @@ New Your Town games keep the farmer home and farmer, three wheat fields, crop st
 
 ## Guided start
 
-Six non-blocking steps: meet the farmer, receive the first wheat delivery, inspect crop storage, place the Builder Hut, finish the Woodcutter Hut, and complete a wheat sale by boat. The guide focuses the farm, marks the current target, opens the existing details/build/market controls, and ends with free play. The six steps are required for new towns; there is no Skip button. A custom animated pointing hand marks the next action, current village target and placement confirmation. Long text scrolls while the buttons remain visible.
+Rahim, an original Bangladeshi village guide, introduces the town through short click-to-continue dialogue with a custom portrait and bottom-screen message box. There are no numbered task counters or task-complete notices. Messages and action labels live in Content/Guides/solo_opening_dialogue.tres, separate from interaction logic.
 
-Progress is saved with the town. Wheat counts only after a farmer's actual home delivery; a failed save rolls back the goods and guide event together. Construction counts only after the hut is operational. Trading counts after the boat returns. Old saves without a guide stay unchanged. The earlier two-hut guide maps its saved steps to the equivalent new steps.
+Six underlying steps: meet the farmer, receive the first wheat delivery, inspect crop storage, place the Builder Hut, finish the Woodcutter Hut, and complete a wheat sale by boat. The guide focuses the farm, marks the current target, opens the existing details/build/market controls, and ends with free play. The six steps are required for new towns; there is no Skip button. A custom animated pointing hand marks the next action, current village target and placement confirmation. Long text scrolls while the buttons remain visible.
+
+The current dialogue page and its acknowledged action are saved with the town. Reading a message does not count as completing its gameplay requirement. Wheat counts only after a farmer's actual home delivery; a failed save rolls back the goods and guide event together. Construction counts only after the hut is operational. Trading counts after the boat returns. Old saves without a guide stay unchanged. The earlier two-hut guide maps its saved steps to the equivalent new steps.
 
 ## Construction
 

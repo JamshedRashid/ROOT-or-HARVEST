@@ -1,4 +1,10 @@
 extends "res://Tests/delivery_integration.gd"
+func read_dialogue(guide: PanelContainer) -> void:
+	for i in range(8):
+		if guide.dialogue_page() >= guide.DIALOGUE.messages[mini(guide.guide_step(), 6)].size() - 1: return
+		guide.begin()
+	check(false, "conversation advances through its short messages")
+
 func run() -> void:
 	use_legacy_fixture = false
 	root.size = Vector2i(1280, 800)
@@ -22,13 +28,24 @@ func run() -> void:
 	check(guide.button_hand.visible and guide.world_hand.visible, "pointing hands mark the next action and village target")
 	guide.finish()
 	check(int(save.opening_guide.step) == 0, "guide cannot be dismissed before its six steps finish")
-	check(guide.visible and guide.action.text == "Show farmer", "guide begins with existing farmer rather than supplied worker huts")
+	check(guide.visible and guide.action.text == "Continue", "guide begins with existing farmer rather than supplied worker huts")
+	check(guide.portrait.texture != null and guide.heading.text == "Rahim · Village guide" and not guide.heading.text.contains("/"), "original character presents dialogue without a numbered checklist")
+	var message_click := InputEventMouseButton.new()
+	message_click.button_index = MOUSE_BUTTON_LEFT
+	message_click.pressed = true
+	guide.scroll.gui_input.emit(message_click)
+	check(int(save.opening_guide.step) == 0 and guide.dialogue_page() == 1, "clicking the message advances dialogue without pretending the gameplay action is done")
+	check(save.load_game(), "conversation page saves and reloads")
+	freeze()
+	guide.refresh()
+	check(guide.dialogue_page() == 1 and guide.action.text == "Meet our farmer", "reload resumes the exact message and next action")
 	guide.begin()
 	check(int(save.opening_guide.step) == 1 and placement.inspected_building is FarmerHome, "show farmer selects the real home and advances the first step")
 	placement.clear_selection()
 	var home := by_type("farmer_home") as FarmerHome
 	var crop := by_type("crop") as Crop
 	crop._process(100.0)
+	read_dialogue(guide)
 	guide.begin()
 	check(placement.inspected_building == crop, "wheat action selects the field and requests a farmer")
 	for index in range(1600):
@@ -47,9 +64,11 @@ func run() -> void:
 	placement.clear_selection()
 	guide.refresh()
 	check(int(save.opening_guide.step) == 2, "harvest step advances only after delivery")
+	read_dialogue(guide)
 	guide.begin()
 	check(int(save.opening_guide.step) == 3 and placement.inspected_building.get_building_type() == "large_building", "storage action opens crop store details before construction")
 	placement.clear_selection()
+	read_dialogue(guide)
 	guide.begin()
 	check(placement.selected_building_data.building_type == "builder_yard", "builder action selects the catalog building")
 	placement.cancel_placement_session()
@@ -67,7 +86,9 @@ func run() -> void:
 	check(save.load_game(), "guide progress reloads")
 	freeze()
 	guide.refresh()
-	check(int(save.opening_guide.step) == 4 and guide.action.text == "Place Woodcutter Hut", "reload resumes at woodcutter step")
+	check(int(save.opening_guide.step) == 4 and guide.action.text == "Continue", "reload resumes at woodcutter step")
+	read_dialogue(guide)
+	guide.begin()
 	add("mud-road", Vector2i(3, 13))
 	var cutter := place("woodcutter_home", Vector2i(3, 12))
 	check(cutter != null and placement.finish_placement() and not cutter.is_operational(), "woodcutter becomes a real construction job")
@@ -77,6 +98,7 @@ func run() -> void:
 	guide.refresh()
 	check(int(save.opening_guide.step) == 5, "finished construction advances to first sale")
 	placement.clear_selection()
+	read_dialogue(guide)
 	guide.begin()
 	check(ui.overlay.visible and ui.mode == "market", "sale action opens the existing market")
 	ui.overlay.hide()
@@ -89,11 +111,12 @@ func run() -> void:
 		boat._process(boat.duration() + 0.1)
 	guide.refresh()
 	check(int(save.opening_guide.step) == 6 and guide.visible, "completed sale presents free-play celebration")
+	read_dialogue(guide)
 	guide.begin()
 	check(int(save.opening_guide.step) == 7 and not guide.visible, "free-play action dismisses the completed guide")
 	check(save.load_game() and int(save.opening_guide.step) == 7, "finished guide remains dismissed after reload")
 	# Only the completed celebration can dismiss; its save must still be atomic.
-	save.opening_guide = {"version": 2, "step": 6}
+	save.opening_guide = {"version": 2, "step": 6, "dialogue_page": 1}
 	var good_path: String = save.save_path
 	save.save_path = "user://missing-opening-guide-folder/save.json"
 	guide.finish()

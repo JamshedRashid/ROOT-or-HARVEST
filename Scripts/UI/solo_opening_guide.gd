@@ -3,6 +3,7 @@ extends PanelContainer
 # Saved introduction for new solo towns. Gameplay stays available throughout.
 var ui: VillageUI
 var heading: Label
+var portrait: TextureRect
 var detail: Label
 var scroll: ScrollContainer
 var introduced := false
@@ -10,30 +11,32 @@ var action: Button
 var world_hand: Sprite3D
 var button_hand: TextureRect
 var pulse := 0.0
-const TITLES := ["Meet your farmer", "Harvest your first wheat", "Check crop storage", "Bring in a builder", "Bring in a woodcutter", "Make your first sale", "Your village is ready!"]
-const DETAILS := [
-	"Your farmer, three wheat fields and storage are ready. Select the farmer or Farmer Home to see what they are doing. Drag the map to look around; use + and − to zoom.",
-	"Select a wheat field to see its timer. When ripe, tap it to request harvest. Your farmer cuts it and carries the wheat home; goods count only after delivery. Water helps crops grow, while shade slows them.",
-	"Open the Crop Storehouse to see your wheat and remaining space. Crops and timber have separate stores. Workers rest when their store is full and resume when space opens.",
-	"Place a Builder Hut beside a road, then Confirm. Cancel keeps your money and materials. Your first hut opens immediately; its builder will carry materials from storage to future construction sites.",
-	"Place a Woodcutter Hut beside the road, then Confirm. Watch the builder fetch timber and finish it. The woodcutter gathers mature trees and delivers timber. A clear path and storage space are needed.",
-	"Open Market, choose Wheat and send a small load. Each trip holds up to 20 units of one kind. Watch the boat sell your goods and return; the sale adds coins automatically.",
-	"You have met your farmer, stored wheat, built worker huts and traded by boat. Explore, grow more crops and build your town! Select things for details. Settings has sound, camera controls and Main Menu. Progress saves automatically."
-]
-const ACTIONS := ["Show farmer", "Show wheat field", "Open Crop Storehouse", "Place Builder Hut", "Place Woodcutter Hut", "Open Market", "Start free play"]
+const DIALOGUE: TutorialDialogueData = preload("res://Content/Guides/solo_opening_dialogue.tres")
 
 func _ready() -> void:
 	add_theme_stylebox_override("panel", ui.style(Color(0.97, 0.95, 0.88, 0.94), 18, Color("a6bda7")))
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
 	add_child(body)
-	heading = ui.label("", 19, ui.GREEN)
+	var speaker := HBoxContainer.new()
+	speaker.add_theme_constant_override("separation", 12)
+	body.add_child(speaker)
+	portrait = TextureRect.new()
+	portrait.texture = DIALOGUE.portrait
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.custom_minimum_size = Vector2(84, 96)
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	speaker.add_child(portrait)
+	heading = ui.label(DIALOGUE.speaker_name, 20, ui.GREEN)
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_child(heading)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	speaker.add_child(heading)
 	scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
-	detail = ui.label("", 15)
+	detail = ui.label("", 17)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(detail)
@@ -55,6 +58,8 @@ func _ready() -> void:
 	button_hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button_hand.z_index = 20
 	ui.root_control.add_child(button_hand)
+	gui_input.connect(on_message_input)
+	scroll.gui_input.connect(on_message_input)
 	refresh()
 
 func _exit_tree() -> void:
@@ -97,11 +102,26 @@ func completed(step: int) -> bool:
 			return int(boat.exports.get("wheat", 0)) > 0 and boat.state == "IDLE"
 	return false
 
+func dialogue_page() -> int:
+	return clampi(int(ui.save_manager.opening_guide.get("dialogue_page", 0)), 0, DIALOGUE.messages[mini(guide_step(), 6)].size() - 1)
+
+func save_dialogue(page: int, acknowledged: bool) -> bool:
+	var save: Node = ui.save_manager
+	var previous: Dictionary = save.opening_guide.duplicate(true)
+	save.opening_guide["dialogue_page"] = page
+	save.opening_guide["dialogue_ack"] = acknowledged
+	if save.save_game(): return true
+	save.opening_guide = previous
+	ui.notify("Conversation could not be saved · Kept for retry")
+	return false
+
 func set_step(next: int) -> bool:
 	var save: Node = ui.save_manager
 	var previous: Dictionary = save.opening_guide.duplicate(true)
 	save.opening_guide["version"] = 2
 	save.opening_guide["step"] = next
+	save.opening_guide["dialogue_page"] = 0
+	save.opening_guide["dialogue_ack"] = false
 	if save.save_game(): return true
 	save.opening_guide = previous
 	ui.notify("Guide progress could not be saved · Kept for retry")
@@ -115,27 +135,26 @@ func refresh() -> void:
 		button_hand.hide()
 		return
 	var step := guide_step()
-	if step < 6 and ui.placement.session_buildings.is_empty() and completed(step):
+	if step < 6 and bool(save.opening_guide.get("dialogue_ack", false)) and ui.placement.session_buildings.is_empty() and completed(step):
 		if set_step(step + 1):
 			step += 1
-			ui.notify("Step complete · " + TITLES[step])
 	visible = step < 7 and not ui.placement.placement_mode_active and ui.placement.session_buildings.is_empty() and not ui.overlay.visible and not ui.inspector.visible and not (is_instance_valid(ui.gameplay_settings) and ui.gameplay_settings.shade.visible) and not ui.get_parent().get_node("SoloServices").panel.visible
 	var item := target(step)
 	world_hand.visible = step < 3 and is_instance_valid(item) and not ui.overlay.visible and not ui.placement.placement_mode_active
 	if world_hand.visible: world_hand.global_position = item.global_position + Vector3(0, 6.0 + sin(Time.get_ticks_msec() / 250.0) * 0.3, 0)
 	if step >= 7: return
-	heading.text = TITLES[step] + (" · %s / 6" % (step + 1) if step < 6 else "")
-	detail.text = DETAILS[step]
-	if step == 1:
+	heading.text = DIALOGUE.speaker_name
+	detail.text = DIALOGUE.messages[step][dialogue_page()]
+	if step == 1 and bool(save.opening_guide.get("dialogue_ack", false)):
 		var crop := item as Crop
 		if crop != null and not crop.is_finished: detail.text += "\nNext harvest in about %s seconds." % ceili((1.0 - crop.growth_progress) * crop.crop_data.growth_time / maxf(0.01, crop.growth_speed))
-	if step == 4 and item == null:
+	if step == 4 and item == null and bool(save.opening_guide.get("dialogue_ack", false)):
 		for site: Building in ui.get_parent().get_node("SoloServices").construction.sites():
 			if site.get_building_type() == "woodcutter_home": detail.text += "\nUnder construction · " + site.construction_status()
-	action.text = ACTIONS[step]
+	action.text = "Continue" if dialogue_page() < DIALOGUE.messages[step].size() - 1 else DIALOGUE.actions[step]
 	var viewport_size := get_viewport().get_visible_rect().size
-	var width := minf(320, viewport_size.x - 32)
-	scroll.custom_minimum_size.y = minf(maxf(80, detail.get_minimum_size().y), 170 if viewport_size.y >= 650 else 105)
+	var width := minf(560, viewport_size.x - 32)
+	scroll.custom_minimum_size.y = minf(maxf(80, detail.get_minimum_size().y), 140 if viewport_size.y >= 650 else 85)
 	if not introduced and visible:
 		introduced = true
 		var first := target(step)
@@ -145,7 +164,7 @@ func refresh() -> void:
 			pivot.camera.size = 40.0
 	custom_minimum_size = Vector2(width, 0)
 	size = Vector2(width, 0)
-	position = Vector2(16 if viewport_size.x < 650 else viewport_size.x - width - 156, 220 if viewport_size.x < 650 else 16)
+	position = Vector2((viewport_size.x - width) / 2.0, maxf(88, viewport_size.y - get_combined_minimum_size().y - 96))
 
 func show_target(item: Building) -> void:
 	if item == null:
@@ -166,6 +185,14 @@ func show_target(item: Building) -> void:
 func begin() -> void:
 	var step := guide_step()
 	if step >= 7: return
+	var page := dialogue_page()
+	if page < DIALOGUE.messages[step].size() - 1:
+		if save_dialogue(page + 1, false): refresh()
+		return
+	if not bool(ui.save_manager.opening_guide.get("dialogue_ack", false)) and not save_dialogue(page, true): return
+	if completed(step):
+		refresh()
+		return
 	if step < 3:
 		show_target(target(step))
 	elif step in [3, 4]:
@@ -191,7 +218,7 @@ func begin() -> void:
 
 func finish() -> void:
 	# Completion is the only dismissal; no skip control or early finish exists.
-	if guide_step() != 6: return
+	if guide_step() != 6 or dialogue_page() < DIALOGUE.messages[6].size() - 1: return
 	if set_step(7):
 		hide()
 		world_hand.hide()
@@ -208,3 +235,8 @@ func update_hand() -> void:
 	if not button_hand.visible: return
 	var bounds := pointing.get_global_rect()
 	button_hand.global_position = Vector2(bounds.end.x - 58, bounds.end.y - 24 + sin(Time.get_ticks_msec() / 220.0) * 4)
+
+func on_message_input(event: InputEvent) -> void:
+	if visible and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and dialogue_page() < DIALOGUE.messages[mini(guide_step(), 6)].size() - 1:
+		begin()
+		get_viewport().set_input_as_handled()
