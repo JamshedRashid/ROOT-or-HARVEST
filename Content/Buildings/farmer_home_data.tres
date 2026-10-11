@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://r2urywhv7da7"]
+
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/FarmerHome.tscn" id="2"]
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="3_chvqi"]
+[ext_resource type="Texture2D" uid="uid://d0rkp8562j3hw" path="res://Assets/Icons/home.svg" id="icon"]
+
+[resource]
+script = ExtResource("1")
+resource_costs = {
+"wood": 8
+}
+worker_role = "farmer"
+description = "One farmer: all ripe crops only. Harvests, carries and delivers home."
+menu_category = "Workers"
+icon = ExtResource("icon")
+display_name = "Farmer home"
+building_type = "farmer_home"
+build_cost = 250
+building_scene = ExtResource("2")
+preview_size = Vector3(3.5, 0.2, 3.5)
+preview_color = Color(0.75, 0.55, 0.3, 1)
+shade_size = "small"

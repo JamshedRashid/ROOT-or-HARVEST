@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/crop_data.gd" id="script"]
+[ext_resource type="PackedScene" path="res://Scenes/Crops/Crop.tscn" id="scene"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/sugarcane.svg" id="icon"]
+[ext_resource type="Resource" path="res://Content/Items/sugarcane_item.tres" id="produce"]
+[ext_resource type="Resource" path="res://Content/Visuals/Crops/sugarcane.tres" id="visual_profile"]
+[resource]
+script = ExtResource("script")
+road_required = false
+building_scene = ExtResource("scene")
+icon = ExtResource("icon")
+display_name = "Sugarcane field"
+description = "2 sugarcane per harvest. 90s base growth. Farmer delivers home."
+building_type = "sugarcane"
+build_cost = 70
+resource_costs = {"wood": 2}
+growth_time = 90.0
+harvest_amount = 2
+preview_size = Vector3(3, 0.6, 3)
+produced_item = ExtResource("produce")
+menu_category = "Fields"
+visual_profile = ExtResource("visual_profile")

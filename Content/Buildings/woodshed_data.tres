@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://bwoyl4c51naft"]
+
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="3_7ca6y"]
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Texture2D" uid="uid://1tl8hgbnc5b8" path="res://Assets/Icons/wood.svg" id="icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/StorageBuilding.tscn" id="scene"]
+
+[resource]
+script = ExtResource("data")
+resource_costs = {
+"wood": 8
+}
+description = "Adds 50 timber slots. The woodcutter rests when full. Needs road access."
+menu_category = "Storage"
+storage_category = "wood"
+storage_slots = 50
+icon = ExtResource("icon")
+display_name = "Woodshed"
+building_type = "woodshed"
+build_cost = 200
+building_scene = ExtResource("scene")
+preview_size = Vector3(3, 3, 3)
+preview_color = Color(0.57, 0.4, 0.24, 1)
+shade_size = "small"

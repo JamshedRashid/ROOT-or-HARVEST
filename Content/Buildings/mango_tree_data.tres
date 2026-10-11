@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://q838d74exbte"]
+
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="3_fio50"]
+[ext_resource type="Texture2D" uid="uid://c4qi710ash6as" path="res://Assets/Icons/shade.svg" id="icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/WoodTree.tscn" id="scene"]
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+road_required = false
+description = "4 wood / 75s regrowth. A leafy village wood plot."
+menu_category = "Trees"
+icon = ExtResource("icon")
+display_name = "Mango grove"
+building_type = "mango_tree"
+build_cost = 25
+building_scene = ExtResource("scene")
+preview_size = Vector3(3.2, 0.2, 3.2)
+shade_size = "tall"

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="data"]
+[resource]
+script = ExtResource("data")
+recipe_id = "achar"
+display_name = "Mustard-Oil Achar"
+inputs = {"cucumbers": 2, "mustard_oil": 1, "spices": 1}
+outputs = {"achar": 1}
+duration = 35.0

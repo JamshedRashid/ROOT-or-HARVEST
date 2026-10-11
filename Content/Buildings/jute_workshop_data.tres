@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://ocxp1d44os50"]
+
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_fiber.tres" id="fiber"]
+[ext_resource type="Texture2D" uid="uid://c0bh4eu6c0bdv" path="res://Assets/Icons/jute_fiber.svg" id="icon"]
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="recipe_script"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_rope.tres" id="rope"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_sacks.tres" id="sacks"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+
+[resource]
+script = ExtResource("data")
+recipes = Array[ExtResource("recipe_script")]([ExtResource("fiber"), ExtResource("rope"), ExtResource("sacks")])
+resource_costs = {
+"wood": 10
+}
+description = "Jute → fiber → rope or sacks. Rope helps build workshops."
+menu_category = "Production"
+icon = ExtResource("icon")
+display_name = "Jute Workshop"
+building_type = "jute_workshop"
+build_cost = 300
+footprint = Vector2i(2, 2)
+building_scene = ExtResource("scene")
+preview_size = Vector3(3.6, 0.2, 3.6)
+preview_color = Color(0.7, 0.6, 0.4, 1)
+shade_size = "tall"

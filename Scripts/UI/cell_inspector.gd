@@ -1,0 +1,241 @@
+extends PanelContainer
+
+var ui: Node
+var title: Label
+var status: Label
+var environment_label: Label
+var detail: Label
+var progress: ProgressBar
+var picture: TextureRect
+var pulse := 0.0
+var production_button: Button
+var road_label: Label
+var recipe_picker: OptionButton
+var sell_button: Button
+var timer_label: Label
+var water_value: Label
+var shade_value: Label
+var shade_bar: ProgressBar
+var cast_label: Label
+var labor_label: Label
+
+func effect_row(body: Control, icon_path: String) -> Label:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	body.add_child(row)
+	var icon := TextureRect.new()
+	icon.texture = load(icon_path)
+	icon.custom_minimum_size = Vector2(28, 28)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(icon)
+	var text: Label = ui.label("", 14)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(text)
+	return text
+
+func _ready() -> void:
+	add_theme_stylebox_override("panel", ui.style(Color(0.93, 0.92, 0.79, 0.94), 22, Color("c8c8a1")))
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 6)
+	add_child(body)
+	var row := HBoxContainer.new()
+	body.add_child(row)
+	picture = TextureRect.new()
+	picture.custom_minimum_size = Vector2(60, 48)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_child(picture)
+	title = ui.label("Space", 18, ui.GREEN)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(title)
+	var close: Button = ui.button("×", func(): ui.placement.clear_selection(); refresh())
+	close.custom_minimum_size = Vector2(42, 42)
+	close.clip_text = false
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var box: StyleBox = close.get_theme_stylebox(state).duplicate()
+		box.content_margin_left = 8
+		box.content_margin_right = 8
+		close.add_theme_stylebox_override(state, box)
+	row.add_child(close)
+	status = ui.label("", 14)
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(status)
+	progress = ProgressBar.new()
+	progress.custom_minimum_size.y = 22
+	progress.add_theme_stylebox_override("fill", ui.style(ui.GREEN, 5))
+	progress.add_theme_stylebox_override("background", ui.style(Color("dfe3d3"), 5))
+	body.add_child(progress)
+	progress.show_percentage = false
+	timer_label = ui.label("", 17, ui.GREEN)
+	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	progress.add_child(timer_label)
+	timer_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	water_value = effect_row(body, "res://Assets/Icons/water_drop.svg")
+	shade_value = effect_row(body, "res://Assets/Icons/banyan_shade.svg")
+	shade_bar = ProgressBar.new()
+	shade_bar.custom_minimum_size.y = 10
+	shade_bar.show_percentage = false
+	body.add_child(shade_bar)
+	cast_label = ui.label("", 13, ui.MUTED)
+	cast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(cast_label)
+	labor_label = effect_row(body, "res://Assets/Icons/coin.svg")
+	environment_label = ui.label("", 14, ui.GREEN)
+	environment_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(environment_label)
+	detail = ui.label("", 13, ui.MUTED)
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(detail)
+	road_label = ui.label("", 13, ui.MUTED)
+	road_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_child(road_label)
+	production_button = ui.button("Pause production", func():
+		var item: Building = ui.placement.inspected_building
+		if is_instance_valid(item) and item is ProductionBuilding:
+			item.set_enabled(not item.enabled)
+			refresh())
+	body.add_child(production_button)
+	recipe_picker = OptionButton.new()
+	recipe_picker.custom_minimum_size.y = 36
+	recipe_picker.tooltip_text = "Applies to the next batch; current ingredients and progress are kept."
+	recipe_picker.item_selected.connect(func(index: int):
+		var item: Building = ui.placement.inspected_building
+		if item is ProductionBuilding:
+			item.choose_recipe(item.building_data.recipes[index].recipe_id)
+			refresh())
+	body.add_child(recipe_picker)
+	sell_button = ui.button("Sell building", ui.sell_selected_building)
+	sell_button.icon = load("res://Assets/Icons/coin.svg")
+	body.add_child(sell_button)
+	refresh()
+
+func readings() -> Dictionary:
+	var placement: Node = ui.placement
+	if not placement.has_inspection: return {}
+	var cell: Vector2i = placement.inspected_cell
+	var water: float = placement.get_nearest_influence_multiplier(cell, BuildingData.InfluenceType.WATER)
+	var shade: float = placement.get_nearest_influence_multiplier(cell, BuildingData.InfluenceType.SHADE)
+	var data := {"title": "Empty space", "cell": cell, "water": water, "shade": shade, "speed": water * shade, "progress": -1.0, "status": "Available for building", "detail": "Pond and shade effects apply to crops."}
+	var item: Building = placement.inspected_building
+	if not is_instance_valid(item) or item.is_queued_for_deletion():
+		return {}
+	data["title"] = item.building_data.display_name
+	data["type"] = item.get_building_type()
+	if not item.placement_confirmed:
+		data["status"] = "Pending placement"
+		data["detail"] = "Confirm to activate; cancel refunds both costs."
+	elif item is ProductionBuilding:
+		data["progress"] = float(item.batch.elapsed) / float(item.batch.duration) * 100 if not item.batch.is_empty() else 0.0
+		data["status"] = item.production_status()
+		data["detail"] = item.recipe_text() + "\nRemove cancels the current batch and returns its ingredients."
+	elif item is Crop:
+		data["progress"] = item.growth_progress * 100
+		data["speed"] = item.growth_speed
+		data["status"] = "Ready for farmer" if item.is_finished else "Growing"
+		data["detail"] = "Harvest is carried home before inventory credit." if item.is_finished else "%.2f× growth · %ss remaining" % [item.growth_speed, ceili((1 - item.growth_progress) * item.crop_data.growth_time / item.growth_speed)]
+	elif item is MilkCow:
+		data["progress"] = 100.0 if item.milk_ready else item.milk_progress / item.milk_interval * 100
+		data["status"] = "Milk ready for dairy keeper" if item.milk_ready else "Waiting for animal feed" if item.milk_item_id == "milk" and not item.feed_exempt and not item.feed_reserved else "Producing milk"
+		data["detail"] = "One batch waiting at pickup" if item.milk_ready else "%ss until milk · %s" % [ceili(item.milk_interval - item.milk_progress), "Traditional grazing" if item.feed_exempt or item.milk_item_id != "milk" else "1 animal feed per batch; dairy keeper delivers"]
+	elif item is WoodTree:
+		data["progress"] = item.growth_progress * 100
+		data["status"] = "Ready for woodcutter" if item.ready_for_wood() else "Regrowing"
+		data["detail"] = "%s wood per harvest · %ss remaining" % [item.wood_yield, ceili((1 - item.growth_progress) * item.regrowth_time)]
+	elif item is FishingPond:
+		data["progress"] = item.fish_progress / FishingPond.FISH_INTERVAL * 100
+		data["status"] = "Fish ready for fisherman" if item.fish_ready() else "Pond fish replenishing"
+		data["detail"] = "2 fish per catch · Home delivery required. Also waters nearby crops."
+	elif item is BuilderYard:
+		data["status"] = "Carpenter available"
+		data["detail"] = "Open Village projects for dock construction and worker equipment. Materials come from timber and jute rope."
+	elif item is StorageBuilding:
+		var inventory: Node = ui.inventory
+		var kind: String = item.building_data.storage_category
+		data["status"] = "Storage connected" if item.road_access_active() else "Storage needs road"
+		data["detail"] = "50 slots in this store · Village %s: %s/%s · %s slots reserved for deliveries" % [kind, inventory.storage_used(kind), inventory.storage_capacity(kind), inventory.storage_reserved(kind)]
+		if item.get_building_type() == "large_building": data["detail"] += " · Nearby shade slows crops"
+	elif item is FarmerHome:
+		data["status"] = item.worker.state.capitalize() if is_instance_valid(item.worker) else "Preparing worker"
+		data["detail"] = "One %s assigned" % ("dairy keeper" if item.building_data.worker_role == "dairy" else item.building_data.worker_role)
+		if is_instance_valid(item.worker) and not item.worker.cargo.is_empty():
+			data["detail"] += " · Carrying " + str(item.worker.cargo)
+	else:
+		data["status"] = "Active"
+		data["detail"] = "Water: 2× at 1 step, 1.5× at 2" if item.get_building_type() == "pond" else "Shade: 0.5× at 1 step, 0.75× at 2" if item.get_building_type() == "large_building" else "Walkable road · Same current worker speed"
+	data["road"] = item.road_status()
+	return data
+
+func refresh() -> void:
+	var data := readings()
+	visible = not data.is_empty() and not ui.overlay.visible and not ui.placement.placement_mode_active and not ui.placement.removal_mode
+	if not visible: return
+	title.text = data["title"] + " · %s,%s" % [data["cell"].x + 1, data["cell"].y + 1]
+	picture.texture = ui.building_previews.get(data.get("type", ""))
+	picture.visible = picture.texture != null
+	status.text = data["status"]
+	progress.visible = float(data["progress"]) >= 0
+	progress.value = maxf(0, float(data["progress"]))
+	var shade: float = data.shade
+	var color := BuildingEffects.shade_color(shade)
+	progress.add_theme_stylebox_override("fill", ui.style(color, 8))
+	timer_label.text = "Ready!" if progress.value >= 100 else "%s%%" % roundi(progress.value)
+	var inspected: Building = ui.placement.inspected_building
+	if inspected is Crop and not inspected.is_finished:
+		timer_label.text = BuildingEffects.timer((1 - inspected.growth_progress) * inspected.crop_data.growth_time / inspected.growth_speed)
+	water_value.text = "Water level · %.2f× growth" % float(data.water)
+	shade_value.text = "Shade · %s%% · %s" % [roundi((1 - shade) * 100), "Clear sunlight" if shade >= 1 else "Moderate" if shade > 0.5 else "Heavy"]
+	shade_bar.value = (1 - shade) * 100
+	shade_bar.add_theme_stylebox_override("fill", ui.style(color, 5))
+	shade_bar.add_theme_stylebox_override("background", ui.style(Color("d7dbc2"), 5))
+	cast_label.text = BuildingEffects.casts(inspected.building_data) if is_instance_valid(inspected) else ""
+	cast_label.visible = not cast_label.text.is_empty() and cast_label.text != "No area effects"
+	labor_label.get_parent().visible = inspected is FarmerHome or inspected is BuilderYard
+	if labor_label.get_parent().visible:
+		var role: String = inspected.building_data.worker_role if inspected is FarmerHome else "builder"
+		labor_label.text = BuildingEffects.labor(ui.get_parent(), role)
+	if inspected is StorageBuilding:
+		var kind: String = inspected.building_data.storage_category
+		var used: int = ui.inventory.storage_used(kind)
+		var capacity: int = ui.inventory.storage_capacity(kind)
+		progress.show()
+		progress.value = minf(100, 100.0 * used / maxi(1, capacity))
+		timer_label.text = "%s / %s · %s" % [used, capacity, "Full!" if used >= capacity else "Stored"]
+		progress.add_theme_stylebox_override("fill", ui.style(BuildingEffects.RED if used >= capacity else BuildingEffects.GREEN, 8))
+	environment_label.text = "WATER +%s%% · SHADE %s%%" % [roundi((float(data["water"]) - 1) * 100), roundi((1 - float(data["shade"])) * 100)]
+	detail.text = data["detail"]
+	road_label.text = data.get("road", "")
+	road_label.visible = not road_label.text.is_empty()
+	var selected: Building = ui.placement.inspected_building
+	sell_button.visible = is_instance_valid(selected) and selected.placement_confirmed
+	if sell_button.visible:
+		sell_button.text = "Sell building · +$%s" % int(selected.building_data.build_cost / 2)
+		var refund: Array[String] = []
+		for id: String in selected.building_data.resource_costs:
+			var amount := int(int(selected.building_data.resource_costs[id]) * 0.5)
+			if amount > 0: refund.append("%s %s" % [amount, id.replace("_", " ")])
+		sell_button.tooltip_text = "Returns half the construction price" + (" and " + ", ".join(refund) if not refund.is_empty() else "") + ". Confirm or cancel before selling."
+	environment_label.hide()
+	production_button.visible = selected is ProductionBuilding and selected.placement_confirmed
+	recipe_picker.visible = selected is ProductionBuilding and selected.placement_confirmed and selected.building_data.recipes.size() > 1
+	if recipe_picker.visible:
+		recipe_picker.clear()
+		for recipe: RecipeData in selected.building_data.recipes:
+			recipe_picker.add_item(recipe.display_name)
+			if recipe.recipe_id == selected.active_recipe().id:
+				recipe_picker.select(recipe_picker.item_count - 1)
+	if selected is ProductionBuilding:
+		production_button.text = "Pause production" if selected.enabled else "Resume production"
+	var viewport_size := get_viewport().get_visible_rect().size
+	custom_minimum_size = Vector2(minf(380, viewport_size.x - 32), 0)
+	size = Vector2(custom_minimum_size.x, 0)
+	reset_size()
+	position = Vector2(16 if viewport_size.x < 650 else viewport_size.x - size.x - 16, viewport_size.y - size.y - (ui.footer.size.y + 28 if viewport_size.x < 650 else 16))
+
+func _process(delta: float) -> void:
+	pulse += delta
+	if pulse >= 0.2:
+		pulse = 0
+		refresh()

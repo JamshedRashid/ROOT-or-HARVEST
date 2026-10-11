@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cy4owxhip1dns"
 path.s3tc="res://.godot/imported/demo_cow_1.png-fa4c34990724841ad5fa23a09a76495d.s3tc.ctex"
+path.etc2="res://.godot/imported/demo_cow_1.png-fa4c34990724841ad5fa23a09a76495d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://Assests/Animal/cow/demo_cow_1.png"
-dest_files=["res://.godot/imported/demo_cow_1.png-fa4c34990724841ad5fa23a09a76495d.s3tc.ctex"]
+dest_files=["res://.godot/imported/demo_cow_1.png-fa4c34990724841ad5fa23a09a76495d.s3tc.ctex", "res://.godot/imported/demo_cow_1.png-fa4c34990724841ad5fa23a09a76495d.etc2.ctex"]
 
 [params]
 

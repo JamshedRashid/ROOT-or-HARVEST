@@ -1,0 +1,7 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://Scripts/Multiplayer/valley_network.gd" id="network"]
+[ext_resource type="Script" path="res://Scripts/Multiplayer/Client/valley_client_ui.gd" id="ui"]
+[node name="Valley" type="Node"]
+script = ExtResource("network")
+[node name="ClientUI" type="CanvasLayer" parent="."]
+script = ExtResource("ui")

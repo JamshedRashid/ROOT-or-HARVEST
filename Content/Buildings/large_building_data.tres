@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://bvob6b1q12kr7"]
+
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="1_5atd4"]
+[ext_resource type="PackedScene" uid="uid://tlp384kdghid" path="res://Scenes/Buildings/LargeBuilding.tscn" id="1_qqcyd"]
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="3_mf25s"]
+[ext_resource type="Texture2D" uid="uid://c4qi710ash6as" path="res://Assets/Icons/shade.svg" id="icon"]
+
+[resource]
+script = ExtResource("1_5atd4")
+resource_costs = {
+"wood": 8
+}
+description = "Adds 50 crop and dry-goods slots with road access. Nearby shade slows crops."
+menu_category = "Storage"
+storage_category = "crops"
+storage_slots = 50
+icon = ExtResource("icon")
+display_name = "Crop Storehouse"
+building_type = "large_building"
+build_cost = 200
+building_scene = ExtResource("1_qqcyd")
+preview_size = Vector3(3, 3, 3)
+preview_color = Color(0.5019608, 0.5019608, 0.5019608, 1)
+influence_type = 2
+influence_multipliers = Array[float]([0.5, 0.75])
+shade_size = "tall"
+metadata/_custom_type_script = "uid://bb2jc6t00nctj"

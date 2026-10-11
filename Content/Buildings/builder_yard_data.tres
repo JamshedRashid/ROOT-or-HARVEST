@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="script"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/BuilderYard.tscn" id="scene"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/home.svg" id="icon"]
+[resource]
+script = ExtResource("script")
+building_scene = ExtResource("scene")
+icon = ExtResource("icon")
+display_name = "Builder's bamboo courtyard"
+building_type = "builder_yard"
+build_cost = 300
+resource_costs = {"wood": 10}
+footprint = Vector2i(2, 2)
+description = "A village carpenter constructs dock expansions and better worker equipment. Needs timber and jute rope."
+preview_size = Vector3(3.6, 0.2, 3.6)
+menu_category = "Landscape"

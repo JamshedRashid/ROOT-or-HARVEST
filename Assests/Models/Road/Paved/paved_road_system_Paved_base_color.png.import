@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3jt724ij8ap7"
 path.s3tc="res://.godot/imported/paved_road_system_Paved_base_color.png-adddecc75e3a121427f1007d706af21f.s3tc.ctex"
+path.etc2="res://.godot/imported/paved_road_system_Paved_base_color.png-adddecc75e3a121427f1007d706af21f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://Assests/Models/Road/Paved/paved_road_system_Paved_base_color.png"
-dest_files=["res://.godot/imported/paved_road_system_Paved_base_color.png-adddecc75e3a121427f1007d706af21f.s3tc.ctex"]
+dest_files=["res://.godot/imported/paved_road_system_Paved_base_color.png-adddecc75e3a121427f1007d706af21f.s3tc.ctex", "res://.godot/imported/paved_road_system_Paved_base_color.png-adddecc75e3a121427f1007d706af21f.etc2.ctex"]
 
 [params]
 

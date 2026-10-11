@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="CropData" format=3 uid="uid://hgrf25r8m0o0"]
+
+[ext_resource type="PackedScene" uid="uid://dxoaujptd6wsc" path="res://Scenes/Crops/Crop.tscn" id="1_fc451"]
+[ext_resource type="Script" uid="uid://cvexxrsrttivu" path="res://Scripts/Data/crop_data.gd" id="1_uh6j2"]
+[ext_resource type="Resource" uid="uid://ceqklcdee0gg6" path="res://Content/Items/wheat_item.tres" id="2_tb05s"]
+
+[ext_resource type="Texture2D" path="res://Assets/Icons/crop.svg" id="icon"]
+
+[ext_resource type="Resource" path="res://Content/Visuals/Crops/crop.tres" id="visual_profile"]
+[resource]
+resource_name = "wheat"
+script = ExtResource("1_uh6j2")
+road_required = false
+resource_costs = {"wood": 1}
+icon = ExtResource("icon")
+description = "3 wheat per harvest. Base 60s growth; nearby ponds help."
+growth_time = 60.0
+harvest_amount = 3
+produced_item = ExtResource("2_tb05s")
+display_name = "Wheat Field"
+building_type = "crop"
+build_cost = 50
+building_scene = ExtResource("1_fc451")
+preview_size = Vector3(3, 0.6, 3)
+preview_color = Color(0.2, 0.8, 0.2, 1)
+metadata/_custom_type_script = "uid://cvexxrsrttivu"
+menu_category = "Fields"
+visual_profile = ExtResource("visual_profile")

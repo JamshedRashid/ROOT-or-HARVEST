@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://c5kkpt523vpm6"]
+
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Texture2D" uid="uid://c8oymlao0gdae" path="res://Assets/Icons/rice.svg" id="icon"]
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="recipe_script"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_rice.tres" id="rice"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+
+[resource]
+script = ExtResource("data")
+recipes = Array[ExtResource("recipe_script")]([ExtResource("rice")])
+resource_costs = {
+"rope": 1,
+"wood": 10
+}
+description = "2 paddy → 1 rice / 20s."
+menu_category = "Production"
+icon = ExtResource("icon")
+display_name = "Rice Mill"
+building_type = "rice_mill"
+build_cost = 300
+footprint = Vector2i(2, 2)
+building_scene = ExtResource("scene")
+preview_size = Vector3(3.6, 0.2, 3.6)
+preview_color = Color(0.7, 0.6, 0.4, 1)
+shade_size = "tall"

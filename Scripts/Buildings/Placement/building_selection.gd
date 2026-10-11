@@ -1,0 +1,114 @@
+extends RefCounted
+class_name BuildingSelection
+
+# Focused implementation; the scene node retains the public API and state.
+var ctx: VillagePlacement
+
+func _init(context: VillagePlacement) -> void:
+	ctx = context
+
+func clear_selection() -> void:
+	ctx.has_inspection = false
+	ctx.inspected_building = null
+	if is_instance_valid(ctx.selection_outline):
+		ctx.selection_outline.hide()
+
+func selection_description() -> String:
+	if not is_instance_valid(ctx.inspected_building) or ctx.inspected_building.is_queued_for_deletion():
+		return ""
+	var item := ctx.inspected_building
+	var title: String = item.building_data.display_name
+	if not item.placement_confirmed:
+		return title + " · Pending: confirm placement to activate"
+	if item is Crop:
+		return title + (" · Ready: farmer harvest and home delivery" if item.is_finished else " · Growing %s%%" % roundi(item.growth_progress * 100))
+	if item is MilkCow:
+		return title + (" · Milk ready for dairy keeper" if item.milk_ready else " · Next milk in %ss" % ceili(item.milk_interval - item.milk_progress))
+	if item is FarmerHome:
+		return title + " · " + (str(item.worker.state).capitalize() if is_instance_valid(item.worker) else "Preparing worker")
+	if item is WoodTree:
+		return title + (" · Ready for woodcutter" if item.ready_for_wood() else " · Regrowing %s%%" % roundi(item.growth_progress * 100))
+	return title + " · Selected · Open details to sell"
+
+func update_selection_outline() -> void:
+	if not ctx.has_inspection:
+		if is_instance_valid(ctx.selection_outline): ctx.selection_outline.hide()
+		return
+	if ctx.inspected_building != null and (not is_instance_valid(ctx.inspected_building) or ctx.inspected_building.is_queued_for_deletion()):
+		ctx.clear_selection()
+		return
+	if not is_instance_valid(ctx.selection_outline):
+		ctx.selection_outline = Node3D.new()
+		ctx.add_child(ctx.selection_outline)
+		for i in range(4):
+			var mesh := MeshInstance3D.new()
+			mesh.mesh = BoxMesh.new()
+			var material := StandardMaterial3D.new()
+			material.albedo_color = Color("f2ca65")
+			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mesh.material_override = material
+			ctx.selection_outline.add_child(mesh)
+	var footprint: Vector2i = ctx.inspected_building.building_data.footprint if is_instance_valid(ctx.inspected_building) else Vector2i.ONE
+	var width := footprint.x * ctx.grid_manager.cell_size
+	var depth := footprint.y * ctx.grid_manager.cell_size
+	ctx.selection_outline.global_position = ctx.grid_manager.grid_to_world(ctx.inspected_building.grid_position if is_instance_valid(ctx.inspected_building) else ctx.inspected_cell) + Vector3((footprint.x - 1) * ctx.grid_manager.cell_size / 2.0, 0.0, (footprint.y - 1) * ctx.grid_manager.cell_size / 2.0)
+	ctx.selection_outline.global_position.y = ctx.get_parent().get_node("FarmWork").height() + 0.10
+	for i in range(4):
+		var mesh: MeshInstance3D = ctx.selection_outline.get_child(i)
+		mesh.mesh.size = Vector3(width, 0.10, 0.12) if i < 2 else Vector3(0.12, 0.10, depth)
+		mesh.position = Vector3(0, 0, depth / 2.0 * (-1 if i == 0 else 1)) if i < 2 else Vector3(width / 2.0 * (-1 if i == 2 else 1), 0, 0)
+	ctx.selection_outline.show()
+
+func pick_building(screen_position: Vector2) -> Building:
+	# Procedural structures have no physics bodies. Pick their visible meshes
+	# so clicking a roof or tall crop selects that object, not the ground behind it.
+	var origin := ctx.camera.project_ray_origin(screen_position)
+	var direction := ctx.camera.project_ray_normal(screen_position)
+	var nearest := INF
+	var picked: Building
+	var checked := {}
+	for item: Building in ctx.grid_manager.occupied_positions.values():
+		if not is_instance_valid(item) or item.is_queued_for_deletion() or checked.has(item.get_instance_id()):
+			continue
+		checked[item.get_instance_id()] = true
+		for node: Node in item.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			if mesh.mesh == null or not mesh.is_visible_in_tree():
+				continue
+			var inverse := mesh.global_transform.affine_inverse()
+			var hit: Variant = mesh.get_aabb().intersects_ray(inverse * origin, inverse.basis * direction)
+			if hit is Vector3:
+				var distance: float = origin.distance_to(mesh.global_transform * hit)
+				if distance < nearest:
+					nearest = distance
+					picked = item
+	return picked
+
+func update_pointer(screen_position: Vector2) -> void:
+	if ctx.placement_mode_active and not ctx.removal_mode:
+		# Match the green/red ground preview even when a roof overlaps its pixel.
+		ctx.update_preview(screen_position)
+		return
+	var item := ctx.pick_building(screen_position)
+	if item != null:
+		var plane := Plane(Vector3.UP, ctx.get_parent().get_node("FarmWork").height())
+		var hit: Variant = plane.intersects_ray(ctx.camera.project_ray_origin(screen_position), ctx.camera.project_ray_normal(screen_position))
+		var cell: Vector2i = ctx.grid_manager.world_to_grid(hit) if hit is Vector3 else item.grid_position
+		var footprint: Vector2i = item.building_data.footprint
+		ctx.current_grid_position = Vector2i(clampi(cell.x, item.grid_position.x, item.grid_position.x + footprint.x - 1), clampi(cell.y, item.grid_position.y, item.grid_position.y + footprint.y - 1))
+		ctx.mouse_is_on_ground = true
+		ctx.current_position_is_valid = false
+		return
+	ctx.update_preview(screen_position)
+
+# --------------------------------------------------
+# BUILDING SELECTION
+# --------------------------------------------------
+
+func get_ground_position(mouse_position: Vector2) -> Dictionary:
+	# Construction targets the flat farm plane, independent of roofs, road
+	# colliders and camera distance. Footprint occupancy still validates the tile.
+	var plane := Plane(Vector3.UP, ctx.get_parent().get_node("FarmWork").height())
+	var point: Variant = plane.intersects_ray(ctx.camera.project_ray_origin(mouse_position), ctx.camera.project_ray_normal(mouse_position))
+	return {"position": point} if point is Vector3 else {}
+

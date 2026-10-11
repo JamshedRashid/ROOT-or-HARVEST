@@ -1,0 +1,17 @@
+from pathlib import Path
+import subprocess
+project = Path(__file__).resolve().parents[1]
+out = Path("/Users/jamshedrashid/Documents/Codex/2026-10-09/implement-a-farmer-in-the-existing/outputs")
+godot = "/Users/jamshedrashid/Downloads/Godot.app/Contents/MacOS/Godot"
+names = ["delivery", "boat_shop", "inspector", "map_camera", "desktop_controls", "selection", "continuous_world", "production_roads", "tree_placement", "full_plan", "recipe_safety", "condiments", "solo_player", "six_role", "world_isolation", "valley_economy", "valley_solo_test", "storage", "removal", "content_extension", "effects_ui", "shade_height"]
+failed = []
+for name in names:
+ log = out / ("regression-" + name + ".log")
+ with log.open("w") as stream:
+  result = subprocess.run([godot, "--headless", "--path", str(project), "--script", "res://Tests/" + name + "_integration.gd"], stdout=stream, stderr=subprocess.STDOUT, timeout=60)
+ text = log.read_text()
+ good = result.returncode == 0 and "RESULT:" in text and "0 failures" in text and "SCRIPT ERROR" not in text and "FAIL:" not in text
+ print(name + ": " + ("PASS" if good else "FAIL"), flush=True)
+ if not good: failed.append(name)
+print("REGRESSION RESULT: " + str(len(failed)) + " failures", flush=True)
+raise SystemExit(1 if failed else 0)

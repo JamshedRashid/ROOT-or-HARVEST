@@ -1,0 +1,445 @@
+extends Node3D
+class_name VillagePlacement
+
+
+var catalog: GameCatalog = preload("res://Content/game_catalog.tres")
+var removal_mode: bool = false
+var pending_removals: Array[Building] = []
+var removal_markers: Node3D
+var inspected_building: Building
+var selection_outline: Node3D
+var inspected_cell := Vector2i.ZERO
+var has_inspection := false
+var click_start := Vector2.ZERO
+var click_pending := false
+var click_dragged := false
+
+@export var camera: Camera3D
+@export var pond_data: BuildingData
+@export var crop_data: BuildingData
+@export var large_building_data: BuildingData
+@export var mud_road_data: BuildingData
+@export var cow_data: BuildingData
+
+@onready var inventory: Node = $"../Inventory"
+@onready var grid_manager: GridManager = $"../GridManager"
+@onready var save_manager: Node = $"../SaveManager"
+
+# Grid position -> Crop node
+var crops: Dictionary = {}
+
+var preview_building: MeshInstance3D
+var preview_material: StandardMaterial3D
+
+var current_grid_position: Vector2i = Vector2i.ZERO
+var current_world_position: Vector3 = Vector3.ZERO
+
+var mouse_is_on_ground: bool = false
+var current_position_is_valid: bool = false
+var placement_reason: String = ""
+
+
+var selected_building_size: Vector3 = Vector3(3.0, 0.6, 3.0)
+var selected_building_color: Color = Color(0.2, 0.8, 0.2)
+
+# For now, every building occupies one grid cell.
+# Later this will come from BuildingData.
+var selected_building_footprint: Vector2i = Vector2i.ONE
+
+var selected_building_data: BuildingData
+var placement_mode_active: bool = false
+var session_buildings: Array[Dictionary] = []
+
+var building_selection: BuildingSelection = BuildingSelection.new(self)
+var building_preview: BuildingPreview = BuildingPreview.new(self)
+var building_removal: BuildingRemoval = BuildingRemoval.new(self)
+var crop_influence: CropInfluence = CropInfluence.new(self)
+
+func _ready() -> void:
+	for message: String in catalog.validate(): push_error(message)
+	cow_data = catalog.building_for("cow_shed")
+	create_preview()
+	
+
+
+func _process(_delta: float) -> void:
+	update_preview()
+	update_selection_outline()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var ui := get_parent().get_node_or_null("UI")
+	if ui != null and is_instance_valid(ui.overlay) and ui.overlay.visible:
+		click_pending = false
+		return
+	if event is InputEventScreenDrag and click_pending:
+		click_dragged = click_dragged or event.position.distance_to(click_start) > 8
+	if event is InputEventScreenTouch:
+		if event.index != 0:
+			if event.pressed: click_dragged = true
+			return
+		var tap := InputEventMouseButton.new()
+		tap.position = event.position
+		tap.pressed = event.pressed
+		tap.button_index = MOUSE_BUTTON_LEFT
+		_unhandled_input(tap)
+		return
+	if event is InputEventKey:
+		if event.pressed and not event.echo:
+			if event.keycode in [KEY_ENTER, KEY_KP_ENTER] and (placement_mode_active or removal_mode):
+				ui.confirm_placement()
+				get_viewport().set_input_as_handled()
+				return
+			if event.keycode == KEY_ESCAPE:
+				if placement_mode_active: ui.cancel_placement()
+				elif removal_mode: ui.cancel_placement()
+				else: clear_selection()
+				get_viewport().set_input_as_handled()
+				return
+			if event.keycode == KEY_1:
+				select_pond()
+
+			elif event.keycode == KEY_2:
+				select_crop()
+
+			elif event.keycode == KEY_3:
+				select_large_building()
+
+	if event is InputEventMouseMotion and click_pending:
+		click_dragged = click_dragged or event.position.distance_to(click_start) > 8
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if Input.is_key_pressed(KEY_C) or event.ctrl_pressed:
+				click_pending = false
+				return
+			if event.pressed:
+				click_start = event.position
+				click_pending = true
+				click_dragged = false
+			elif click_pending:
+				click_pending = false
+				if click_dragged or event.position.distance_to(click_start) > 8:
+					return
+				var boat: TradeBoat = get_parent().get_node("TradeBoat")
+				if not placement_mode_active and not removal_mode and boat.hit_test(event.position, camera):
+					get_parent().get_node("UI").open_menu("market")
+					get_viewport().set_input_as_handled()
+					return
+				update_pointer(event.position)
+				handle_left_click()
+
+
+func handle_left_click() -> void:
+	if removal_mode:
+		stage_removal()
+		return
+	if not mouse_is_on_ground:
+		clear_selection()
+		return
+	var building := grid_manager.get_building(current_grid_position) as Building
+	if is_instance_valid(building):
+		inspected_building = building
+		inspected_cell = current_grid_position
+		has_inspection = true
+		update_selection_outline()
+		if building is Crop:
+			harvest_crop(building.grid_position)
+	else:
+		if placement_mode_active:
+			clear_selection()
+			place_building()
+		else:
+			clear_selection()
+
+func clear_selection() -> void:
+	building_selection.clear_selection()
+
+func selection_description() -> String:
+	return building_selection.selection_description()
+
+func update_selection_outline() -> void:
+	building_selection.update_selection_outline()
+
+func pick_building(screen_position: Vector2) -> Building:
+	return building_selection.pick_building(screen_position)
+
+func update_pointer(screen_position: Vector2) -> void:
+	building_selection.update_pointer(screen_position)
+
+func select_building(data: BuildingData) -> void:
+	if data == null:
+		push_error("Cannot select building: BuildingData is missing.")
+		return
+
+	clear_selection()
+	cancel_removals()
+	selected_building_data = data
+	placement_mode_active = true
+	
+	selected_building_size = data.preview_size
+	selected_building_color = data.preview_color
+	selected_building_footprint = data.footprint
+
+	update_preview_shape()
+	print("Selected: ", data.display_name)
+
+
+func select_pond() -> void:
+	select_building(pond_data)
+
+
+func select_crop() -> void:
+	select_building(crop_data)
+
+
+func select_large_building() -> void:
+	select_building(large_building_data)
+
+func select_mud_road() -> void:
+	select_building(mud_road_data)	
+
+func select_cow() -> void:
+	select_building(cow_data)
+		
+func get_selected_visual_size() -> Vector3:
+	return building_preview.get_selected_visual_size()
+
+func stop_placement() -> void:
+	cancel_removals()
+	removal_mode = false
+	placement_mode_active = false
+	current_position_is_valid = false
+	hide_preview()
+	
+	if preview_building != null:
+		preview_building.visible = false
+
+func finish_placement() -> bool:
+	for entry: Dictionary in session_buildings:
+		var item: Building = entry["building"]
+		if is_instance_valid(item) and item.building_data.road_required and not grid_manager.has_adjacent_road(item.grid_position, item.building_data.footprint):
+			get_parent().get_node("UI").notify("Add a road beside " + item.building_data.display_name + " before confirming")
+			return false
+	for entry: Dictionary in session_buildings:
+		var building: Node3D = entry["building"]
+		if is_instance_valid(building):
+			building.placement_confirmed = true
+	session_buildings.clear()
+	update_all_crop_speeds()
+	stop_placement()
+	save_manager.save_game()
+	print("Placement confirmed and game autosaved.")
+	return true
+
+
+func cancel_placement_session(save_after: bool = true) -> void:
+	var refund_amount: int = 0
+
+	for entry: Dictionary in session_buildings:
+		var building: Node3D = entry["building"] as Node3D
+		var grid_position: Vector2i = entry["grid_position"]
+		var build_cost: int = entry["build_cost"]
+
+		if not is_instance_valid(building):
+			continue
+
+		if building is Crop:
+			remove_crop_reference(building)
+
+		grid_manager.remove_building(grid_position)
+		building.queue_free()
+		refund_amount += build_cost
+		inventory.refund_resources(entry.get("build_resources", {}))
+
+	session_buildings.clear()
+
+	if refund_amount > 0:
+		inventory.add_money(refund_amount)
+		print("Placement cancelled. Refunded $", refund_amount)
+
+	update_all_crop_speeds()
+	stop_placement()
+	if save_after:
+		save_manager.save_game()
+			
+func create_preview() -> void:
+	building_preview.create_preview()
+
+func update_preview_shape() -> void:
+	building_preview.update_preview_shape()
+
+func update_preview(pointer: Vector2 = Vector2.INF) -> void:
+	building_preview.update_preview(pointer)
+
+func hide_preview() -> void:
+	building_preview.hide_preview()
+
+func update_preview_color() -> void:
+	building_preview.update_preview_color()
+
+func placement_problem(cell: Vector2i, data: BuildingData) -> String:
+	if data == null: return "Choose something to build"
+	if not grid_manager.can_place_footprint(cell, data.footprint): return "Needs clear space inside the farm"
+	if data.road_required and not grid_manager.has_adjacent_road(cell, data.footprint): return "Needs a road beside the footprint (not diagonally)"
+	return get_parent().get_node("FarmWork").placement_problem(cell, data.footprint, data.building_type)
+
+func place_building() -> void:
+	
+	if not placement_mode_active:
+		return
+	if not mouse_is_on_ground:
+		return
+
+	placement_reason = placement_problem(current_grid_position, selected_building_data)
+	current_position_is_valid = placement_reason.is_empty()
+	if not current_position_is_valid:
+		get_parent().get_node("UI").notify(placement_reason)
+		return
+
+	if selected_building_data == null:
+		print("No building data selected.")
+		return
+
+	var build_cost: int = (
+		selected_building_data.build_cost
+	)
+
+	if not inventory.has_resources(selected_building_data.resource_costs):
+		get_parent().get_node("UI").notify("Not enough wood for this building")
+		return
+	if not inventory.has_enough_money(build_cost):
+		print(
+			"Not enough money! Building costs $",
+			build_cost
+		)
+		return
+
+	var placement_successful: bool = place_selected_building()
+
+	if placement_successful:
+		inventory.spend_money(build_cost)
+		inventory.spend_resources(selected_building_data.resource_costs)
+
+func place_selected_building() -> bool:
+	if not placement_problem(current_grid_position, selected_building_data).is_empty(): return false
+	if selected_building_data.building_scene == null:
+		push_error(
+			selected_building_data.display_name
+			+ " has no Building Scene assigned."
+		)
+		return false
+
+	var new_building: Building = (
+		selected_building_data.building_scene.instantiate()
+		as Building
+	)
+
+	if new_building == null:
+		push_error(
+			"The selected scene's root must use building.gd "
+			+ "or a script that extends Building."
+		)
+		return false
+
+	new_building.setup(
+		current_grid_position,
+		selected_building_data
+	)
+
+	new_building.set_meta(
+		"building_data",
+		selected_building_data
+	)
+
+	new_building.placement_confirmed = false
+	get_parent().add_child(new_building)
+
+	new_building.global_position = current_world_position
+
+	var building_added: bool = (
+		grid_manager.add_building_footprint(
+			current_grid_position,
+			selected_building_footprint,
+			new_building
+		)
+	)
+
+	if not building_added:
+		new_building.queue_free()
+		print("Could not reserve building grid cells.")
+		return false
+
+	if new_building is Crop:
+		crops[current_grid_position] = new_building as Crop
+	
+	session_buildings.append({
+	"building": new_building,
+	"grid_position": current_grid_position,
+	"build_cost": selected_building_data.build_cost,
+	"build_resources": selected_building_data.resource_costs.duplicate(true)
+})
+	print(
+		"Placed ",
+		selected_building_data.display_name,
+		" at ",
+		current_grid_position
+	)
+
+	update_all_crop_speeds()
+
+	return true
+
+# --------------------------------------------------
+# REMOVING BUILDINGS
+# --------------------------------------------------
+
+func removal_problem(building: Building) -> String:
+	return building_removal.removal_problem(building)
+
+func stage_removal() -> void:
+	building_removal.stage_removal()
+
+func refresh_removal_markers() -> void:
+	building_removal.refresh_removal_markers()
+
+func cancel_removals() -> void:
+	building_removal.cancel_removals()
+
+func confirm_removals() -> bool:
+	return building_removal.confirm_removals()
+
+func remove_building(save_after: bool = true) -> void:
+	building_removal.remove_building(save_after)
+
+func remove_crop_reference(crop_node: Node3D) -> void:
+	building_removal.remove_crop_reference(crop_node)
+
+func harvest_crop(grid_position: Vector2i) -> void:
+	var crop := grid_manager.get_building(grid_position) as Crop
+	if crop == null or not crop.is_finished or not crop.placement_confirmed:
+		return
+	var message: String = get_parent().get_node("FarmWork").offer_crop(crop)
+	get_parent().get_node("UI").notify(message)
+
+func update_all_crop_speeds() -> void:
+	crop_influence.update_all_crop_speeds()
+
+func calculate_crop_growth_speed(
+	crop_position: Vector2i
+) -> float:
+	return crop_influence.calculate_crop_growth_speed(crop_position)
+
+func get_distance_to_building(
+	start_position: Vector2i,
+	wanted_building: Node3D
+) -> int:
+	return crop_influence.get_distance_to_building(start_position, wanted_building)
+
+func get_nearest_influence_multiplier(
+	crop_position: Vector2i,
+	wanted_influence: BuildingData.InfluenceType
+) -> float:
+	return crop_influence.get_nearest_influence_multiplier(crop_position, wanted_influence)
+
+func get_ground_position(mouse_position: Vector2) -> Dictionary:
+	return building_selection.get_ground_position(mouse_position)

@@ -1,0 +1,5 @@
+[gd_scene format=3 uid="uid://dtvqp6xiuqygs"]
+
+[ext_resource type="PackedScene" uid="uid://dt0j363orsrbt" path="res://Assests/Models/Pond/pond_new.glb" id="1_xw8yk"]
+
+[node name="pond_new" unique_id=400246703 instance=ExtResource("1_xw8yk")]

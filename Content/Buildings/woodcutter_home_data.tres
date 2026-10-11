@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://dh2t2se8ojcg8"]
+
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="3_tby81"]
+[ext_resource type="Texture2D" uid="uid://d0rkp8562j3hw" path="res://Assets/Icons/home.svg" id="icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/FarmerHome.tscn" id="scene"]
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+resource_costs = {
+"wood": 5
+}
+worker_role = "woodcutter"
+description = "One woodcutter: chops mature trees, carries wood home."
+menu_category = "Workers"
+icon = ExtResource("icon")
+display_name = "Woodcutter home"
+building_type = "woodcutter_home"
+build_cost = 180
+building_scene = ExtResource("scene")
+preview_size = Vector3(3.5, 0.2, 3.5)
+preview_color = Color(0.75, 0.55, 0.3, 1)
+shade_size = "small"

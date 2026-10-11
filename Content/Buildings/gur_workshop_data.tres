@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://dh53dlvg4oc4i"]
+
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_gur.tres" id="gur"]
+[ext_resource type="Texture2D" uid="uid://ck7ruof7r3adt" path="res://Assets/Icons/gur.svg" id="icon"]
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="recipe_script"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_sugar.tres" id="sugar"]
+
+[resource]
+script = ExtResource("data")
+recipes = Array[ExtResource("recipe_script")]([ExtResource("gur"), ExtResource("sugar")])
+resource_costs = {
+"wood": 10
+}
+description = "Sugarcane → gur or cane sugar. Sugar supplies vinegar and ketchup."
+menu_category = "Production"
+icon = ExtResource("icon")
+display_name = "Gur Workshop"
+building_type = "gur_workshop"
+build_cost = 300
+footprint = Vector2i(2, 2)
+building_scene = ExtResource("scene")
+preview_size = Vector3(3.6, 0.2, 3.6)
+preview_color = Color(0.7, 0.6, 0.4, 1)
+shade_size = "small"

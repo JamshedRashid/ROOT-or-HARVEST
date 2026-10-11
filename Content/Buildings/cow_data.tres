@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://b36grq2usofdf"]
+
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/CowShed.tscn" id="1_lxfxx"]
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="1_wkfyo"]
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="3_mhd42"]
+[ext_resource type="Texture2D" uid="uid://bwk2m3c1liaju" path="res://Assets/Icons/shed.svg" id="icon"]
+
+[resource]
+script = ExtResource("1_wkfyo")
+resource_costs = {
+"wood": 10
+}
+description = "New cows use 1 animal feed per 45s milk batch. Dairy keeper delivers home. Existing cows keep grazing."
+menu_category = "Livestock"
+icon = ExtResource("icon")
+display_name = "Cow shed + yard"
+building_type = "cow_shed"
+build_cost = 180
+footprint = Vector2i(2, 1)
+building_scene = ExtResource("1_lxfxx")
+preview_size = Vector3(3.8, 0.2, 3.8)
+preview_color = Color(0.76862746, 0.6039216, 0.42352942, 1)
+shade_size = "small"
+metadata/_custom_type_script = "uid://bb2jc6t00nctj"

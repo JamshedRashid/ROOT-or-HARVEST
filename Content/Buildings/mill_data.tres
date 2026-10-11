@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://dmxfryqkgnke2"]
+
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="3_6vh7o"]
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Texture2D" uid="uid://t61bxhrkry8d" path="res://Assets/Icons/mill.svg" id="icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+
+[resource]
+script = ExtResource("data")
+recipe_inputs = {
+"wheat": 2
+}
+recipe_output = "flour"
+resource_costs = {
+"wood": 12
+}
+description = "2 wheat → 1 flour / 20s."
+menu_category = "Production"
+icon = ExtResource("icon")
+display_name = "Wheat Mill"
+building_type = "mill"
+build_cost = 350
+footprint = Vector2i(2, 2)
+building_scene = ExtResource("scene")
+preview_size = Vector3(3.6, 0.2, 3.6)
+preview_color = Color(0.78, 0.71, 0.5, 1)
+shade_size = "tall"

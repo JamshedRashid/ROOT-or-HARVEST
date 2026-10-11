@@ -15,17 +15,16 @@ run/main_scene="uid://c3l8dk4pk6v7k"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
 
-[audio]
-
-buses/default_bus_layout="uid://0m6h3lbfaybe"
-
 [autoload]
 
 BackgroundMusic="*uid://dq1rndncns7tr"
 
 [display]
 
-window/stretch/mode="canvas_items"
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/size/window_width_override=1280
+window/size/window_height_override=800
 window/stretch/aspect="expand"
 
 [physics]
@@ -36,3 +35,4 @@ window/stretch/aspect="expand"
 
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true

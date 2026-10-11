@@ -1,0 +1,228 @@
+extends Building
+class_name ProductionBuilding
+
+var selected_recipe: String = ""
+var enabled: bool = true
+var batch: Dictionary = {}
+var rotor: Node3D
+var production_label: Label3D
+
+func _ready() -> void:
+	if building_data.visual_scene != null:
+		add_child(building_data.visual_scene.instantiate())
+	elif get_building_type() == "mill":
+		FarmVisuals.box(self, Vector3(-1.2, 2.5, -0.7), Vector3(2.5, 5.0, 2.5), Color("cbb88f"))
+		FarmVisuals.box(self, Vector3(-1.2, 5.1, -0.7), Vector3(3.1, 0.35, 3.1), Color("7d7758"))
+		FarmVisuals.box(self, Vector3(-1.2, 0.9, 0.59), Vector3(0.8, 1.8, 0.08), Color("514534"))
+		rotor = Node3D.new()
+		rotor.position = Vector3(-1.2, 3.6, 0.8)
+		add_child(rotor)
+		for angle in [0.0, PI / 2]:
+			var blade := FarmVisuals.box(rotor, Vector3.ZERO, Vector3(5.4, 0.32, 0.18), Color("927246"))
+			blade.rotation.z = angle
+			for side: float in [-1, 1]:
+				var sail := FarmVisuals.box(rotor, Vector3(side * 1.8, 0.25, 0).rotated(Vector3.BACK, angle), Vector3(1.4, 0.8, 0.08), Color("eee5c9"))
+				sail.rotation.z = angle
+		FarmVisuals.hut(self, Vector3(1.5, 0, -0.4), 2.2, Color("b99768"), Color("698176"))
+		for x: float in [0.6, 1.6, 2.6]:
+			FarmVisuals.box(self, Vector3(x, 0.5, 2.2), Vector3(0.7, 1.0, 0.65), Color("e2d7b8"))
+	elif get_building_type() != "bakery":
+		build_workshop_visual()
+	else:
+		FarmVisuals.hut(self, Vector3(0, 0, -0.6), 5.2, Color("e1c497"), Color("a75e43"))
+		FarmVisuals.box(self, Vector3(-1.5, 0.9, 1.7), Vector3(1.8, 1.8, 1.2), Color("986344"))
+		FarmVisuals.box(self, Vector3(-1.5, 0.75, 2.33), Vector3(1.2, 0.85, 0.08), Color("493b30"))
+		FarmVisuals.box(self, Vector3(-1.5, 0.58, 2.39), Vector3(0.85, 0.2, 0.08), Color("df9c49"))
+		FarmVisuals.box(self, Vector3(1.6, 3.25, -0.8), Vector3(0.7, 2.3, 0.7), Color("996f57"))
+		FarmVisuals.box(self, Vector3(1.4, 0.7, 2.0), Vector3(2.0, 0.16, 1.0), Color("7b6141"))
+		for x: float in [0.7, 1.4, 2.1]:
+			FarmVisuals.box(self, Vector3(x, 0.93, 2.0), Vector3(0.45, 0.28, 0.6), Color("c99655"))
+	production_label = Label3D.new()
+	production_label.position = Vector3(0, 6.3 if get_building_type() == "mill" else 4.8, 0)
+	production_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	production_label.pixel_size = 0.009
+	production_label.font_size = 32
+	add_child(production_label)
+
+func context() -> String:
+	if not placement_confirmed: return "Confirm to start"
+	if not road_access_active(): return "Needs road"
+	if get_parent().get_node("SaveManager").loading: return "Loading farm"
+	if not get_parent().get_node("BuildingPlacement").session_buildings.is_empty(): return "Confirm or cancel placement to continue"
+	if not enabled: return "Paused"
+	return ""
+
+func active_recipe() -> Dictionary:
+	for recipe: RecipeData in building_data.recipes:
+		if recipe.recipe_id == selected_recipe:
+			return {"id": recipe.recipe_id, "inputs": recipe.inputs, "outputs": recipe.outputs, "duration": recipe.duration}
+	if not building_data.recipes.is_empty():
+		var recipe: RecipeData = building_data.recipes[0]
+		return {"id": recipe.recipe_id, "inputs": recipe.inputs, "outputs": recipe.outputs, "duration": recipe.duration}
+	return {"id": "default", "inputs": building_data.recipe_inputs, "outputs": {building_data.recipe_output: building_data.recipe_quantity}, "duration": building_data.production_seconds}
+
+func choose_recipe(id: String) -> bool:
+	var valid := id == "default" and building_data.recipes.is_empty()
+	for recipe: RecipeData in building_data.recipes:
+		valid = valid or recipe.recipe_id == id
+	if not valid: return false
+	var previous := selected_recipe
+	selected_recipe = id
+	if not get_parent().get_node("SaveManager").save_game():
+		selected_recipe = previous
+		return false
+	return true
+
+func item_name(id: String) -> String:
+	var catalog: GameCatalog = get_parent().get_node("BuildingPlacement").catalog
+	var item := catalog.item_for(id)
+	return item.display_name if item != null else id.replace("_", " ")
+
+func goods_text(goods: Dictionary) -> String:
+	var parts: Array[String] = []
+	for id: Variant in goods:
+		parts.append("%s %s" % [goods[id], item_name(str(id))])
+	return " + ".join(parts)
+
+func production_status() -> String:
+	var blocked := context()
+	if not blocked.is_empty(): return blocked
+	if not batch.is_empty(): return "Producing %s · %ss remaining" % [goods_text(batch.outputs), ceili(maxf(0, float(batch.duration) - float(batch.elapsed)))]
+	var inventory: Node = get_parent().get_node("Inventory")
+	var recipe := active_recipe()
+	if not inventory.can_store(recipe.outputs, self, recipe.inputs): return "Storage full · Sell goods to make space"
+	for id: Variant in recipe.inputs:
+		if inventory.get_resource_amount(str(id)) < int(recipe.inputs[id]):
+			return "Waiting for " + item_name(str(id))
+	return "Ready to start"
+
+func recipe_text() -> String:
+	var recipe := active_recipe() if batch.is_empty() else batch
+	var text := "%s → %s · %ss" % [goods_text(recipe.inputs), goods_text(recipe.outputs), recipe.duration]
+	if not batch.is_empty() and str(batch.get("id", "")) != str(active_recipe().id):
+		text += "\nNext: " + goods_text(active_recipe().outputs)
+	return text
+
+func _process(delta: float) -> void:
+	if is_instance_valid(rotor):
+		rotor.rotation.z += delta * (0.8 if not batch.is_empty() and context().is_empty() else 0.15)
+	production_label.text = production_status()
+	if not context().is_empty(): return
+	var inventory: Node = get_parent().get_node("Inventory")
+	var save: Node = get_parent().get_node("SaveManager")
+	if batch.is_empty():
+		var recipe := active_recipe()
+		if recipe.inputs.is_empty() or not inventory.has_resources(recipe.inputs) or not inventory.can_store(recipe.outputs, self, recipe.inputs): return
+		batch = recipe.duplicate(true)
+		batch["elapsed"] = 0.0
+		# Preserve the original save keys for old saves and integrations.
+		batch["output"] = str(batch.outputs.keys()[0])
+		batch["quantity"] = int(batch.outputs[batch.output])
+		inventory.spend_resources(batch.inputs)
+		if not save.save_game():
+			inventory.refund_resources(batch.inputs)
+			batch.clear()
+			get_parent().get_node("UI").notify("Production could not be saved · Ingredients returned")
+		return
+	batch.elapsed = minf(float(batch.duration), float(batch.elapsed) + delta)
+	if float(batch.elapsed) >= float(batch.duration):
+		if not inventory.can_store(batch.outputs, self): return
+		var completed := batch.duplicate(true)
+		batch.clear()
+		for id: Variant in completed.outputs:
+			inventory.add_resource(str(id), int(completed.outputs[id]))
+		if not save.save_game():
+			for id: Variant in completed.outputs:
+				inventory.remove_resource(str(id), int(completed.outputs[id]))
+			batch = completed
+			get_parent().get_node("UI").notify("Production could not be saved · Batch kept for retry")
+
+func build_workshop_visual() -> void:
+	var type := get_building_type()
+	var colors := {"fermentation_workshop": Color("987e65"), "rice_mill": Color("a6ae77"), "jute_workshop": Color("9a945c"), "oil_mill": Color("c1aa52"), "gur_workshop": Color("956044"), "feed_mill": Color("7f9962"), "tomato_workshop": Color("a75342"), "pickle_workshop": Color("709255"), "dairy_workshop": Color("8ea5a0"), "chicken_coop": Color("a68050")}
+	FarmVisuals.hut(self, Vector3(0, 0, -0.7), 4.7, Color("dac39a"), colors.get(type, Color("849065")))
+	FarmVisuals.box(self, Vector3(0, 0.6, 1.8), Vector3(4.3, 0.18, 1.2), Color("82623f"))
+	if type == "chicken_coop":
+		for x: float in [-1.4, 0, 1.4]:
+			FarmVisuals.box(self, Vector3(x, 0.95, 1.7), Vector3(0.65, 0.55, 0.8), Color("eee3bd"))
+			FarmVisuals.box(self, Vector3(x, 1.3, 2.0), Vector3(0.35, 0.45, 0.35), Color("f0e9cf"))
+			FarmVisuals.box(self, Vector3(x, 1.57, 2.0), Vector3(0.12, 0.18, 0.2), Color("b84332"))
+			FarmVisuals.box(self, Vector3(x, 1.3, 2.25), Vector3(0.2, 0.1, 0.2), Color("d69a42"))
+	else:
+		for x: float in ([] if type == "fish_kitchen" else [-1.4, 0, 1.4]):
+			var color: Color = colors.get(type, Color("849065"))
+			FarmVisuals.box(self, Vector3(x, 1.1, 1.8), Vector3(0.75, 0.85, 0.75), color)
+			FarmVisuals.box(self, Vector3(x, 1.55, 1.8), Vector3(0.85, 0.12, 0.85), Color("e9d7aa"))
+		if type == "fish_kitchen":
+			FarmVisuals.box(self, Vector3(-1.5, 0.55, 0.2), Vector3(1.2, 1.1, 1.3), Color("a56447"))
+			FarmVisuals.box(self, Vector3(-1.5, 1.14, 0.2), Vector3(1.4, 0.15, 1.4), Color("504a3a"))
+			FarmVisuals.box(self, Vector3(-1.5, 0.3, 0.88), Vector3(0.7, 0.35, 0.05), Color("d19448"))
+			# Raised smokehouse with timber racks and a clay cooking hearth.
+			for x: float in [-1.2, 1.2]:
+				FarmVisuals.box(self, Vector3(x, 1.6, 1.8), Vector3(0.12, 2.6, 0.12), Color("69523c"))
+			for y: float in [0.8, 1.4, 2.0]:
+				FarmVisuals.box(self, Vector3(0, y, 1.8), Vector3(2.6, 0.08, 0.6), Color("a18550"))
+				for x: float in [-0.8, 0, 0.8]:
+					FarmVisuals.box(self, Vector3(x, y + 0.1, 1.8), Vector3(0.4, 0.1, 0.18), Color("898b69"))
+		elif type == "fermentation_workshop":
+			for x: float in [-1.5, 0, 1.5]:
+				FarmVisuals.box(self, Vector3(x, 1.3, 0.6), Vector3(1.0, 1.6, 1.0), Color("a5895c"))
+				for y: float in [0.7, 1.4, 2.0]:
+					FarmVisuals.box(self, Vector3(x, y, 0.6), Vector3(1.08, 0.08, 1.08), Color("686252"))
+		elif type == "jute_workshop":
+			for x: float in [-1.4, 0, 1.4]:
+				FarmVisuals.box(self, Vector3(x, 1.6, 1.8), Vector3(0.65, 0.3, 0.3), Color("bb9a5e"))
+			FarmVisuals.box(self, Vector3(-2, 1.6, 0), Vector3(0.15, 2.2, 1.3), Color("785a3b"))
+			for y: float in [0.8, 1.2, 1.6, 2.0]:
+				FarmVisuals.box(self, Vector3(-1.9, y, 0), Vector3(0.14, 0.05, 1.2), Color("c4b071"))
+		elif type == "gur_workshop":
+			FarmVisuals.box(self, Vector3(-1.5, 0.5, 0.5), Vector3(1.4, 1, 1.4), Color("956b48"))
+			FarmVisuals.box(self, Vector3(-1.5, 1.08, 0.5), Vector3(1.6, 0.18, 1.6), Color("524c3c"))
+			FarmVisuals.box(self, Vector3(-1.5, 0.25, 1.23), Vector3(0.7, 0.25, 0.08), Color("cf8c42"))
+		elif type == "dairy_workshop":
+			FarmVisuals.box(self, Vector3(-1.5, 1.35, 0.4), Vector3(0.85, 1.1, 0.85), Color("cbb996"))
+			FarmVisuals.box(self, Vector3(-1.5, 2.1, 0.4), Vector3(0.1, 0.8, 0.1), Color("816744"))
+			FarmVisuals.box(self, Vector3(0.6, 1.75, 1.8), Vector3(0.8, 0.28, 0.5), Color("e5ce7a"))
+		elif type in ["tomato_workshop", "pickle_workshop"]:
+			for x: float in [-1.4, 0, 1.4]:
+				FarmVisuals.box(self, Vector3(x, 1.85, 1.8), Vector3(0.5, 0.5, 0.5), Color("d37d54") if type == "tomato_workshop" else Color("91aa6b"))
+				FarmVisuals.box(self, Vector3(x, 2.12, 1.8), Vector3(0.55, 0.08, 0.55), Color("c5b38b"))
+		if type in ["rice_mill", "oil_mill", "feed_mill"]:
+			rotor = Node3D.new()
+			add_child(rotor)
+			rotor.position = Vector3(1.5, 2, 0.8)
+			for angle: float in [0, PI / 2]:
+				var blade := FarmVisuals.box(rotor, Vector3.ZERO, Vector3(1.5, 0.18, 0.15), Color("69583d"))
+				blade.rotation.z = angle
+
+func set_enabled(value: bool) -> bool:
+	var previous := enabled
+	enabled = value
+	if not get_parent().get_node("SaveManager").save_game():
+		enabled = previous
+		get_parent().get_node("UI").notify("Confirm or cancel placement before changing production")
+		return false
+	return true
+
+func cancel_batch() -> void:
+	if not batch.is_empty():
+		get_parent().get_node("Inventory").refund_resources(batch.inputs)
+		batch.clear()
+
+func production_save() -> Dictionary:
+	return {"enabled": enabled, "selected_recipe": selected_recipe, "batch": batch.duplicate(true)}
+
+func restore_production(data: Dictionary) -> void:
+	enabled = bool(data.get("enabled", true))
+	selected_recipe = str(data.get("selected_recipe", ""))
+	var raw: Variant = data.get("batch", {})
+	batch = raw.duplicate(true) if raw is Dictionary else {}
+	if not batch.is_empty():
+		if not batch.get("inputs", {}) is Dictionary or not batch.has("output") or not batch.has("quantity") or not batch.has("duration"):
+			batch.clear()
+		else:
+			batch.duration = maxf(0.1, float(batch.duration))
+			batch.elapsed = clampf(float(batch.get("elapsed", 0)), 0, float(batch.duration))
+			batch.quantity = maxi(1, int(batch.quantity))
+			if not batch.get("outputs", {}) is Dictionary or batch.get("outputs", {}).is_empty():
+				batch["outputs"] = {str(batch.output): int(batch.quantity)}

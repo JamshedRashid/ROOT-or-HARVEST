@@ -1,0 +1,105 @@
+extends RefCounted
+class_name ValleyRoomRequests
+
+# Focused implementation; the scene node retains the public API and state.
+var ctx: ValleyNetwork
+
+func _init(context: ValleyNetwork) -> void:
+	ctx = context
+
+func request_room(player_name: String, code: String, create: bool, capacity: int, token: String) -> void:
+	if not ctx.server_mode: return
+	var sender := ctx.multiplayer.get_remote_sender_id()
+	if sender <= 1 or ctx.membership.has(sender) or ctx.joining.has(sender): return
+	if token.length() != 64: ctx.reject(sender, "A valid player identity is required."); return
+	var identity := token.sha256_text()
+	if create and code.is_empty(): code = Crypto.new().generate_random_bytes(8).hex_encode()
+	if not ctx.valid_room(code) or player_name.strip_edges().is_empty() or player_name.length() > 24 or capacity < 2 or capacity > 6:
+		ctx.reject(sender, "Use a valid room code, a player name, and a capacity from 2 to 6.")
+		return
+	var persisted := FileAccess.file_exists("user://friends_valley/rooms/" + code + ".json")
+	if create and (ctx.rooms.has(code) or persisted):
+		ctx.reject(sender, "That valley already exists. Join it instead.")
+		return
+	if not create and not ctx.rooms.has(code) and not persisted:
+		ctx.reject(sender, "No valley has that room code.")
+		return
+	ctx.joining[sender] = true
+	if not ctx.rooms.has(code):
+		var world: Node3D = load("res://Scenes/Game/main.tscn").instantiate()
+		world.name = "World_" + code
+		var save: Node = world.get_node("SaveManager")
+		if not save.configure_world("friends_valley", code):
+			ctx.joining.erase(sender)
+			ctx.reject(sender, "The server could not create the room save.")
+			world.free()
+			return
+		if persisted:
+			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(save.save_path))
+			if data is Dictionary: capacity = clampi(int(data.get("room", {}).get("capacity", 6)), 2, 6)
+		save.room_metadata = {"capacity": capacity}
+		ctx.rooms[code] = {"world": world, "capacity": capacity, "players": {}, "ready": false}
+		ctx.add_child(world)
+		world.hide()
+		world.get_node("CameraPivot/MainCamera").current = false
+		world.get_node("CameraPivot").set_process(false)
+		world.get_node("CameraPivot").set_process_unhandled_input(false)
+		world.get_node("UI").hide()
+		world.get_node("TownPlayer").set_process(false)
+		world.get_node("BuildingPlacement").set_process(false)
+		world.get_node("BuildingPlacement").set_process_unhandled_input(false)
+		await ctx.get_tree().process_frame
+		await ctx.get_tree().process_frame
+		var economy := ValleyEconomy.new()
+		economy.name = "ValleyEconomy"
+		world.add_child(economy)
+		ctx.rooms[code].ready = true
+	while ctx.rooms.has(code) and not bool(ctx.rooms[code].ready):
+		await ctx.get_tree().process_frame
+	ctx.joining.erase(sender)
+	if not ctx.multiplayer.get_peers().has(sender): return
+	var room: Dictionary = ctx.rooms[code]
+	if room.players.size() >= int(room.capacity):
+		ctx.reject(sender, "This valley is full.")
+		return
+	var world: Node3D = room.world
+	var economy: ValleyEconomy = world.get_node("ValleyEconomy")
+	if economy.active.has(identity):
+		ctx.reject(sender, "This character is already connected to the valley.")
+		return
+	economy.register(identity, player_name.strip_edges())
+	if not world.get_node("SaveManager").room_metadata.has("owner"):
+		world.get_node("SaveManager").room_metadata["owner"] = identity
+	var work: FarmWork = world.get_node("FarmWork")
+	var spawn := work.world(Vector2i(14, 17))
+	var saved_position: Variant = economy.data().accounts[identity].get("position", [])
+	if saved_position is Array and saved_position.size() == 2:
+		var candidate := Vector3(float(saved_position[0]), work.height(), float(saved_position[1]))
+		if candidate.is_finite() and work.walkable(work.grid.world_to_grid(candidate)): spawn = candidate
+	room.players[sender] = {"identity": identity, "root_identity": identity, "nonce": Crypto.new().generate_random_bytes(8).hex_encode(), "name": player_name.strip_edges(), "position": [spawn.x, spawn.z], "direction": [0.0, 0.0], "last_request": -1, "interactions": 0}
+	ctx.membership[sender] = code
+	world.get_node("SaveManager").save_game()
+	ctx.room_reply.rpc_id(sender, true, "Joined Friends’ Valley.", code)
+	ctx.publish_world(code)
+	ctx.publish_players(code)
+
+func movement(direction: Vector2) -> void:
+	if not ctx.server_mode: return
+	var sender := ctx.multiplayer.get_remote_sender_id()
+	if not ctx.membership.has(sender) or not direction.is_finite(): return
+	var room: Dictionary = ctx.rooms[ctx.membership[sender]]
+	direction = direction.limit_length()
+	room.players[sender].direction = [direction.x, direction.y]
+
+func select_profession(role: String) -> void:
+	if not ctx.server_mode: return
+	var sender := ctx.multiplayer.get_remote_sender_id()
+	if not ctx.membership.has(sender): return
+	var code: String = ctx.membership[sender]
+	var room: Dictionary = ctx.rooms[code]
+	var message: String = room.world.get_node("ValleyEconomy").choose_role(room.players[sender].identity, role)
+	if role == "trader" and message.begins_with("Profession selected"): room.world.get_node("ValleyEconomy").prepare_personal_boat(room.players[sender].identity)
+	ctx.action_reply.rpc_id(sender, message)
+	ctx.publish_world(code)
+	ctx.publish_players(code)
+

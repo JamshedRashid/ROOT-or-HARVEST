@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="script"]
+[resource]
+script = ExtResource("script")
+recipe_id = "fish_rice"
+display_name = "Fish and Rice"
+inputs = {"fish": 1, "rice": 1, "mustard_oil": 1}
+outputs = {"fish_rice": 1}
+duration = 35

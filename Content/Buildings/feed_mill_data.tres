@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://dm2edsf06dk5s"]
+
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_cake_feed.tres" id="cake_feed"]
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_feed.tres" id="feed"]
+[ext_resource type="Texture2D" uid="uid://cmo8q51ds3p2x" path="res://Assets/Icons/animal_feed.svg" id="icon"]
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="recipe_script"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+
+[resource]
+script = ExtResource("data")
+recipes = Array[ExtResource("recipe_script")]([ExtResource("feed"), ExtResource("cake_feed")])
+resource_costs = {
+"wood": 10
+}
+description = "Corn → animal feed. Optional corn + oil cake recipe."
+menu_category = "Production"
+icon = ExtResource("icon")
+display_name = "Feed Mill"
+building_type = "feed_mill"
+build_cost = 300
+footprint = Vector2i(2, 2)
+building_scene = ExtResource("scene")
+preview_size = Vector3(3.6, 0.2, 3.6)
+preview_color = Color(0.7, 0.6, 0.4, 1)
+shade_size = "small"

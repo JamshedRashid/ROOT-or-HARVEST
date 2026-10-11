@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/item_data.gd" id="data"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/sugar.svg" id="icon"]
+[resource]
+script = ExtResource("data")
+item_id = "sugar"
+display_name = "Sugar"
+sell_price = 28
+buy_price = 0
+icon = ExtResource("icon")
+storage_category = "crops"

@@ -1,0 +1,4 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://Scripts/Buildings/wood_tree.gd" id="script"]
+[node name="WoodTree" type="Node3D"]
+script = ExtResource("script")

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://dpsu5gxfqve7c"]
+
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="1_v0n4a"]
+[ext_resource type="PackedScene" uid="uid://bhi7ht2epkw2l" path="res://Scenes/Buildings/Pond.tscn" id="1_xgmlw"]
+
+[ext_resource type="Texture2D" path="res://Assets/Icons/pond.svg" id="icon"]
+
+[resource]
+script = ExtResource("1_v0n4a")
+road_required = false
+resource_costs = {"wood": 4}
+icon = ExtResource("icon")
+description = "Water for nearby fields. Keep a walking lane around it."
+display_name = "Pond"
+building_type = "pond"
+build_cost = 100
+building_scene = ExtResource("1_xgmlw")
+preview_size = Vector3(3, 0.4, 3)
+preview_color = Color(0.101960786, 0.4, 1, 1)
+influence_type = 1
+influence_multipliers = Array[float]([2.0, 1.5])
+metadata/_custom_type_script = "uid://bb2jc6t00nctj"
+menu_category = "Landscape"

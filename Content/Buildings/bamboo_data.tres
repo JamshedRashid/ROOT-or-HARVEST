@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://cl1c5jf17vp2h"]
+
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="3_b217b"]
+[ext_resource type="Texture2D" uid="uid://c4qi710ash6as" path="res://Assets/Icons/shade.svg" id="icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/WoodTree.tscn" id="scene"]
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+road_required = false
+description = "2 wood / 45s regrowth. Fast renewable construction material."
+menu_category = "Trees"
+icon = ExtResource("icon")
+display_name = "Bamboo grove"
+building_type = "bamboo"
+build_cost = 15
+building_scene = ExtResource("scene")
+preview_size = Vector3(3.2, 0.2, 3.2)
+shade_size = "small"

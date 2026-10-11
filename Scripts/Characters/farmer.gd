@@ -1,0 +1,287 @@
+extends Node3D
+
+@export var move_speed: float = 3.2
+var role: String = "farmer"
+var valley_task := ""
+var home: FarmerHome
+var at_home: bool = true
+var target: Building
+var path: Array[Vector2i] = []
+var cargo: Dictionary = {}
+var state: String = "RESTING"
+var action_remaining: float = 0.0
+var scan_remaining: float = 0.0
+var preferred_job: Building
+var avatar: VoxelFarmer
+var status: Label3D
+const DURATIONS := {"HARVESTING": 2.4, "CHOPPING": 2.8, "MILKING": 2.0, "FISHING": 4.0, "STANDING": 0.65, "DELIVERING": 1.2}
+
+func _ready() -> void:
+	add_to_group("farmers")
+	var services := get_parent().get_node_or_null("SoloServices")
+	if services != null and int(services.worker_levels.get(role, 1)) > 1: move_speed = 4.0
+	avatar = VoxelFarmer.new()
+	avatar.role = role
+	add_child(avatar)
+	status = Label3D.new()
+	status.position.y = 3.15
+	status.pixel_size = 0.009
+	status.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	status.font_size = 34
+	add_child(status)
+
+func work() -> FarmWork:
+	return get_parent().get_node("FarmWork")
+
+func release_job() -> void:
+	if is_inside_tree() and get_parent().has_node("FarmWork"):
+		work().release(self)
+	if is_instance_valid(target) and (target is Crop or target is WoodTree):
+		target.reset_cut_visual()
+	target = null
+	preferred_job = null
+
+func _exit_tree() -> void:
+	release_job()
+
+func save_state() -> Dictionary:
+	var data := {"position": [global_position.x, global_position.z], "at_home": at_home, "state": state, "cargo": cargo.duplicate(true), "action_remaining": action_remaining, "valley_task": valley_task}
+	if is_instance_valid(preferred_job):
+		data["preferred"] = [preferred_job.grid_position.x, preferred_job.grid_position.y]
+	if is_instance_valid(target):
+		data["target"] = [target.grid_position.x, target.grid_position.y]
+	return data
+
+func restore(data: Dictionary) -> void:
+	valley_task = str(data.get("valley_task", ""))
+	var requested: Variant = data.get("preferred", [])
+	if requested is Array and requested.size() == 2:
+		preferred_job = work().grid.get_building(Vector2i(int(requested[0]), int(requested[1])))
+	var raw: Variant = data.get("cargo", {})
+	cargo = raw.duplicate(true) if raw is Dictionary else {}
+	for id: Variant in cargo.keys():
+		var amount := maxi(0, int(cargo[id]))
+		if amount == 0:
+			cargo.erase(id)
+		else:
+			cargo[id] = amount
+	at_home = bool(data.get("at_home", true)) and cargo.is_empty()
+	state = "RESTING" if at_home else "RETURNING"
+	if not cargo.is_empty():
+		at_home = false
+		state = "CARRYING"
+		if str(data.get("state", "")) == "DELIVERING" and work().grid.world_to_grid(global_position) == home.door_cell():
+			state = "DELIVERING"
+			action_remaining = clampf(float(data.get("action_remaining", 1.2)), 0.01, 1.2)
+		else:
+			path = work().route(global_position, [home.door_cell()])
+	elif data.get("target", []) is Array and data.get("target", []).size() == 2:
+		var saved: Array = data["target"]
+		var candidate := work().grid.get_building(Vector2i(int(saved[0]), int(saved[1]))) as Building
+		if work().ready(candidate) and work().eligible(self, candidate) and not work().claims.has(candidate.get_instance_id()):
+			var route := work().route(global_position, work().access_cells(candidate))
+			if not route.is_empty():
+				target = candidate
+				work().claims[target.get_instance_id()] = self
+				at_home = false
+				state = "WALKING"
+				path = route
+				var saved_state := str(data.get("state", ""))
+				if saved_state in ["HARVESTING", "MILKING", "CHOPPING", "FISHING"] and route.size() == 1:
+					path.clear()
+					state = saved_state
+					action_remaining = clampf(float(data.get("action_remaining", DURATIONS[state])), 0.01, DURATIONS[state])
+	if state == "RETURNING":
+		path = work().route(global_position, [home.door_cell()])
+	visible = true
+	update_pose(0.0)
+
+func update_pose(delta: float) -> void:
+	var progress: float = 1.0 - action_remaining / float(DURATIONS.get(state, 1.0)) if DURATIONS.has(state) else 0.0
+	avatar.pose(state, delta, clampf(progress, 0.0, 1.0), cargo)
+	match state:
+		"RESTING":
+			var inventory := get_parent().get_node("Inventory")
+			var kind := "wood" if role == "woodcutter" else "dairy" if role in ["dairy", "fisherman"] else "crops"
+			status.text = "Storage full · Resting at home" if inventory.storage_used(kind) + inventory.storage_reserved(kind, self) >= inventory.storage_capacity(kind) else "Resting at home"
+		"WALKING": status.text = "To ripe crop" if target is Crop else "To tree" if target is WoodTree else "To pond" if target is FishingPond else "To milk pickup"
+		"CHOPPING": status.text = "Chopping wood"
+		"HARVESTING": status.text = "Cutting crop"
+		"MILKING": status.text = "Collecting milk"
+		"FISHING": status.text = "Casting the pond net"
+		"STANDING": status.text = "Packing harvest"
+		"CARRYING": status.text = "Carrying %s home" % str(cargo.keys()[0]).replace("_", " ") if not cargo.is_empty() else "Returning home"
+		"DELIVERING": status.text = "Delivering at home"
+		"RETURNING": status.text = "Returning home"
+		"BLOCKED": status.text = "Delivery route blocked" if not cargo.is_empty() else "Route blocked"
+	home.home_label.text = "Home • resting" if at_home else "Home • awaiting delivery" if not cargo.is_empty() else "Home • %s working" % ("dairy keeper" if role == "dairy" else role)
+	var inventory := get_parent().get_node("Inventory")
+	var kind := "wood" if role == "woodcutter" else "dairy" if role in ["dairy", "fisherman"] else "crops"
+	var title := "Woodshed" if kind == "wood" else "Dairy & fish store" if kind == "dairy" else "Crop store"
+	home.home_label.text += "\n%s %s/%s" % [title, inventory.storage_used(kind), inventory.storage_capacity(kind)]
+
+func begin_return() -> void:
+	release_job()
+	path = work().route(global_position, [home.door_cell()])
+	state = "CARRYING" if not cargo.is_empty() else "RETURNING"
+	if path.is_empty():
+		state = "BLOCKED"
+	scan_remaining = 0.8
+
+func acquire_job() -> bool:
+	var economy := get_parent().get_node_or_null("ValleyEconomy")
+	if economy != null and not economy.holder(role).is_empty() and not is_instance_valid(preferred_job): return false
+	var job: Dictionary = {}
+	if is_instance_valid(preferred_job):
+		job = work().claim_specific(self, preferred_job)
+	if job.is_empty():
+		job = work().claim_nearest(self)
+	preferred_job = null
+	if job.is_empty():
+		return false
+	target = job["target"]
+	path = job["path"]
+	state = "WALKING"
+	at_home = false
+	return true
+
+func collect_into_cargo() -> void:
+	var inventory := get_parent().get_node("Inventory")
+	if is_instance_valid(target) and not inventory.can_store(inventory.harvest_goods(target), self):
+		begin_return()
+		return
+	if not work().ready(target):
+		begin_return()
+		return
+	if target is Crop:
+		var data: CropData = target.get_crop_data()
+		if data != null and data.produced_item != null and target.try_harvest():
+			cargo[data.produced_item.item_id] = data.harvest_amount
+	elif target is MilkCow and target.try_collect_milk():
+		cargo[target.milk_item_id] = 1
+	elif target is FishingPond:
+		var amount: int = target.catch_fish()
+		if amount > 0: cargo["fish"] = amount
+	elif target is WoodTree:
+		var amount: int = target.try_chop()
+		if amount > 0:
+			cargo["wood"] = amount
+	release_job()
+	state = "STANDING"
+	action_remaining = DURATIONS["STANDING"]
+	# Source consumption and carried goods form one atomic saved state.
+	get_parent().get_node("SaveManager").save_game()
+
+func deliver() -> void:
+	var inventory: Node = get_parent().get_node("Inventory")
+	if not inventory.can_store(cargo, self):
+		state = "DELIVERING"
+		action_remaining = 1.2
+		status.text = "Storage full · Keeping delivery safe at home"
+		return
+	var economy := get_parent().get_node_or_null("ValleyEconomy")
+	var old_resources: Dictionary = inventory.resources.duplicate(true)
+	var old_economy: Dictionary = economy.data().duplicate(true) if economy != null else {}
+	var old_task := valley_task
+	var delivered := cargo.duplicate(true)
+	cargo.clear()
+	for id: Variant in delivered: inventory.add_resource(str(id), int(delivered[id]))
+	if economy != null and not valley_task.is_empty():
+		economy.complete(valley_task)
+		valley_task = ""
+	state = "RESTING"
+	at_home = true
+	path.clear()
+	scan_remaining = 1.5
+	if not get_parent().get_node("SaveManager").save_game():
+		inventory.resources = old_resources
+		cargo = delivered
+		valley_task = old_task
+		if economy != null: economy.save.room_metadata.economy = old_economy
+		state = "DELIVERING"
+		at_home = false
+		action_remaining = 1.2
+		return
+	var summary: Array[String] = []
+	for id: Variant in delivered: summary.append("%s %s" % [int(delivered[id]), str(id).replace("_", " ")])
+	get_parent().get_node("UI").notify("Delivered %s at %s" % [", ".join(summary), home.building_data.display_name])
+
+func _process(delta: float) -> void:
+	if not home.road_access_active():
+		status.text = "Home needs road"
+		return
+	if not is_instance_valid(home) or home.is_queued_for_deletion():
+		# Home removal is blocked while carrying; a deleted empty worker can retire safely.
+		release_job()
+		queue_free()
+		return
+	if not home.placement_confirmed:
+		return
+	if state in ["WALKING", "HARVESTING", "MILKING", "CHOPPING", "FISHING"] and not work().ready(target):
+		begin_return()
+	if DURATIONS.has(state):
+		action_remaining -= delta
+		update_pose(delta)
+		if state in ["HARVESTING", "CHOPPING"] and is_instance_valid(target):
+			target.show_cut_progress(1.0 - action_remaining / DURATIONS[state])
+		if action_remaining <= 0.0:
+			if state in ["HARVESTING", "MILKING", "CHOPPING", "FISHING"]:
+				collect_into_cargo()
+			elif state == "STANDING":
+				begin_return()
+			elif state == "DELIVERING":
+				deliver()
+		return
+	if state in ["RESTING", "RETURNING", "BLOCKED"] and cargo.is_empty():
+		scan_remaining -= delta
+		if scan_remaining <= 0.0:
+			scan_remaining = 0.8
+			if not acquire_job() and state != "RESTING":
+				begin_return()
+	elif state == "BLOCKED":
+		scan_remaining -= delta
+		if scan_remaining <= 0.0:
+			begin_return()
+	if state == "RESTING":
+		update_pose(delta)
+		return
+	if not path.is_empty():
+		if not work().walkable(path[0]):
+			begin_return()
+			return
+		var destination := work().world(path[0])
+		var direction := destination - global_position
+		if direction.length() < 0.06:
+			global_position = destination
+			path.pop_front()
+		else:
+			rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 10.0))
+			global_position = global_position.move_toward(destination, move_speed * delta)
+			update_pose(delta)
+		return
+	if state == "WALKING" and work().ready(target):
+		var cell_center := work().world(work().grid.world_to_grid(global_position))
+		var towards := target.global_position - cell_center
+		towards.y = 0
+		var stance := cell_center + towards.normalized() * 1.35
+		if global_position.distance_to(stance) > 0.06:
+			rotation.y = lerp_angle(rotation.y, atan2(towards.x, towards.z), minf(1.0, delta * 10.0))
+			global_position = global_position.move_toward(stance, move_speed * delta)
+			update_pose(delta)
+			return
+		var direction := target.global_position - global_position
+		rotation.y = atan2(direction.x, direction.z)
+		state = "HARVESTING" if target is Crop else "CHOPPING" if target is WoodTree else "FISHING" if target is FishingPond else "MILKING"
+		var economy := get_parent().get_node_or_null("ValleyEconomy")
+		action_remaining = economy.action_duration(role, float(DURATIONS[state])) if economy != null else float(DURATIONS[state])
+	elif state in ["CARRYING", "RETURNING"]:
+		if work().grid.world_to_grid(global_position) != home.door_cell():
+			begin_return()
+		elif not cargo.is_empty():
+			state = "DELIVERING"
+			action_remaining = DURATIONS["DELIVERING"]
+		else:
+			state = "RESTING"
+			at_home = true
+			get_parent().get_node("SaveManager").save_game()
+	update_pose(delta)

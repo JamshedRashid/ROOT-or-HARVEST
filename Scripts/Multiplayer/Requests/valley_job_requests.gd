@@ -1,0 +1,249 @@
+extends RefCounted
+class_name ValleyJobRequests
+
+# Focused implementation; the scene node retains the public API and state.
+var ctx: ValleyNetwork
+
+func _init(context: ValleyNetwork) -> void:
+	ctx = context
+
+func request_gather(cell: Vector2i, request_id: int) -> void:
+	if not ctx.server_mode: return
+	var sender := ctx.multiplayer.get_remote_sender_id()
+	if not ctx.membership.has(sender): return
+	var code: String = ctx.membership[sender]
+	var room: Dictionary = ctx.rooms[code]
+	var person: Dictionary = room.players[sender]
+	if request_id <= int(person.last_request): return
+	person.last_request = request_id
+	var world: Node3D = room.world
+	var work: FarmWork = world.get_node("FarmWork")
+	var economy: ValleyEconomy = world.get_node("ValleyEconomy")
+	var role: String = economy.data().accounts[person.identity].role
+	var building := work.grid.get_building(cell) as Building
+	var position := Vector3(float(person.position[0]), work.height(), float(person.position[1]))
+	if building != null:
+		var required := "farmer" if building is Crop else "woodcutter" if building is WoodTree else "dairy" if building is MilkCow else "fisherman" if building is FishingPond else ""
+		if economy.holder(required).is_empty(): role = required
+	if building == null or not work.ready(building) or position.distance_to(building.global_position) > 7.5:
+		ctx.action_reply.rpc_id(sender, "Stand beside a ready crop, tree, livestock pickup or pond.")
+		return
+	var inventory := world.get_node("Inventory")
+	if not inventory.can_store(inventory.harvest_goods(building)):
+		ctx.action_reply.rpc_id(sender, "Storage needs space · Sell or process goods before requesting this delivery.")
+		return
+	for worker: Node in ctx.get_tree().get_nodes_in_group("farmers"):
+		if worker.get_parent() != world or worker.role != role or not work.eligible(worker, building): continue
+		if not worker.cargo.is_empty() or worker.state not in ["RESTING", "RETURNING"] or is_instance_valid(worker.preferred_job): continue
+		if work.claims.has(building.get_instance_id()) or work.route(worker.global_position, work.access_cells(building)).is_empty(): continue
+		var task_id := str(person.identity) + ":" + str(person.nonce) + ":" + str(request_id)
+		if not economy.reserve(person.identity, task_id, role, "Gather and deliver " + building.building_data.display_name):
+			ctx.action_reply.rpc_id(sender, "The vault cannot reserve the labor fee, or you already have a task.")
+			return
+		worker.valley_task = task_id
+		worker.preferred_job = building
+		worker.scan_remaining = 0
+		if not world.get_node("SaveManager").save_game():
+			worker.valley_task = ""
+			worker.preferred_job = null
+			economy.cancel(task_id)
+			ctx.action_reply.rpc_id(sender, "The job could not be saved. The fee was returned.")
+			return
+		person.interactions += 1
+		ctx.action_reply.rpc_id(sender, "Job accepted · $10 reserved · Labor recipient shown in the vault ledger after home delivery.")
+		ctx.publish_world(code)
+		return
+	ctx.action_reply.rpc_id(sender, "Select the matching profession and wait for its worker to finish the current delivery.")
+
+func commission(project: String, request_id: int) -> void:
+	if not ctx.server_mode: return
+	var sender := ctx.multiplayer.get_remote_sender_id()
+	if not ctx.membership.has(sender): return
+	var code: String = ctx.membership[sender]
+	var room: Dictionary = ctx.rooms[code]
+	var person: Dictionary = room.players[sender]
+	if request_id <= int(person.last_request): return
+	person.last_request = request_id
+	var economy: ValleyEconomy = room.world.get_node("ValleyEconomy")
+	var role := "trader" if project == "repair" else "builder"
+	var services: SoloServices = room.world.get_node("SoloServices")
+	if not services.available(project) or project != "dock":
+		ctx.action_reply.rpc_id(sender, "This project is unavailable. Build a roadside builder courtyard or finish the current job.")
+		return
+	var task_id := str(person.identity) + ":" + str(person.nonce) + ":" + str(request_id)
+	if not economy.reserve(person.identity, task_id, role, "Complete " + project):
+		ctx.action_reply.rpc_id(sender, "Select the matching profession, finish your job, and check the vault's quoted fee.")
+		return
+	if not services.start_project(project, task_id):
+		economy.cancel(task_id)
+		ctx.action_reply.rpc_id(sender, "Project declined. The reserved fee was returned.")
+		return
+	ctx.action_reply.rpc_id(sender, "Project accepted · Labor paid after completion.")
+	ctx.publish_world(code)
+
+func trade(item_id: String, amount: int, offer: String, buying: bool, request_id: int) -> void:
+	if not ctx.server_mode: return
+	var sender := ctx.multiplayer.get_remote_sender_id()
+	if not ctx.membership.has(sender): return
+	var code: String = ctx.membership[sender]
+	var room: Dictionary = ctx.rooms[code]
+	var person: Dictionary = room.players[sender]
+	if request_id <= int(person.last_request): return
+	person.last_request = request_id
+	if offer not in ["wholesale", "demand"]: return
+	var economy: ValleyEconomy = room.world.get_node("ValleyEconomy")
+	var catalog: GameCatalog = room.world.get_node("BuildingPlacement").catalog
+	var item := catalog.item_for(item_id)
+	var boat: TradeBoat = room.world.get_node("TradeBoat")
+	if boat.state != "IDLE": return
+	economy.prepare_personal_boat(person.identity)
+	if item == null or amount <= 0 or amount > boat.capacity(): return
+	var task_id := str(person.identity) + ":" + str(person.nonce) + ":" + str(request_id)
+	if not economy.reserve(person.identity, task_id, "trader", ("Import " if buying else "Export ") + str(amount) + " " + item.display_name):
+		ctx.action_reply.rpc_id(sender, "Select Boat Trader, finish your trip, and check the $25 service fee.")
+		return
+	var accepted := boat.order(item, amount, task_id) if buying else boat.dispatch(item, amount, offer, task_id)
+	if not accepted:
+		economy.cancel(task_id)
+		ctx.action_reply.rpc_id(sender, "Trip declined · Service fee returned.")
+	else: ctx.action_reply.rpc_id(sender, "Trip booked · Goods and proceeds belong to the vault · $25 pay after return.")
+	ctx.publish_world(code)
+
+func build(type: String, cell: Vector2i, request_id: int) -> void:
+	if not ctx.server_mode: return
+	var sender := ctx.multiplayer.get_remote_sender_id()
+	if not ctx.membership.has(sender): return
+	var code: String = ctx.membership[sender]
+	var room: Dictionary = ctx.rooms[code]
+	var person: Dictionary = room.players[sender]
+	if request_id <= int(person.last_request): return
+	person.last_request = request_id
+	var world: Node3D = room.world
+	var economy: ValleyEconomy = world.get_node("ValleyEconomy")
+	var save: Node = world.get_node("SaveManager")
+	var grid: GridManager = world.get_node("GridManager")
+	var work: FarmWork = world.get_node("FarmWork")
+	var inventory: Node = world.get_node("Inventory")
+	var data: BuildingData = world.get_node("BuildingPlacement").catalog.building_for(type)
+	if data == null or not grid.can_place_footprint(cell, data.footprint) or not work.placement_accessible(cell, data.footprint, type):
+		ctx.action_reply.rpc_id(sender, "Choose clear land and keep entrances and workers safe.")
+		return
+	if data.road_required and not grid.has_adjacent_road(cell, data.footprint):
+		ctx.action_reply.rpc_id(sender, "Build an adjacent road first.")
+		return
+	for other: Dictionary in room.players.values():
+		if grid.get_footprint_cells(cell, data.footprint).has(grid.world_to_grid(Vector3(other.position[0], 0, other.position[1]))):
+			ctx.action_reply.rpc_id(sender, "A villager is standing on that land.")
+			return
+	if not inventory.has_enough_money(data.build_cost + 60) or not inventory.has_resources(data.resource_costs):
+		ctx.action_reply.rpc_id(sender, "The vault needs the displayed building materials, price and $60 labor.")
+		return
+	var task_id := str(person.identity) + ":" + str(person.nonce) + ":" + str(request_id)
+	var before: Dictionary = economy.data().duplicate(true)
+	if not economy.reserve(person.identity, task_id, "builder", "Build " + data.display_name):
+		ctx.action_reply.rpc_id(sender, "Select Builder and finish your current job.")
+		return
+	inventory.spend_money(data.build_cost)
+	inventory.spend_resources(data.resource_costs)
+	var building: Building = save.create_building(data, cell, {})
+	if building == null:
+		inventory.add_money(data.build_cost)
+		inventory.refund_resources(data.resource_costs)
+		economy.cancel(task_id)
+		return
+	economy.complete(task_id)
+	if not save.save_game():
+		for occupied: Vector2i in grid.get_footprint_cells(cell, data.footprint): grid.occupied_positions.erase(occupied)
+		building.queue_free()
+		inventory.add_money(data.build_cost + 60)
+		inventory.refund_resources(data.resource_costs)
+		save.room_metadata.economy = before
+		ctx.action_reply.rpc_id(sender, "Construction could not be saved · All costs returned.")
+	else: ctx.action_reply.rpc_id(sender, "Construction complete · $60 labor paid to your account.")
+	ctx.publish_world(code)
+
+func investigate(role: String) -> void:
+	if not ctx.server_mode: return
+	var sender := ctx.multiplayer.get_remote_sender_id()
+	if not ctx.membership.has(sender): return
+	var code: String = ctx.membership[sender]
+	var room: Dictionary = ctx.rooms[code]
+	var accepted: bool = room.world.get_node("ValleyEconomy").investigate(room.players[sender].identity, role)
+	ctx.action_reply.rpc_id(sender, "Village expert is investigating · Check shared notes in 15 seconds." if accepted else "This clue is already known, being investigated, or belongs to a connected profession.")
+	ctx.publish_world(code)
+
+func recipe(cell: Vector2i, id: String, request_id: int) -> void:
+	if not ctx.server_mode: return
+	var sender := ctx.multiplayer.get_remote_sender_id()
+	if not ctx.membership.has(sender): return
+	var code: String = ctx.membership[sender]
+	var room: Dictionary = ctx.rooms[code]
+	var person: Dictionary = room.players[sender]
+	if request_id <= int(person.last_request): return
+	person.last_request = request_id
+	var building: Building = room.world.get_node("GridManager").get_building(cell)
+	if building is ProductionBuilding:
+		ctx.action_reply.rpc_id(sender, "Production recipe selected." if building.choose_recipe(id) else "Recipe unavailable or could not be saved.")
+		ctx.publish_world(code)
+
+func demolish(cell: Vector2i, request_id: int) -> void:
+	if not ctx.server_mode: return
+	var sender := ctx.multiplayer.get_remote_sender_id()
+	if not ctx.membership.has(sender): return
+	var code: String = ctx.membership[sender]
+	var room: Dictionary = ctx.rooms[code]
+	var person: Dictionary = room.players[sender]
+	if request_id <= int(person.last_request): return
+	person.last_request = request_id
+	var save: Node = room.world.get_node("SaveManager")
+	if person.root_identity != save.room_metadata.get("owner", ""):
+		ctx.action_reply.rpc_id(sender, "Only the valley creator can remove shared buildings.")
+		return
+	for task: Dictionary in room.world.get_node("ValleyEconomy").data().tasks.values():
+		if task.status == "working":
+			ctx.action_reply.rpc_id(sender, "Finish all reserved jobs before removing shared buildings.")
+			return
+	var building: Building = room.world.get_node("GridManager").get_building(cell)
+	if building == null: return
+	if building is FarmerHome and is_instance_valid(building.worker) and (not building.worker.cargo.is_empty() or building.worker.state != "RESTING"):
+		ctx.action_reply.rpc_id(sender, "Wait for this worker to return home before removal.")
+		return
+	var previous: Dictionary = save.capture_state()
+	var placement: Node = room.world.get_node("BuildingPlacement")
+	placement.current_grid_position = cell
+	placement.mouse_is_on_ground = true
+	placement.remove_building()
+	if not save.save_game():
+		save.load_data(previous)
+		ctx.action_reply.rpc_id(sender, "Removal could not be saved · The village was restored.")
+	else: ctx.action_reply.rpc_id(sender, "Owner removal checked · Refunds return to the shared vault.")
+	ctx.publish_world(code)
+
+func personal_payment(recipient: String, amount: int, request_id: int) -> void:
+	if not ctx.server_mode: return
+	var sender := ctx.multiplayer.get_remote_sender_id()
+	if not ctx.membership.has(sender): return
+	var code: String = ctx.membership[sender]
+	var room: Dictionary = ctx.rooms[code]
+	var person: Dictionary = room.players[sender]
+	if request_id <= int(person.last_request): return
+	person.last_request = request_id
+	var accepted: bool = room.world.get_node("ValleyEconomy").pay(person.identity, recipient, amount, str(person.nonce) + ":" + str(request_id))
+	ctx.action_reply.rpc_id(sender, "Personal payment complete · Shared vault unchanged." if accepted else "Payment declined · Check recipient, balance and amount.")
+	ctx.publish_world(code)
+
+func personal_upgrade(option: String, request_id: int) -> void:
+	if not ctx.server_mode: return
+	var sender := ctx.multiplayer.get_remote_sender_id()
+	if not ctx.membership.has(sender): return
+	var code: String = ctx.membership[sender]
+	var room: Dictionary = ctx.rooms[code]
+	var person: Dictionary = room.players[sender]
+	if request_id <= int(person.last_request): return
+	person.last_request = request_id
+	var economy: ValleyEconomy = room.world.get_node("ValleyEconomy")
+	var bought := economy.purchase_upgrade(person.identity, option)
+	if bought: economy.prepare_personal_boat(person.identity)
+	ctx.action_reply.rpc_id(sender, "Personal upgrade bought from your earnings · Village bank pays no equipment cost." if bought else "Check your personal earnings, upgrade limits and finish your current job.")
+	ctx.publish_world(code)
+

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/crop_data.gd" id="data"]
+[ext_resource type="PackedScene" path="res://Scenes/Crops/Crop.tscn" id="scene"]
+[ext_resource type="Resource" path="res://Content/Items/lentils_item.tres" id="item"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/lentils.svg" id="icon"]
+[ext_resource type="Resource" path="res://Content/Visuals/Crops/lentils.tres" id="visual_profile"]
+[resource]
+script = ExtResource("data")
+road_required = false
+display_name = "Lentils Field"
+building_type = "lentils"
+build_cost = 60
+resource_costs = {"wood": 1}
+building_scene = ExtResource("scene")
+icon = ExtResource("icon")
+description = "3 lentils per harvest; farmer carries it home. Base 60s growth."
+growth_time = 60.0
+harvest_amount = 3
+produced_item = ExtResource("item")
+preview_size = Vector3(3, 0.6, 3)
+preview_color = Color(0.3, 0.7, 0.3, 1)
+menu_category = "Fields"
+visual_profile = ExtResource("visual_profile")

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://x8prncutkepo"]
+
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="3_43oqj"]
+[ext_resource type="Texture2D" uid="uid://dq57yv21a2nio" path="res://Assets/Icons/fish.svg" id="icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/FarmerHome.tscn" id="scene"]
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="script"]
+
+[resource]
+script = ExtResource("script")
+resource_costs = {
+"rope": 1,
+"wood": 8
+}
+worker_role = "fisherman"
+description = "One fisherman catches pond fish and delivers home. Timber and jute rope supply the courtyard."
+menu_category = "Workers"
+icon = ExtResource("icon")
+display_name = "Fisherman's courtyard"
+building_type = "fisherman_home"
+build_cost = 260
+building_scene = ExtResource("scene")
+preview_size = Vector3(3.5, 0.2, 3.5)
+preview_color = Color(0.75, 0.55, 0.3, 1)
+shade_size = "small"

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://d22d5cg2ldwk4"]
+
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Texture2D" uid="uid://dr1asiijmuc4d" path="res://Assets/Icons/vinegar.svg" id="icon"]
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="recipe_script"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_vinegar.tres" id="vinegar"]
+
+[resource]
+script = ExtResource("data")
+recipes = Array[ExtResource("recipe_script")]([ExtResource("vinegar")])
+resource_costs = {
+"rope": 1,
+"wood": 12
+}
+description = "1 cane sugar → 1 vinegar / 45s. Supplies the ketchup recipe."
+menu_category = "Production"
+icon = ExtResource("icon")
+display_name = "Fermentation Workshop"
+building_type = "fermentation_workshop"
+build_cost = 350
+footprint = Vector2i(2, 2)
+building_scene = ExtResource("scene")
+preview_size = Vector3(3.6, 0.2, 3.6)
+preview_color = Color(0.65, 0.55, 0.4, 1)
+shade_size = "small"

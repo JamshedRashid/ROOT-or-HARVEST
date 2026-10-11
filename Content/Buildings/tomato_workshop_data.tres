@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://cempbiq2s36j7"]
+
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Texture2D" uid="uid://d37sa3f0y7ru0" path="res://Assets/Icons/tomato_sauce.svg" id="icon"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_ketchup.tres" id="ketchup"]
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="recipe_script"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_sauce.tres" id="sauce"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+
+[resource]
+script = ExtResource("data")
+recipes = Array[ExtResource("recipe_script")]([ExtResource("sauce"), ExtResource("ketchup")])
+resource_costs = {
+"rope": 1,
+"wood": 10
+}
+description = "Tomato sauce or ketchup. Ketchup needs sugar, vinegar and imported salt."
+menu_category = "Production"
+icon = ExtResource("icon")
+display_name = "Tomato Workshop"
+building_type = "tomato_workshop"
+build_cost = 300
+footprint = Vector2i(2, 2)
+building_scene = ExtResource("scene")
+preview_size = Vector3(3.6, 0.2, 3.6)
+preview_color = Color(0.7, 0.6, 0.4, 1)
+shade_size = "small"

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://bd4tiorw2hv3q"]
+
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="3_ucw0b"]
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Texture2D" uid="uid://72e1ysdo7ba2" path="res://Assets/Icons/butter.svg" id="icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/StorageBuilding.tscn" id="scene"]
+
+[resource]
+script = ExtResource("data")
+resource_costs = {
+"wood": 8
+}
+description = "Adds 50 slots for dairy, eggs and fish. Needs a road beside it."
+menu_category = "Storage"
+storage_category = "dairy"
+storage_slots = 50
+icon = ExtResource("icon")
+display_name = "Dairy Store"
+building_type = "dairy_store"
+build_cost = 200
+building_scene = ExtResource("scene")
+preview_size = Vector3(3, 3, 3)
+preview_color = Color(0.7, 0.85, 0.82, 1)
+shade_size = "small"

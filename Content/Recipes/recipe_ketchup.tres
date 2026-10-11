@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="data"]
+[resource]
+script = ExtResource("data")
+recipe_id = "ketchup"
+display_name = "Tomato Ketchup"
+inputs = {"tomatoes": 2, "sugar": 1, "vinegar": 1, "salt": 1}
+outputs = {"ketchup": 1}
+duration = 35.0

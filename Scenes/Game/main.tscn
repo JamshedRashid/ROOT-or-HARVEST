@@ -1,0 +1,164 @@
+[gd_scene format=3 uid="uid://t6rdvicqsiam"]
+
+[ext_resource type="Script" uid="uid://dylaao7bxc6mn" path="res://Scripts/World/camera_pivot.gd" id="1_jjvhh"]
+[ext_resource type="Script" uid="uid://cre47mbm363t3" path="res://Scripts/Buildings/Placement/building_placement.gd" id="2_kry3j"]
+[ext_resource type="Resource" uid="uid://dpsu5gxfqve7c" path="res://Content/Buildings/pond_data.tres" id="3_6bp64"]
+[ext_resource type="Script" uid="uid://ev7rcd57hdfx" path="res://Scripts/Economy/inventory.gd" id="3_21xkr"]
+[ext_resource type="Resource" uid="uid://hgrf25r8m0o0" path="res://Content/Crops/crop_data.tres" id="3_kry3j"]
+[ext_resource type="Script" uid="uid://81464bjjo7pi" path="res://Scripts/World/grid_manager.gd" id="4_6bp64"]
+[ext_resource type="Resource" uid="uid://bvob6b1q12kr7" path="res://Content/Buildings/large_building_data.tres" id="5_344ge"]
+[ext_resource type="Resource" uid="uid://sqp3epqryajw" path="res://Content/Buildings/mud_road_data.tres" id="6_jkdf5"]
+[ext_resource type="Script" uid="uid://dosenhkpbu8jf" path="res://Scripts/UI/village_ui.gd" id="8_344ge"]
+[ext_resource type="Resource" uid="uid://b36grq2usofdf" path="res://Content/Buildings/cow_data.tres" id="8_wsu2k"]
+[ext_resource type="Texture2D" uid="uid://b2mif3g0g4pgk" path="res://Assests/UI/button/buttonSquare_brown.png" id="9_6iyac"]
+[ext_resource type="Script" uid="uid://klltvbborekw" path="res://Scripts/Persistence/save_manager.gd" id="9_ynf5e"]
+[ext_resource type="Texture2D" uid="uid://cb8grtyrvi3vm" path="res://Assests/UI/button/buttonSquare_brown_pressed.png" id="10_fdnlq"]
+[ext_resource type="FontFile" uid="uid://drm51ketpg28f" path="res://Assests/Fonts/LilitaOne-Regular.ttf" id="11_fdnlq"]
+
+[ext_resource type="Script" path="res://Scripts/Characters/farm_work.gd" id="work_script"]
+
+[ext_resource type="Script" path="res://Scripts/Economy/trade_boat.gd" id="trade_boat"]
+
+[ext_resource type="Script" path="res://Scripts/World/village_landscape.gd" id="village_landscape"]
+
+[ext_resource type="Script" path="res://Scripts/Characters/town_player.gd" id="town_player"]
+
+[ext_resource type="Script" path="res://Scripts/Economy/solo_services.gd" id="solo_services"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_fhevo"]
+size = Vector3(128, 0.2, 128)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vn302"]
+albedo_color = Color(0.36, 0.48, 0.27, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_344ge"]
+size = Vector3(128, 0.2, 128)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_cmrfp"]
+texture = ExtResource("9_6iyac")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_loo7a"]
+texture = ExtResource("10_fdnlq")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_if7li"]
+texture = ExtResource("9_6iyac")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_6iyac"]
+texture = ExtResource("9_6iyac")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_jkdf5"]
+texture = ExtResource("10_fdnlq")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_fdnlq"]
+texture = ExtResource("9_6iyac")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fdnlq"]
+bg_color = Color(0.35686275, 0.31764707, 0.2784314, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.5372549, 0.4627451, 0.35686275, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6iyac"]
+bg_color = Color(1, 1, 1, 0)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.9411765, 0.627451, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jkdf5"]
+bg_color = Color(1, 0.99215686, 0.9490196, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.84705883, 0.8745098, 0.44705883, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="Environment" id="FarmEnvironment"]
+background_mode = 1
+background_color = Color(0.78, 0.84, 0.73, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.78, 0.84, 0.73, 1)
+ambient_light_energy = 0.65
+
+[node name="Main" type="Node3D" unique_id=506395429]
+
+[node name="VillageLight" type="WorldEnvironment" parent="."]
+environment = SubResource("FarmEnvironment")
+
+[node name="Ground" type="MeshInstance3D" parent="." unique_id=2116417922]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.6231594, -0.36441383, 32.21163559)
+mesh = SubResource("BoxMesh_fhevo")
+surface_material_override/0 = SubResource("StandardMaterial3D_vn302")
+
+[node name="SunLight" type="DirectionalLight3D" parent="." unique_id=646065588]
+transform = Transform3D(0.8660254, 0.43301272, -0.24999999, 0, 0.49999997, 0.86602545, 0.5, -0.75, 0.43301266, 0, 0, 0)
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=1032568847 node_paths=PackedStringArray("camera")]
+transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 0.99999994, 0, 0, 0)
+script = ExtResource("1_jjvhh")
+camera = NodePath("MainCamera")
+
+[node name="MainCamera" type="Camera3D" parent="CameraPivot" unique_id=375683008]
+transform = Transform3D(0.70710677, -0.5, 0.5, 0, 0.7071068, 0.7071068, -0.70710677, -0.5, 0.5, 24, 24, 24)
+projection = 1
+current = true
+size = 55.0
+
+[node name="GroundBody" type="StaticBody3D" parent="." unique_id=2044139381]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GroundBody" unique_id=2104624940]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.6231594, -0.36441383, 32.21163559)
+shape = SubResource("BoxShape3D_344ge")
+
+[node name="BuildingPlacement" type="Node3D" parent="." unique_id=5474787 node_paths=PackedStringArray("camera")]
+script = ExtResource("2_kry3j")
+camera = NodePath("../CameraPivot/MainCamera")
+pond_data = ExtResource("3_6bp64")
+crop_data = ExtResource("3_kry3j")
+large_building_data = ExtResource("5_344ge")
+mud_road_data = ExtResource("6_jkdf5")
+cow_data = ExtResource("8_wsu2k")
+
+[node name="Inventory" type="Node" parent="." unique_id=1539668260]
+script = ExtResource("3_21xkr")
+
+[node name="GridManager" type="Node" parent="." unique_id=2041775422 node_paths=PackedStringArray("ground")]
+script = ExtResource("4_6bp64")
+ground = NodePath("../Ground")
+
+[node name="UI" type="CanvasLayer" parent="."]
+script = ExtResource("8_344ge")
+
+[node name="FarmWork" type="Node" parent="."]
+script = ExtResource("work_script")
+
+[node name="SaveManager" type="Node" parent="." unique_id=1437279735]
+script = ExtResource("9_ynf5e")
+
+
+[node name="TradeBoat" type="Node3D" parent="."]
+script = ExtResource("trade_boat")
+
+[node name="VillageLandscape" type="Node3D" parent="."]
+script = ExtResource("village_landscape")
+
+[node name="TownPlayer" type="Node3D" parent="."]
+script = ExtResource("town_player")
+
+[node name="SoloServices" type="Node3D" parent="."]
+script = ExtResource("solo_services")

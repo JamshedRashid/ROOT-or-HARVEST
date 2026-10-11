@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://dx8btf86b0h1"]
+
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_bread.tres" id="bread"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_butter_bread.tres" id="butter_bread"]
+[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_egg_buns.tres" id="egg_buns"]
+[ext_resource type="Texture2D" uid="uid://c3o28kqcnqarr" path="res://Assets/Icons/bakery.svg" id="icon"]
+[ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="recipe_script"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Bakery.tscn" id="scene"]
+
+[resource]
+script = ExtResource("data")
+recipes = Array[ExtResource("recipe_script")]([ExtResource("bread"), ExtResource("butter_bread"), ExtResource("egg_buns")])
+recipe_inputs = {
+"flour": 2
+}
+recipe_output = "bread"
+production_seconds = 30.0
+resource_costs = {
+"wood": 16
+}
+description = "Bread, butter bread and egg buns. Select a recipe at the bakery."
+menu_category = "Production"
+icon = ExtResource("icon")
+display_name = "Village Bakery"
+building_type = "bakery"
+build_cost = 450
+footprint = Vector2i(2, 2)
+building_scene = ExtResource("scene")
+preview_size = Vector3(3.6, 0.2, 3.6)
+preview_color = Color(0.72, 0.39, 0.28, 1)
+shade_size = "small"

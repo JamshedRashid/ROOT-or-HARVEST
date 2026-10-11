@@ -4,8 +4,9 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://htk4v1i2tr8d"
 path.s3tc="res://.godot/imported/gravel_road_straight_Gravel_Road_BaseColor.png-ce8f9e399c89d10bdbd350af201ecc72.s3tc.ctex"
+path.etc2="res://.godot/imported/gravel_road_straight_Gravel_Road_BaseColor.png-ce8f9e399c89d10bdbd350af201ecc72.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -15,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://Assests/Models/Road/Gravel/gravel_road_straight_Gravel_Road_BaseColor.png"
-dest_files=["res://.godot/imported/gravel_road_straight_Gravel_Road_BaseColor.png-ce8f9e399c89d10bdbd350af201ecc72.s3tc.ctex"]
+dest_files=["res://.godot/imported/gravel_road_straight_Gravel_Road_BaseColor.png-ce8f9e399c89d10bdbd350af201ecc72.s3tc.ctex", "res://.godot/imported/gravel_road_straight_Gravel_Road_BaseColor.png-ce8f9e399c89d10bdbd350af201ecc72.etc2.ctex"]
 
 [params]
 

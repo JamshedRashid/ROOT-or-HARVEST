@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="CropVisualProfile" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/crop_visual_profile.gd" id="script"]
+[resource]
+script = ExtResource("script")
+height_per_stage = 0.12
+fruit_color = Color(0.2901960784313726, 0.4823529411764706, 0.24705882352941178, 1)
+fruit_size = Vector3(0.38, 0.16, 0.18)

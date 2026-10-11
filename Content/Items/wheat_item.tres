@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://ceqklcdee0gg6"]
+
+[ext_resource type="Script" uid="uid://txok1qpryy7f" path="res://Scripts/Data/item_data.gd" id="1_hxy5b"]
+
+[ext_resource type="Texture2D" path="res://Assets/Icons/crop.svg" id="icon"]
+
+[resource]
+script = ExtResource("1_hxy5b")
+icon = ExtResource("icon")
+item_id = "wheat"
+display_name = "Wheat"
+sell_price = 10
+metadata/_custom_type_script = "uid://txok1qpryy7f"
+storage_category = "crops"

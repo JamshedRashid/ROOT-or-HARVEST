@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://bjl4048vvxv7i"]
+
+[ext_resource type="PackedScene" uid="uid://dqibxe0nyqm4c" path="res://Assests/Models/Road/Mud/mud_road_system.glb" id="1_sjnua"]
+[ext_resource type="Script" uid="uid://cufi3usqehe1b" path="res://Scripts/Buildings/mud_road_system.gd" id="2_6lnx0"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6lnx0"]
+albedo_color = Color(0.6313726, 0.47843137, 0.33333334, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fhevo"]
+size = Vector3(4, 0.2, 4)
+
+[node name="mud_road_system" unique_id=2105530380 instance=ExtResource("1_sjnua")]
+script = ExtResource("2_6lnx0")
+
+[node name="MudRoad_Straight" parent="." index="0" unique_id=919049174]
+material_override = SubResource("StandardMaterial3D_6lnx0")
+
+[node name="RoadBody" type="StaticBody3D" parent="." index="1" unique_id=2137350574]
+
+[node name="RoadCollision" type="CollisionShape3D" parent="RoadBody" index="0" unique_id=526055847]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+shape = SubResource("BoxShape3D_fhevo")

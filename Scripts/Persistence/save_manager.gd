@@ -1,0 +1,307 @@
+extends Node
+
+const SAVE_PATH: String = "user://savegame.json"
+const SAVE_VERSION: int = 6
+@export var save_path: String = SAVE_PATH
+var authoritative: bool = true
+var world_kind: String = "your_town"
+var room_id: String = ""
+var room_metadata: Dictionary = {}
+var unplaced_entries: Array[Dictionary] = []
+var checkpoint_remaining: float = 15.0
+var loading: bool = false
+@onready var inventory: Node = $"../Inventory"
+@onready var grid_manager: GridManager = $"../GridManager"
+@onready var building_placement: Node3D = $"../BuildingPlacement"
+@onready var work: FarmWork = $"../FarmWork"
+
+func configure_world(kind: String, id: String = "") -> bool:
+	if kind == "your_town":
+		world_kind = kind
+		room_id = ""
+		save_path = SAVE_PATH
+		return true
+	if kind != "friends_valley" or id.length() < 3 or id.length() > 40: return false
+	var allowed := "abcdefghijklmnopqrstuvwxyz0123456789_-"
+	for character: String in id:
+		if not allowed.contains(character): return false
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://friends_valley/rooms")) != OK: return false
+	world_kind = kind
+	room_id = id
+	save_path = "user://friends_valley/rooms/" + id + ".json"
+	return true
+
+func _ready() -> void:
+	initialize.call_deferred()
+
+func initialize() -> void:
+	if not authoritative: return
+	if FileAccess.file_exists(save_path):
+		load_game()
+	else:
+		create_building(building_placement.catalog.building_for("farmer_home"), (Vector2i(14, 15) if world_kind == "friends_valley" else Vector2i(6, 9)), {})
+		create_building(building_placement.catalog.building_for("cow_shed"), (Vector2i(18, 15) if world_kind == "friends_valley" else Vector2i(8, 7)), {"feed_exempt": true})
+		ensure_bootstrap()
+		add_starter_roads()
+		building_placement.update_all_crop_speeds()
+		save_game()
+
+func _process(delta: float) -> void:
+	if not authoritative: return
+	checkpoint_remaining -= delta
+	if checkpoint_remaining <= 0.0:
+		checkpoint_remaining = 15.0
+		save_game()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_game()
+
+func capture_state() -> Dictionary:
+	# Pending purchases and their deducted money are a single unsaved transaction.
+	if loading or not building_placement.session_buildings.is_empty():
+		return {}
+	var entries: Array[Dictionary] = []
+	var checked: Dictionary = {}
+	for building: Building in grid_manager.occupied_positions.values():
+		if not is_instance_valid(building) or building.is_queued_for_deletion() or not building.placement_confirmed:
+			continue
+		var id := building.get_instance_id()
+		if checked.has(id):
+			continue
+		checked[id] = true
+		var entry := {"building_type": building.get_building_type(), "grid_x": building.grid_position.x, "grid_y": building.grid_position.y, "position_y": building.global_position.y}
+		if building is Crop or building is WoodTree:
+			entry["growth_progress"] = building.growth_progress
+		if building is FishingPond:
+			entry["fish_progress"] = building.fish_progress
+		if building is MilkCow:
+			entry["feed_exempt"] = building.feed_exempt
+			entry["feed_reserved"] = building.feed_reserved
+			entry["milk_progress"] = building.milk_progress
+			entry["milk_ready"] = building.milk_ready
+		entry["legacy_road_exempt"] = building.legacy_road_exempt
+		if building is ProductionBuilding:
+			entry["production"] = building.production_save()
+		if building is FarmerHome:
+			entry["worker"] = building.worker_save()
+		entries.append(entry)
+	# Retain any records that could not fit after legacy yard expansion.
+	entries.append_array(unplaced_entries)
+	var data := {"version": SAVE_VERSION, "money": inventory.money, "resources": inventory.resources.duplicate(true), "buildings": entries, "boat": get_parent().get_node("TradeBoat").save_state()}
+	data["solo"] = {"mode": world_kind, "player": get_parent().get_node("TownPlayer").save_state(), "services": get_parent().get_node("SoloServices").save_state()}
+	data["world_kind"] = world_kind
+	data["room_id"] = room_id
+	if world_kind == "friends_valley": data["room"] = room_metadata.duplicate(true)
+	data["road_rules_version"] = 1
+	data["map"] = {"columns": grid_manager.grid_dimensions.x, "rows": grid_manager.grid_dimensions.y, "cell_size": grid_manager.cell_size}
+	return data
+
+func save_game() -> bool:
+	if not authoritative: return false
+	var data := capture_state()
+	if data.is_empty(): return false
+	var file := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
+	if file == null:
+		push_error("Could not write farm save.")
+		return false
+	file.store_string(JSON.stringify(data, "\t"))
+	file.flush()
+	var error := file.get_error()
+	file.close()
+	if error != OK:
+		push_error("Farm save write failed.")
+		return false
+	var renamed := DirAccess.rename_absolute(ProjectSettings.globalize_path(save_path + ".tmp"), ProjectSettings.globalize_path(save_path))
+	if renamed != OK:
+		push_error("Could not finish farm save.")
+	return renamed == OK
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F9:
+			save_game()
+		elif event.keycode == KEY_F10:
+			load_game()
+
+func load_game() -> bool:
+	if not authoritative: return false
+	if not FileAccess.file_exists(save_path):
+		return false
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	if not parsed is Dictionary or not parsed.get("buildings", []) is Array:
+		push_error("Invalid farm save. Current farm was kept.")
+		return false
+	return load_data(parsed)
+
+func load_data(data: Dictionary) -> bool:
+	if not data.get("buildings", []) is Array: return false
+	if str(data.get("world_kind", "your_town")) != world_kind or (world_kind == "friends_valley" and str(data.get("room_id", "")) != room_id):
+		push_error("World save identity mismatch. Current village was kept.")
+		return false
+	if int(data.get("version", 1)) < 6 and not FileAccess.file_exists(save_path + ".production-backup"):
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path), ProjectSettings.globalize_path(save_path + ".production-backup"))
+	var road_legacy := int(data.get("road_rules_version", 0)) < 1
+	if road_legacy and not FileAccess.file_exists(save_path + ".road-rules-backup"):
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path), ProjectSettings.globalize_path(save_path + ".road-rules-backup"))
+	var legacy := int(data.get("version", 1)) < 3
+	if legacy and not FileAccess.file_exists(save_path + ".legacy-backup"):
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path), ProjectSettings.globalize_path(save_path + ".legacy-backup"))
+	var saved_room: Variant = data.get("room", {})
+	if world_kind == "friends_valley" and saved_room is Dictionary: room_metadata = saved_room.duplicate(true)
+	loading = true
+	building_placement.cancel_placement_session(false)
+	for building: Node in get_parent().get_children():
+		if building is Building:
+			get_parent().remove_child(building)
+			building.queue_free()
+	for worker: Node in get_tree().get_nodes_in_group("farmers"):
+		if worker.get_parent() != get_parent(): continue
+		worker.release_job()
+		worker.get_parent().remove_child(worker)
+		worker.queue_free()
+	work.claims.clear()
+	unplaced_entries.clear()
+	grid_manager.occupied_positions.clear()
+	building_placement.crops.clear()
+	load_inventory(data)
+	get_parent().get_node("TradeBoat").restore(data.get("boat", {}))
+	# Preserve old non-cow buildings first, then find room for each upgraded yard.
+	var entries: Array = data.get("buildings", [])
+	for pass_index: int in range(2):
+		for raw: Variant in entries:
+			if not raw is Dictionary:
+				continue
+			var entry: Dictionary = raw
+			var type := str(entry.get("building_type", ""))
+			if (type == "cow") != (pass_index == 1):
+				continue
+			if int(data.get("version", 1)) < 6 and type in ["cow", "cow_shed"]:
+				entry = entry.duplicate(true)
+				entry["feed_exempt"] = true
+			var building_data := get_building_data(type)
+			if building_data == null:
+				unplaced_entries.append(entry.duplicate(true))
+				push_warning("Unknown saved building: " + type)
+				continue
+			if road_legacy and building_data.road_required:
+				entry = entry.duplicate(true)
+				entry["legacy_road_exempt"] = true
+			var cell := Vector2i(int(entry.get("grid_x", 0)), int(entry.get("grid_y", 0)))
+			if type == "farmer_home" and not grid_manager.can_place_footprint(cell, building_data.footprint):
+				cell = find_space(cell, building_data.footprint)
+			if type == "cow":
+				cell = find_space(cell, building_data.footprint)
+				entry = entry.duplicate(true)
+				entry.erase("position_y")
+			if create_building(building_data, cell, entry) == null:
+				unplaced_entries.append(entry.duplicate(true))
+	if legacy:
+		var has_home := false
+		for building: Building in grid_manager.occupied_positions.values():
+			has_home = has_home or building is FarmerHome
+		if not has_home:
+			# Grandfather the existing global farmer into one free home.
+			var home_data := get_building_data("farmer_home")
+			if create_building(home_data, find_space(Vector2i(6, 9), home_data.footprint), {}) == null:
+				unplaced_entries.append({"building_type": "farmer_home", "grid_x": 6, "grid_y": 9})
+	if legacy:
+		ensure_bootstrap()
+	if road_legacy:
+		for building: Building in grid_manager.occupied_positions.values():
+			if building.building_data.road_required:
+				building.legacy_road_exempt = not grid_manager.has_adjacent_road(building.grid_position, building.building_data.footprint, true)
+	building_placement.update_all_crop_speeds()
+	var solo: Variant = data.get("solo", {})
+	var player_data: Variant = solo.get("player", {}) if solo is Dictionary else {}
+	get_parent().get_node("TownPlayer").restore(player_data if player_data is Dictionary else {})
+	var service_data: Variant = solo.get("services", {}) if solo is Dictionary else {}
+	get_parent().get_node("SoloServices").restore(service_data if service_data is Dictionary else {})
+	loading = false
+	get_parent().get_node("UI").sync_placement()
+	return true
+
+func load_inventory(data: Dictionary) -> void:
+	inventory.money = maxi(0, int(data.get("money", inventory.starting_money)))
+	var resources: Variant = data.get("resources", {})
+	inventory.resources = resources.duplicate(true) if resources is Dictionary else {}
+	if not inventory.resources.has("wood"):
+		inventory.resources["wood"] = 30
+	for item: ItemData in building_placement.catalog.produce:
+		inventory.resources[item.item_id] = maxi(0, int(inventory.resources.get(item.item_id, 0)))
+	inventory.money_changed.emit(inventory.money)
+	for id: Variant in inventory.resources:
+		inventory.resource_changed.emit(str(id), int(inventory.resources[id]))
+
+func find_space(preferred: Vector2i, footprint: Vector2i) -> Vector2i:
+	var candidates: Array[Vector2i] = []
+	for x: int in range(grid_manager.grid_dimensions.x):
+		for y: int in range(grid_manager.grid_dimensions.y):
+			var cell := Vector2i(x, y)
+			if grid_manager.can_place_footprint(cell, footprint) and work.walkable(cell + Vector2i(0, 1)):
+				candidates.append(cell)
+	candidates.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - preferred).length_squared() < (b - preferred).length_squared())
+	return candidates[0] if not candidates.is_empty() else Vector2i(-1, -1)
+
+func create_building(data: BuildingData, cell: Vector2i, entry: Dictionary) -> Building:
+	if not grid_manager.can_place_footprint(cell, data.footprint):
+		push_warning("No room to restore " + data.display_name + " at " + str(cell))
+		return null
+	var building := data.building_scene.instantiate() as Building
+	building.setup(cell, data)
+	building.set_meta("building_data", data)
+	building.legacy_road_exempt = bool(entry.get("legacy_road_exempt", false))
+	get_parent().add_child(building)
+	var base := grid_manager.grid_to_world(cell)
+	building.global_position = Vector3(base.x + (data.footprint.x - 1) * grid_manager.cell_size / 2.0, float(entry.get("position_y", work.height() + data.preview_size.y / 2.0)), base.z + (data.footprint.y - 1) * grid_manager.cell_size / 2.0)
+	grid_manager.add_building_footprint(cell, data.footprint, building)
+	if building is FishingPond:
+		building.fish_progress = clampf(float(entry.get("fish_progress", 0)), 0, FishingPond.FISH_INTERVAL)
+	if building is ProductionBuilding:
+		building.restore_production(entry.get("production", {}))
+	if building is Crop:
+		building.growth_progress = clampf(float(entry.get("growth_progress", 0.0)), 0.0, 1.0)
+		building.is_finished = building.growth_progress >= 1.0
+		building.update_visual()
+		building_placement.crops[cell] = building
+	if building is WoodTree:
+		building.growth_progress = clampf(float(entry.get("growth_progress", 1.0)), 0.0, 1.0)
+		building.update_visual()
+	if building is MilkCow:
+		building.feed_exempt = bool(entry.get("feed_exempt", false))
+		building.feed_reserved = bool(entry.get("feed_reserved", false))
+		building.milk_progress = clampf(float(entry.get("milk_progress", 0.0)), 0.0, building.milk_interval)
+		building.milk_ready = bool(entry.get("milk_ready", building.milk_progress >= building.milk_interval))
+	if building is FarmerHome and entry.get("worker", {}) is Dictionary:
+		building.restored_worker = entry.get("worker", {}).duplicate(true)
+	return building
+
+func get_building_data(type: String) -> BuildingData:
+	return building_placement.catalog.building_for(type)
+
+func ensure_bootstrap() -> void:
+	# Free starter homes and natural groves make the money + wood economy playable.
+	for type: String in ["woodcutter_home", "dairy_home"]:
+		var present := false
+		for building: Building in grid_manager.occupied_positions.values():
+			present = present or building.get_building_type() == type
+		if not present:
+			var data := get_building_data(type)
+			var preferred := (Vector2i(10, 15) if type == "woodcutter_home" else Vector2i(20, 15)) if world_kind == "friends_valley" else (Vector2i(4, 9) if type == "woodcutter_home" else Vector2i(10, 9))
+			if create_building(data, find_space(preferred, data.footprint), {}) == null:
+				unplaced_entries.append({"building_type": type, "grid_x": preferred.x, "grid_y": preferred.y})
+	var has_tree := false
+	for building: Building in grid_manager.occupied_positions.values():
+		has_tree = has_tree or building is WoodTree
+	if not has_tree:
+		for entry: Array in [["bamboo", Vector2i(3, 6)], ["mango_tree", Vector2i(3, 7)], ["rain_tree", Vector2i(4, 6)]]:
+			var data := get_building_data(entry[0])
+			create_building(data, find_space(entry[1], data.footprint), {})
+
+func add_starter_roads() -> void:
+	for building: Building in grid_manager.occupied_positions.values().duplicate():
+		if not building.building_data.road_required or grid_manager.has_adjacent_road(building.grid_position, building.building_data.footprint):
+			continue
+		var door := building.grid_position + Vector2i(0, 1)
+		if grid_manager.can_place_footprint(door):
+			create_building(get_building_data("mud-road"), door, {})

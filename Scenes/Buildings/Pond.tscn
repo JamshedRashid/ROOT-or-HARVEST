@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://bhi7ht2epkw2l"]
+
+[ext_resource type="Script" uid="uid://djadsw6dcauy1" path="res://Scripts/Buildings/fishing_pond.gd" id="1_abhtr"]
+[ext_resource type="PackedScene" uid="uid://cr6ttywpnv0h5" path="res://Assests/Models/Pond/pond_fiinal.glb" id="2_vn302"]
+
+[node name="Pond" type="Node3D" unique_id=868031432]
+script = ExtResource("1_abhtr")
+
+[node name="PondVisuals" type="Node3D" parent="." unique_id=964783339]
+
+[node name="EditablePond" type="Node3D" parent="PondVisuals" unique_id=1822579415]
+
+[node name="pond" parent="PondVisuals/EditablePond" unique_id=1246140549 instance=ExtResource("2_vn302")]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 0.3, 0)
