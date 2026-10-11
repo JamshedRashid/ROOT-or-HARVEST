@@ -21,6 +21,17 @@ func run() -> void:
 	placement.has_inspection = true
 	ui.inspector.refresh()
 	check(ui.inspector.timer_label.text == "30s" and ui.inspector.shade_bar.value == 0, "crop countdown and shade use live state")
+	var shade_source := add("large_building", Vector2i(15, 13))
+	placement.update_all_crop_speeds()
+	ui.inspector.refresh()
+	check(crop.growth_speed == 0.5 and ui.inspector.shade_bar.value == 50, "nearby building shades the existing crop")
+	placement.pending_removals.append(shade_source)
+	check(placement.confirm_removals(), "shade source is sold through confirmed removal")
+	placement.inspected_building = crop
+	placement.inspected_cell = crop.grid_position
+	placement.has_inspection = true
+	ui.inspector.refresh()
+	check(crop.growth_speed == 1.0 and crop.growth_progress == 0.5 and ui.inspector.shade_bar.value == 0 and ui.inspector.shade_value.text.contains("Clear sunlight") and ui.inspector.timer_label.text == "30s", "selling the last shade source restores sunlight and timer without resetting crop progress")
 	var store := add("woodshed", Vector2i(16, 14)) as StorageBuilding
 	inventory.add_resource("wood", 100)
 	var alerts: StorageAlerts
