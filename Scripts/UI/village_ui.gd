@@ -173,7 +173,7 @@ func open_menu(next_mode: String) -> void:
 	if selection_actions != null: selection_actions.close_recipes()
 	if trade_screen != null: trade_screen.close()
 	village_menu.open_menu(next_mode)
-	if next_mode == "market" and market_category != "Imported supplies": trade_screen.open()
+	if next_mode == "market": trade_screen.open()
 
 func buy_building(data: BuildingData) -> void:
 	if inventory.money < data.build_cost or not inventory.has_resources(data.resource_costs):
@@ -321,6 +321,7 @@ func _process(delta: float) -> void:
 
 func resize() -> void:
 	village_layout.resize()
+	if is_instance_valid(trade_screen) and trade_screen.is_visible_in_tree(): trade_screen.refresh()
 
 func cost_text(data: BuildingData) -> String:
 	var text := "$%s" % data.build_cost

@@ -48,6 +48,16 @@ func run() -> void:
  ui.selection_actions.open_recipes(mill)
  await process_frame
  check(ui.selection_actions.recipe_panel.size.x <= 390, "phone recipe panel fits screen width")
+ ui.selection_actions.close_recipes()
+ ui.market_category = "Imported supplies"
+ ui.open_menu("market")
+ check(ui.trade_screen.visible and not ui.sheet.visible, "old imported-supplies route now opens Trade Depot")
+ check(ui.trade_screen.get_child(0).get_child(0).get_child_count() == 2, "Trade Depot header contains only title and close button")
+ ui.trade_screen.selected = placement.catalog.item_for("spices")
+ ui.trade_screen.refresh()
+ check(ui.trade_screen.sell.text == "Order 1 spice" and not ui.trade_screen.sell.disabled, "spices remain orderable directly in Trade Depot")
+ ui.trade_screen.sell.pressed.emit()
+ check(boat.state != "IDLE" and boat.trade_mode == "buy" and boat.quantity == 1, "spice card starts one normal boat import without old menu")
  main.queue_free()
  await process_frame
  print("BUILDING ACTIONS RESULT: ", failures, " failures")

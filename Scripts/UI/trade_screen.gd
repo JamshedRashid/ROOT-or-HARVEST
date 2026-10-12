@@ -21,7 +21,6 @@ var signature := ""
 var pulse := 0.0
 var compact := false
 var heading: Label
-var supplies_button: Button
 var close_button: Button
 
 func _ready() -> void:
@@ -35,11 +34,6 @@ func _ready() -> void:
 	heading = title
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	supplies_button = ui.button("Supplies", func(): close(); ui.market_category = "Imported supplies"; ui.open_menu("market"))
-	supplies_button.custom_minimum_size.x = 72
-	supplies_button.clip_text = false
-	supplies_button.add_theme_font_size_override("font_size", 14)
-	header.add_child(supplies_button)
 	close_button = ui.button("×", close)
 	close_button.custom_minimum_size.x = 44
 	header.add_child(close_button)
@@ -108,7 +102,11 @@ One goods type per trip.", 14)
 	travel = ui.label("", 20, Color("2695b3"))
 	travel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	offer.add_child(travel)
-	sell = ui.button("Sell", func(): if selected != null: ui.sell_produce(selected, amount); refresh(), true)
+	sell = ui.button("Sell", func():
+		if selected != null:
+			if selected.item_id == "spices" and ui.inventory.get_resource_amount("spices") == 0: ui.order_supply(selected, 1)
+			else: ui.sell_produce(selected, amount)
+		refresh(), true)
 	ui.selection_actions.blue_button(sell)
 	sell.custom_minimum_size.y = 64
 	offer.add_child(sell)
@@ -152,14 +150,14 @@ func refresh() -> void:
 	picture.custom_minimum_size.y = 70 if compact else 110
 	var keys: Array[String] = []
 	for item: ItemData in ui.catalog.produce:
-		if ui.inventory.get_resource_amount(item.item_id) > 0: keys.append(item.item_id + ":" + str(ui.inventory.get_resource_amount(item.item_id)))
+		if ui.inventory.get_resource_amount(item.item_id) > 0 or item.item_id == "spices": keys.append(item.item_id + ":" + str(ui.inventory.get_resource_amount(item.item_id)))
 	var new_signature := "|".join(keys)
 	if signature != new_signature:
 		signature = new_signature
 		for child: Node in sidebar.get_children(): sidebar.remove_child(child); child.queue_free()
 		for item: ItemData in ui.catalog.produce:
 			var count: int = ui.inventory.get_resource_amount(item.item_id)
-			if count <= 0: continue
+			if count <= 0 and item.item_id != "spices": continue
 			if selected == null: selected = item
 			var button := ui.button("", func(): selected = item; refresh())
 			var content := VBoxContainer.new()
@@ -204,6 +202,11 @@ func refresh() -> void:
 	travel.text = "◷ " + BuildingEffects.timer(seconds)
 	sell.text = "Sell %s" % amount
 	sell.disabled = amount <= 0 or boat.state != "IDLE" or not ui.save_manager.authoritative
+	if selected.item_id == "spices" and stock == 0:
+		quantity_label.text = "No spices in storage"
+		profit.text = "$%s" % selected.buy_price
+		sell.text = "Order 1 spice"
+		sell.disabled = ui.inventory.money < selected.buy_price or boat.state != "IDLE" or not ui.save_manager.authoritative
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree(): return

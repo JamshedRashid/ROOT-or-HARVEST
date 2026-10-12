@@ -100,18 +100,19 @@ func run() -> void:
 	inventory.money = money_before
 	ui.market_category = "Imported supplies"
 	ui.open_menu("market")
-	check(ui.produce_cards.size() == 2 and ui.market_filters.visible, "imports filter shows just salt and spices")
-	check(ui.produce_cards["salt"]["quantity"].max_value == 10 and not ui.produce_cards["salt"]["order"].disabled and ui.produce_cards["salt"]["sell"].disabled, "zero-stock salt card allows ordering and blocks selling")
-	ui.produce_cards["salt"]["quantity"].value = 3
-	check(ui.produce_cards["salt"]["order"].text.contains("$30"), "market order price tracks chosen quantity")
+	check(ui.trade_screen.visible and not ui.sheet.visible, "old import route uses the single Trade Depot")
+	ui.trade_screen.selected = placement.catalog.item_for("spices")
+	ui.trade_screen.refresh()
+	check(ui.trade_screen.sell.text == "Order 1 spice" and not ui.trade_screen.sell.disabled, "zero-stock spices remain available directly in Trade Depot")
+	check(ui.trade_screen.profit.text == "$20", "direct spice order displays exact price")
 	root.size = Vector2i(390, 844)
 	await process_frame
 	await process_frame
 	ui.resize()
 	await process_frame
 	await process_frame
-	check(ui.sheet.position.x >= 0 and ui.sheet.position.x + ui.sheet.size.x <= 390.5, "phone supply market stays within screen width")
-	check(ui.sheet.position.y + ui.sheet.size.y <= 844.5, "phone supply market stays within screen height")
+	check(ui.trade_screen.position.x >= 0 and ui.trade_screen.position.x + ui.trade_screen.size.x <= 390.5, "phone supply market stays within screen width")
+	check(ui.trade_screen.position.y + ui.trade_screen.size.y <= 844.5, "phone supply market stays within screen height")
 	root.size = Vector2i(1280, 800)
 	await process_frame
 	await process_frame
