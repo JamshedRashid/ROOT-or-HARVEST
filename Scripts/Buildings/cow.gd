@@ -58,17 +58,16 @@ func _process(delta: float) -> void:
 	if not milk_ready and not LivestockWater.supplied(self):
 		milk_label.text = LivestockWater.status(self)
 		return
-	if not milk_ready and milk_item_id == "milk" and not feed_exempt and not feed_reserved:
+	if not milk_ready and not feed_exempt and not feed_reserved:
 		var save: Node = get_parent().get_node("SaveManager")
-		var inventory: Node = get_parent().get_node("Inventory")
 		if save.loading or not get_parent().get_node("BuildingPlacement").session_buildings.is_empty(): return
-		if inventory.get_resource_amount("animal_feed") < 1:
+		if feed_stock < 1:
 			milk_label.text = "Waiting for animal feed"
 			return
-		inventory.remove_resource("animal_feed", 1)
+		feed_stock -= 1
 		feed_reserved = true
 		if not save.save_game():
-			inventory.add_resource("animal_feed", 1)
+			feed_stock += 1
 			feed_reserved = false
 		return
 	if not milk_ready:
@@ -98,6 +97,7 @@ func try_collect_milk() -> bool:
 	if not is_operational() or not road_access_active() or not milk_ready:
 		return false
 	milk_ready = false
+	feed_exempt = false
 	feed_reserved = false
 	milk_progress = 0.0
 	return true

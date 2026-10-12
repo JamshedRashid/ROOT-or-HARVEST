@@ -155,9 +155,10 @@ func readings() -> Dictionary:
 		data["detail"] = "Harvest is carried home before inventory credit." if item.is_finished else "%.2f× growth · %ss remaining" % [item.growth_speed, ceili((1 - item.growth_progress) * item.crop_data.growth_time / item.growth_speed)]
 	elif item is MilkCow:
 		data["progress"] = 100.0 if item.milk_ready else item.milk_progress / item.milk_interval * 100
-		data["status"] = "Milk ready for dairy keeper" if item.milk_ready else "Waiting for animal feed" if item.milk_item_id == "milk" and not item.feed_exempt and not item.feed_reserved else "Producing milk"
-		data["detail"] = "One batch waiting at pickup" if item.milk_ready else "%ss until milk · %s" % [ceili(item.milk_interval - item.milk_progress), "Traditional grazing" if item.feed_exempt or item.milk_item_id != "milk" else "1 animal feed per batch; dairy keeper delivers"]
+		data["status"] = "Milk ready for dairy keeper" if item.milk_ready else "Waiting for animal feed" if not item.feed_exempt and not item.feed_reserved and item.feed_stock == 0 else "Producing milk"
+		data["detail"] = "One batch waiting at pickup" if item.milk_ready else "%ss until milk · %s" % [ceili(item.milk_interval - item.milk_progress), "Traditional grazing" if item.feed_exempt else "1 animal feed per batch; dairy keeper delivers"]
 		if not item.milk_ready and not LivestockWater.supplied(item): data["status"] = "Needs drinking water"
+		data["detail"] += "\nFeed at shed: %s · Milk delivered to Dairy Store" % item.feed_stock
 		data["detail"] += "\n" + LivestockWater.status(item)
 	elif item is WoodTree:
 		data["progress"] = item.growth_progress * 100
@@ -279,6 +280,7 @@ func refresh_worker() -> void:
 	status.text = worker.status.text if not worker.status.text.is_empty() else str(worker.state).capitalize()
 	status.visible = bool(GameSettings.read("display", "worker_labels", true))
 	detail.text = "Assigned to " + worker.home.building_data.display_name
+	if worker.feed_delivery.carried > 0: detail.text += "\nCarrying 1 animal feed"
 	if not worker.cargo.is_empty():
 		var goods: Array[String] = []
 		for id: String in worker.cargo: goods.append("%s %s" % [worker.cargo[id], id.replace("_", " ")])

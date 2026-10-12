@@ -3,6 +3,11 @@ extends "res://Tests/production_roads_integration.gd"
 func produce(type: String, recipe_id: String) -> void:
 	var item := factory(type)
 	check(item != null and item.choose_recipe(recipe_id), type + " selects recipe " + recipe_id)
+	if type == "chicken_coop":
+		var keeper := worker("dairy")
+		for i in range(3000):
+			tick(keeper, 1)
+			if item.feed_stock == 1: break
 	item._process(0)
 	check(not item.batch.is_empty(), recipe_id + " reserves inputs")
 	item._process(5)
@@ -104,9 +109,14 @@ func run() -> void:
 	await produce("pickle_workshop", "pickles")
 	add("drinking_well", Vector2i(23, 24))
 	await produce("chicken_coop", "eggs")
+	factory("chicken_coop").enabled = false
 	# A new cow consumes one feed; saving a reserved batch does not consume again.
 	var cow := add("cow_shed", Vector2i(11, 12)) as MilkCow
 	var feed_before: int = inventory.get_resource_amount("animal_feed")
+	var feeder := worker("dairy")
+	for i in range(2000):
+		tick(feeder, 1)
+		if cow.feed_stock == 1: break
 	cow._process(0)
 	check(cow.feed_reserved and not cow.feed_exempt and inventory.get_resource_amount("animal_feed") == feed_before - 1, "new cow reserves one feed")
 	cow._process(15)
@@ -121,7 +131,7 @@ func run() -> void:
 	assign(dairy, cow)
 	until_cargo(dairy)
 	until_home(dairy)
-	check(inventory.get_resource_amount("milk") == 1 and not cow.feed_reserved, "fed cow milk delivered home")
+	check(inventory.get_resource_amount("milk") == 1 and not cow.feed_reserved, "fed cow milk delivered to Dairy Store")
 	inventory.add_resource("milk", 1)
 	await produce("dairy_workshop", "butter")
 	inventory.add_resource("wheat", 1)

@@ -133,6 +133,7 @@ func placement_accessible(origin: Vector2i, footprint: Vector2i, type: String) -
 
 func eligible(worker: Node, building: Building) -> bool:
 	var matches: bool = (worker.role == "farmer" and building is Crop) or (worker.role == "woodcutter" and building is WoodTree) or (worker.role == "dairy" and building is MilkCow) or (worker.role == "fisherman" and building is FishingPond)
+	if matches and worker.role == "dairy" and not is_instance_valid(worker.dairy_store()): return false
 	var inventory := get_parent().get_node("Inventory")
 	return matches and inventory.can_store(inventory.harvest_goods(building), worker)
 

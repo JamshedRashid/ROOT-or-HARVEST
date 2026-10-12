@@ -88,6 +88,11 @@ func goods_text(goods: Dictionary) -> String:
 		parts.append("%s %s" % [goods[id], item_name(str(id))])
 	return " + ".join(parts)
 
+func inventory_inputs(recipe: Dictionary) -> Dictionary:
+	var inputs: Dictionary = recipe.inputs.duplicate(true)
+	if get_building_type() == "chicken_coop": inputs.erase("animal_feed")
+	return inputs
+
 func production_status() -> String:
 	var blocked := context()
 	if not blocked.is_empty(): return blocked
@@ -95,7 +100,8 @@ func production_status() -> String:
 	var inventory: Node = get_parent().get_node("Inventory")
 	var recipe := active_recipe()
 	if not inventory.can_store(recipe.outputs, self, recipe.inputs): return "Storage full · Sell goods to make space"
-	for id: Variant in recipe.inputs:
+	if get_building_type() == "chicken_coop" and feed_stock < int(recipe.inputs.get("animal_feed", 0)): return "Waiting for dairy keeper to deliver feed"
+	for id: Variant in inventory_inputs(recipe):
 		if inventory.get_resource_amount(str(id)) < int(recipe.inputs[id]):
 			return "Waiting for " + item_name(str(id))
 	return "Ready to start"
@@ -116,15 +122,19 @@ func _process(delta: float) -> void:
 	var save: Node = get_parent().get_node("SaveManager")
 	if batch.is_empty():
 		var recipe := active_recipe()
-		if recipe.inputs.is_empty() or not inventory.has_resources(recipe.inputs) or not inventory.can_store(recipe.outputs, self, recipe.inputs): return
+		var inputs := inventory_inputs(recipe)
+		var meal := int(recipe.inputs.get("animal_feed", 0)) if get_building_type() == "chicken_coop" else 0
+		if recipe.inputs.is_empty() or feed_stock < meal or not inventory.has_resources(inputs) or not inventory.can_store(recipe.outputs, self, inputs): return
 		batch = recipe.duplicate(true)
 		batch["elapsed"] = 0.0
 		# Preserve the original save keys for old saves and integrations.
 		batch["output"] = str(batch.outputs.keys()[0])
 		batch["quantity"] = int(batch.outputs[batch.output])
-		inventory.spend_resources(batch.inputs)
+		inventory.spend_resources(inputs)
+		feed_stock -= meal
 		if not save.save_game():
-			inventory.refund_resources(batch.inputs)
+			feed_stock += meal
+			inventory.refund_resources(inputs)
 			batch.clear()
 			get_parent().get_node("UI").notify("Production could not be saved · Ingredients returned")
 		return

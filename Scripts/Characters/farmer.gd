@@ -15,10 +15,13 @@ var preferred_job: Building
 var avatar: VoxelFarmer
 var status: Label3D
 var water_delivery: WorkerWaterDelivery
+var feed_delivery: WorkerFeedDelivery
+var delivery_target: Building
 const DURATIONS := {"HARVESTING": 2.4, "CHOPPING": 2.8, "MILKING": 2.0, "FISHING": 4.0, "STANDING": 0.65, "DELIVERING": 1.2}
 
 func _ready() -> void:
 	water_delivery = WorkerWaterDelivery.new(self)
+	feed_delivery = WorkerFeedDelivery.new(self)
 	add_to_group("farmers")
 	var services := get_parent().get_node_or_null("SoloServices")
 	if services != null and int(services.worker_levels.get(role, 1)) > 1: move_speed = 4.0
@@ -50,6 +53,7 @@ func _exit_tree() -> void:
 func save_state() -> Dictionary:
 	var data := {"position": [global_position.x, global_position.z], "at_home": at_home, "state": state, "cargo": cargo.duplicate(true), "action_remaining": action_remaining, "valley_task": valley_task}
 	data["water_delivery"] = water_delivery.save_state()
+	data["feed_delivery"] = feed_delivery.save_state()
 	if is_instance_valid(preferred_job):
 		data["preferred"] = [preferred_job.grid_position.x, preferred_job.grid_position.y]
 	if is_instance_valid(target):
@@ -74,11 +78,11 @@ func restore(data: Dictionary) -> void:
 	if not cargo.is_empty():
 		at_home = false
 		state = "CARRYING"
-		if str(data.get("state", "")) == "DELIVERING" and work().grid.world_to_grid(global_position) == home.door_cell():
+		if str(data.get("state", "")) == "DELIVERING" and work().grid.world_to_grid(global_position) in delivery_cells():
 			state = "DELIVERING"
 			action_remaining = clampf(float(data.get("action_remaining", 1.2)), 0.01, 1.2)
 		else:
-			path = work().route(global_position, [home.door_cell()])
+			path = work().route(global_position, delivery_cells())
 	elif data.get("target", []) is Array and data.get("target", []).size() == 2:
 		var saved: Array = data["target"]
 		var candidate := work().grid.get_building(Vector2i(int(saved[0]), int(saved[1]))) as Building
@@ -96,10 +100,12 @@ func restore(data: Dictionary) -> void:
 					state = saved_state
 					action_remaining = clampf(float(data.get("action_remaining", DURATIONS[state])), 0.01, DURATIONS[state])
 	if state == "RETURNING":
-		path = work().route(global_position, [home.door_cell()])
+		path = work().route(global_position, delivery_cells())
 	visible = true
 	update_pose(0.0)
 	water_delivery.restore(data.get("water_delivery", {}))
+	feed_delivery.restore(data.get("feed_delivery", {}))
+	if feed_delivery.active(): feed_delivery.update_visual(0)
 
 func update_pose(delta: float) -> void:
 	var progress: float = 1.0 - action_remaining / float(DURATIONS.get(state, 1.0)) if DURATIONS.has(state) else 0.0
@@ -115,8 +121,8 @@ func update_pose(delta: float) -> void:
 		"MILKING": status.text = "Collecting milk"
 		"FISHING": status.text = "Casting the pond net"
 		"STANDING": status.text = "Packing harvest"
-		"CARRYING": status.text = "Carrying %s home" % str(cargo.keys()[0]).replace("_", " ") if not cargo.is_empty() else "Returning home"
-		"DELIVERING": status.text = "Delivering at home"
+		"CARRYING": status.text = "Carrying %s to Dairy Store" % str(cargo.keys()[0]).replace("_", " ") if role == "dairy" and not cargo.is_empty() else "Carrying %s home" % str(cargo.keys()[0]).replace("_", " ") if not cargo.is_empty() else "Returning home"
+		"DELIVERING": status.text = "Delivering milk at Dairy Store" if role == "dairy" else "Delivering at home"
 		"RETURNING": status.text = "Returning home"
 		"BLOCKED": status.text = "Delivery route blocked" if not cargo.is_empty() else "Route blocked"
 	home.home_label.text = "Home • resting" if at_home else "Home • awaiting delivery" if not cargo.is_empty() else "Home • %s working" % ("dairy keeper" if role == "dairy" else role)
@@ -125,9 +131,27 @@ func update_pose(delta: float) -> void:
 	var title := "Woodshed" if kind == "wood" else "Dairy & fish store" if kind == "dairy" else "Crop store"
 	home.home_label.text += "\n%s %s/%s" % [title, inventory.storage_used(kind), inventory.storage_capacity(kind)]
 
+func dairy_store() -> Building:
+	var nearest: Building
+	var distance := INF
+	for building: Building in work().grid.occupied_positions.values():
+		if building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active(): continue
+		if building.building_data.storage_category != "dairy": continue
+		var route := work().route(global_position, work().access_cells(building))
+		if not route.is_empty() and route.size() < distance:
+			nearest = building
+			distance = route.size()
+	return nearest
+
+func delivery_cells() -> Array[Vector2i]:
+	if role == "dairy" and not cargo.is_empty():
+		delivery_target = dairy_store()
+		return work().access_cells(delivery_target) if is_instance_valid(delivery_target) else []
+	return [home.door_cell()]
+
 func begin_return() -> void:
 	release_job()
-	path = work().route(global_position, [home.door_cell()])
+	path = work().route(global_position, delivery_cells())
 	state = "CARRYING" if not cargo.is_empty() else "RETURNING"
 	if path.is_empty():
 		state = "BLOCKED"
@@ -135,7 +159,7 @@ func begin_return() -> void:
 
 func acquire_job() -> bool:
 	var economy := get_parent().get_node_or_null("ValleyEconomy")
-	if economy != null and not economy.holder(role).is_empty() and not is_instance_valid(preferred_job): return water_delivery.begin()
+	if economy != null and not economy.holder(role).is_empty() and not is_instance_valid(preferred_job): return feed_delivery.begin() or water_delivery.begin()
 	var job: Dictionary = {}
 	if is_instance_valid(preferred_job):
 		job = work().claim_specific(self, preferred_job)
@@ -143,7 +167,7 @@ func acquire_job() -> bool:
 		job = work().claim_nearest(self)
 	preferred_job = null
 	if job.is_empty():
-		return water_delivery.begin()
+		return feed_delivery.begin() or water_delivery.begin()
 	target = job["target"]
 	path = job["path"]
 	state = "WALKING"
@@ -153,6 +177,9 @@ func acquire_job() -> bool:
 func collect_into_cargo() -> void:
 	var inventory := get_parent().get_node("Inventory")
 	if is_instance_valid(target) and not inventory.can_store(inventory.harvest_goods(target), self):
+		begin_return()
+		return
+	if target is MilkCow and not is_instance_valid(dairy_store()):
 		begin_return()
 		return
 	if not work().ready(target):
@@ -178,6 +205,10 @@ func collect_into_cargo() -> void:
 	get_parent().get_node("SaveManager").save_game()
 
 func deliver() -> void:
+	if role == "dairy" and work().grid.world_to_grid(global_position) not in delivery_cells():
+		begin_return()
+		return
+	var destination_name := delivery_target.building_data.display_name if role == "dairy" and is_instance_valid(delivery_target) else home.building_data.display_name
 	var inventory: Node = get_parent().get_node("Inventory")
 	if not inventory.can_store(cargo, self):
 		state = "DELIVERING"
@@ -198,9 +229,10 @@ func deliver() -> void:
 	if economy != null and not valley_task.is_empty():
 		economy.complete(valley_task)
 		valley_task = ""
-	state = "RESTING"
-	at_home = true
+	state = "RETURNING" if role == "dairy" else "RESTING"
+	at_home = role != "dairy"
 	path.clear()
+	if role == "dairy": path = work().route(global_position, [home.door_cell()])
 	scan_remaining = 1.5
 	if not get_parent().get_node("SaveManager").save_game():
 		inventory.resources = old_resources
@@ -214,20 +246,23 @@ func deliver() -> void:
 		return
 	var summary: Array[String] = []
 	for id: Variant in delivered: summary.append("%s %s" % [int(delivered[id]), str(id).replace("_", " ")])
-	get_parent().get_node("UI").notify("Delivered %s at %s" % [", ".join(summary), home.building_data.display_name])
+	get_parent().get_node("UI").notify("Delivered %s at %s" % [", ".join(summary), destination_name])
 
 func _process(delta: float) -> void:
-	if not home.road_access_active():
-		status.text = "Home needs road"
-		return
 	if not is_instance_valid(home) or home.is_queued_for_deletion():
 		# Home removal is blocked while carrying; a deleted empty worker can retire safely.
 		release_job()
 		queue_free()
 		return
+	if not home.road_access_active():
+		status.text = "Home needs road"
+		return
 	if not home.is_operational():
 		return
 	if get_parent().get_node("SaveManager").loading or not get_parent().get_node("BuildingPlacement").session_buildings.is_empty(): return
+	if feed_delivery.active():
+		feed_delivery.step(delta)
+		return
 	if water_delivery.active():
 		water_delivery.step(delta)
 		return
@@ -246,7 +281,7 @@ func _process(delta: float) -> void:
 			elif state == "DELIVERING":
 				deliver()
 		return
-	if state in ["RESTING", "RETURNING", "BLOCKED"] and cargo.is_empty():
+	if state in ["RESTING", "BLOCKED"] and cargo.is_empty():
 		scan_remaining -= delta
 		if scan_remaining <= 0.0:
 			scan_remaining = 0.8
@@ -289,7 +324,7 @@ func _process(delta: float) -> void:
 		var economy := get_parent().get_node_or_null("ValleyEconomy")
 		action_remaining = economy.action_duration(role, float(DURATIONS[state])) if economy != null else float(DURATIONS[state])
 	elif state in ["CARRYING", "RETURNING"]:
-		if work().grid.world_to_grid(global_position) != home.door_cell():
+		if work().grid.world_to_grid(global_position) not in delivery_cells():
 			begin_return()
 		elif not cargo.is_empty():
 			state = "DELIVERING"

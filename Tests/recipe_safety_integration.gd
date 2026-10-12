@@ -52,10 +52,10 @@ func run() -> void:
 	var cow := add("cow_shed", Vector2i(15, 10)) as MilkCow
 	cow._process(50)
 	check(not cow.feed_reserved and not cow.milk_ready and cow.milk_progress == 0 and cow.milk_label.text.contains("feed"), "new cow cannot make milk without feed")
-	inventory.add_resource("animal_feed", 1)
+	cow.feed_stock = 1
 	save.save_path = "user://missing-recipe-test-directory/farm.json"
 	cow._process(0)
-	check(not cow.feed_reserved and inventory.get_resource_amount("animal_feed") == 1, "cow feed reservation rolls back if save fails")
+	check(not cow.feed_reserved and cow.feed_stock == 1, "cow feed reservation rolls back if save fails")
 	save.save_path = test_path
 	cow._process(0)
 	cow._process(15)

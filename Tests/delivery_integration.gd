@@ -45,6 +45,13 @@ func freeze() -> void:
 			save.ensure_bootstrap()
 			save.add_starter_roads()
 			main.get_node("BuildingPlacement").update_all_crop_speeds()
+	if use_legacy_fixture and save.world_kind == "your_town" and by_type("dairy_store") == null:
+		add("dairy_store", Vector2i(10, 5))
+	if use_legacy_fixture:
+		var fixture_store := work.grid.get_building(Vector2i(10, 5)) as Building
+		if fixture_store != null and fixture_store.get_building_type() == "dairy_store":
+			fixture_store.building_data = fixture_store.building_data.duplicate()
+			fixture_store.building_data.storage_slots = 0
 	for node: Node in main.get_children():
 		node.set_process(false)
 	for home: Building in all_buildings():
@@ -78,6 +85,7 @@ func add(type: String, cell: Vector2i, data: Dictionary = {}) -> Building:
 	var item: Building = save.create_building(save.get_building_data(type), cell, fixture)
 	if item != null:
 		item.set_process(false)
+		if type in ["goat_shed", "chicken_coop"]: item.feed_stock = 1
 		# Non-water suites model supplied farms; the dedicated water suite opts out.
 		if fixture_water and item.building_data.needs_drinking_water and not LivestockWater.supplied(item):
 			for occupied: Vector2i in work.grid.get_footprint_cells(cell, item.building_data.footprint):
@@ -181,14 +189,15 @@ func run() -> void:
 	until_cargo(dairy)
 	check(dairy.cargo.get("milk", 0) == 1 and inventory.get_resource_amount("milk") == 0 and not cow.milk_ready, "dairy keeper collects cow milk into cargo only")
 	until_home(dairy)
-	check(inventory.get_resource_amount("milk") == 1, "cow milk credited at dairy keeper home")
+	check(inventory.get_resource_amount("milk") == 1, "cow milk credited at Dairy Store")
 	var goat: MilkCow = add("goat_shed", Vector2i(11, 6))
+	goat._process(0)
 	goat._process(50)
 	assign(dairy, goat)
 	until_cargo(dairy)
 	check(dairy.cargo.get("goat_milk", 0) == 1 and inventory.get_resource_amount("goat_milk") == 0, "goat milk uses the same specialist delivery workflow")
 	until_home(dairy)
-	check(inventory.get_resource_amount("goat_milk") == 1, "goat milk arrives at home")
+	check(inventory.get_resource_amount("goat_milk") == 1, "goat milk arrives at Dairy Store")
 	for animal: MilkCow in [cow, goat]:
 		for i in range(400):
 			animal._process(0.1)

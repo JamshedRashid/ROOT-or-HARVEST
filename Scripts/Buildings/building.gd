@@ -9,6 +9,7 @@ var construction_visual: Node3D
 var placement_confirmed: bool = true
 var legacy_road_exempt: bool = false
 var drinking_water: int = 0
+var feed_stock: int = 0
 
 var grid_position: Vector2i = Vector2i.ZERO
 

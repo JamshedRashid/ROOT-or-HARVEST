@@ -22,6 +22,8 @@ func refresh_replica(data: Dictionary) -> void:
 		var building := work.grid.get_building(Vector2i(int(entry.grid_x), int(entry.grid_y))) as Building
 		if building == null: continue
 		building.set_construction(entry.get("construction", {}))
+		building.drinking_water = int(entry.get("drinking_water", 0))
+		building.feed_stock = int(entry.get("feed_stock", 0))
 		if building is Crop:
 			building.growth_progress = float(entry.get("growth_progress", 0))
 			building.is_finished = building.growth_progress >= 1
@@ -33,9 +35,16 @@ func refresh_replica(data: Dictionary) -> void:
 		if building is MilkCow:
 			building.milk_progress = float(entry.get("milk_progress", 0))
 			building.milk_ready = bool(entry.get("milk_ready", false))
+			building.feed_reserved = bool(entry.get("feed_reserved", false))
+			building.feed_exempt = bool(entry.get("feed_exempt", false))
 		if building is ProductionBuilding:
 			building.restore_production(entry.get("production", {}))
 			building.production_label.text = building.production_status()
+
+	# Apply every source and recipient before restoring their workers.
+	for entry: Dictionary in data.get("buildings", []):
+		var building := work.grid.get_building(Vector2i(int(entry.grid_x), int(entry.grid_y))) as Building
+		if building == null: continue
 		if building is FarmerHome and building.is_operational():
 			if not is_instance_valid(building.worker) and not entry.get("worker", {}).is_empty():
 				building.spawn_worker()

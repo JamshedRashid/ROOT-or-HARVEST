@@ -52,6 +52,8 @@ func storage_reserved(kind: String, except_owner: Node = null) -> int:
 	for node: Node in get_parent().get_children():
 		if node == except_owner or node.is_queued_for_deletion(): continue
 		var goods: Dictionary = {}
+		if kind == "crops" and node is Building: count += node.feed_stock
+		if kind == "crops" and node.is_in_group("farmers") and node.feed_delivery != null: count += node.feed_delivery.carried
 		if node.is_in_group("farmers"):
 			goods = node.cargo
 			if goods.is_empty():

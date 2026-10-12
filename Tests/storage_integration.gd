@@ -92,17 +92,27 @@ func run() -> void:
 		var model := place(type, Vector2i(x, 20)) as StorageBuilding
 		check(model != null and not model.placement_confirmed and inventory.storage_capacity(stores[type]) == 50, type + " previews without granting unconfirmed storage")
 		check(placement.finish_placement(), type + " actual purchase confirms")
+		if not model.construction.is_empty():
+			var yard := add("builder_yard", Vector2i(13, 3))
+			var timber := add("woodshed", Vector2i(10, 3))
+			timber.building_data = timber.building_data.duplicate()
+			timber.building_data.storage_slots = 0
+			complete_building_sites()
+			work.grid.remove_building(yard.grid_position)
+			work.grid.remove_building(timber.grid_position)
+			yard.queue_free()
+			timber.queue_free()
 		check(inventory.storage_capacity(stores[type]) == 100 and ui.category_for(model.building_data) == "Storage", type + " adds exactly fifty slots to its own category and appears in Storage")
 		x += 2
 	check(save.save_game(), "three real storage buildings save")
 	await reload()
 	check(inventory.storage_capacity("crops") == 100 and inventory.storage_capacity("dairy") == 100 and inventory.storage_capacity("wood") == 100, "each storage building restores its own capacity after reload")
-	var dairy_store := by_type("dairy_store") as StorageBuilding
+	var dairy_store := work.grid.get_building(Vector2i(24, 20)) as StorageBuilding
 	dairy_store.placement_confirmed = false
 	check(inventory.storage_capacity("dairy") == 50 and inventory.storage_capacity("crops") == 100 and inventory.storage_capacity("wood") == 100, "inactive dairy store never changes crop or timber space")
 	dairy_store.placement_confirmed = true
 	for type: String in stores:
-		var model := by_type(type)
+		var model := work.grid.get_building(Vector2i(22 + stores.keys().find(type) * 2, 20)) as Building
 		work.grid.remove_building(model.grid_position)
 		model.queue_free()
 	await process_frame

@@ -91,6 +91,7 @@ func capture_state() -> Dictionary:
 			entry["milk_ready"] = building.milk_ready
 		entry["legacy_road_exempt"] = building.legacy_road_exempt
 		entry["drinking_water"] = building.drinking_water
+		entry["feed_stock"] = building.feed_stock
 		if not building.construction.is_empty(): entry["construction"] = building.construction.duplicate(true)
 		if building is ProductionBuilding:
 			entry["production"] = building.production_save()
@@ -267,6 +268,7 @@ func create_building(data: BuildingData, cell: Vector2i, entry: Dictionary) -> B
 	building.legacy_road_exempt = bool(entry.get("legacy_road_exempt", false))
 	building.construction = entry.get("construction", {}).duplicate(true)
 	building.drinking_water = clampi(int(entry.get("drinking_water", 0)), 0, 1)
+	building.feed_stock = clampi(int(entry.get("feed_stock", 0)), 0, 1)
 	get_parent().add_child(building)
 	var base := grid_manager.grid_to_world(cell)
 	building.global_position = Vector3(base.x + (data.footprint.x - 1) * grid_manager.cell_size / 2.0, float(entry.get("position_y", work.height() + data.preview_size.y / 2.0)), base.z + (data.footprint.y - 1) * grid_manager.cell_size / 2.0)

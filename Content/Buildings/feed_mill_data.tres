@@ -13,7 +13,7 @@ recipes = Array[ExtResource("recipe_script")]([ExtResource("feed"), ExtResource(
 resource_costs = {
 "wood": 10
 }
-description = "Corn → animal feed. Optional corn + oil cake recipe."
+description = "Corn → animal feed. Dairy keeper collects finished feed here and serves animals. Optional corn + oil cake recipe."
 menu_category = "Production"
 icon = ExtResource("icon")
 display_name = "Feed Mill"

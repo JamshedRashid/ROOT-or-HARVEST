@@ -104,7 +104,7 @@ func remove_building(save_after: bool = true) -> void:
 	if building is BuilderYard and (ctx.get_parent().get_node("SoloServices").busy() or ctx.get_parent().get_node("SoloServices").construction.busy()):
 		ctx.get_parent().get_node("UI").notify("Finish the builder project before removing the courtyard.")
 		return
-	if building is FarmerHome and is_instance_valid(building.worker) and not building.worker.cargo.is_empty():
+	if building is FarmerHome and is_instance_valid(building.worker) and (not building.worker.cargo.is_empty() or building.worker.feed_delivery.carried > 0):
 		ctx.get_parent().get_node("UI").notify("This worker is carrying goods. Wait for delivery before removing the home.")
 		return
 
@@ -118,6 +118,8 @@ func remove_building(save_after: bool = true) -> void:
 		if not dependents.is_empty():
 			ctx.get_parent().get_node("UI").notify("This road supports " + dependents[0].building_data.display_name + " · Finish another adjacent road before removing")
 			return
+	if building.feed_stock > 0:
+		ctx.inventory.add_resource("animal_feed", building.feed_stock)
 	if building is ProductionBuilding:
 		building.cancel_batch()
 	if building is MilkCow and building.feed_reserved and not building.milk_ready:
