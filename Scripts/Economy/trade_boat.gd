@@ -1,7 +1,7 @@
 extends Node3D
 class_name TradeBoat
 signal changed
-const CAPACITY := 20
+const CAPACITY := 10
 const LOAD_TIME := 2.0
 # Before map expansion: 45 world units in 12 seconds, with linear motion.
 const TRAVEL_SPEED := 45.0 / 12.0

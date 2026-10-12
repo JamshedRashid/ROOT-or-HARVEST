@@ -189,6 +189,7 @@ func readings() -> Dictionary:
 	return data
 
 func refresh() -> void:
+	if ui.selection_actions != null: ui.selection_actions.refresh()
 	if is_instance_valid(ui.placement.inspected_worker) and not ui.placement.inspected_worker.is_queued_for_deletion():
 		refresh_worker()
 		return
@@ -266,6 +267,10 @@ func refresh() -> void:
 				recipe_picker.select(recipe_picker.item_count - 1)
 	if selected is ProductionBuilding:
 		production_button.text = "Pause production" if selected.enabled else "Resume production"
+	if ui.selection_actions != null:
+		sell_button.hide()
+		production_button.hide()
+		recipe_picker.hide()
 	var viewport_size := get_viewport().get_visible_rect().size
 	custom_minimum_size = Vector2(minf(380, viewport_size.x - 32), 0)
 	size = Vector2(custom_minimum_size.x, 0)

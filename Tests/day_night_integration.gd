@@ -53,8 +53,8 @@ func run() -> void:
 	check(clock.shade_multiplier(far_west, small, small.building_data.shade_multipliers()) == 1 and clock.shade_multiplier(Vector2i(13, 16), tall, tall.building_data.shade_multipliers()) < 1, "tall buildings cast longer shadows than small buildings")
 	clock.day_fraction = 0.99
 	clock.day = 3
-	clock._process(12)
-	check(clock.day == 4 and is_equal_approx(clock.day_fraction, 0.01), "ten-minute cycle wraps smoothly into next day")
+	clock._process(72)
+	check(clock.day == 4 and is_equal_approx(clock.day_fraction, 0.01), "one-hour cycle wraps smoothly into next day")
 	clock.day_fraction = 0.42
 	check(save.save_game(), "time of day saves")
 	await reload()
@@ -67,6 +67,8 @@ func run() -> void:
 	await process_frame
 	check(clock.day_fraction == before, "solo pause stops day/night progression")
 	paused = false
+	clock.restore({"fraction": 0.42, "day": 9, "seconds": 600})
+	check(clock.cycle_seconds == 3600 and clock.day_fraction == 0.42 and clock.day == 9, "existing short cycles become slower without resetting time or day")
 	clock.restore({})
 	check(clock.day_fraction == 0.25 and clock.day == 1, "old saves begin at daylight without altering buildings or resources")
 	print("DAY NIGHT RESULT: ", failures, " failures")

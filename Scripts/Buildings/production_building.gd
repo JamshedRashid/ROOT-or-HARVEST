@@ -2,7 +2,12 @@ extends Building
 class_name ProductionBuilding
 
 var selected_recipe: String = ""
-var enabled: bool = true
+var enabled: bool = false
+var supply_logistics := true
+var supplies: Dictionary = {}
+var collecting_recipe: Dictionary = {}
+var supply_runner: ProductionSupplyRunner
+var restored_runner: Dictionary = {}
 var batch: Dictionary = {}
 var rotor: Node3D
 var production_label: Label3D
@@ -88,6 +93,46 @@ func goods_text(goods: Dictionary) -> String:
 		parts.append("%s %s" % [goods[id], item_name(str(id))])
 	return " + ".join(parts)
 
+func ensure_runner() -> void:
+	if not supply_logistics or is_instance_valid(supply_runner): return
+	var work: FarmWork = get_parent().get_node("FarmWork")
+	var cells := work.access_cells(self)
+	if cells.is_empty(): return
+	supply_runner = ProductionSupplyRunner.new()
+	supply_runner.factory = self
+	get_parent().add_child(supply_runner)
+	supply_runner.global_position = work.world(cells[0])
+	if not restored_runner.is_empty(): supply_runner.restore(restored_runner)
+	restored_runner.clear()
+	supply_runner.hide()
+
+func _exit_tree() -> void:
+	if is_instance_valid(supply_runner): supply_runner.queue_free()
+
+func supply_recipe() -> Dictionary:
+	if collecting_recipe.is_empty(): collecting_recipe = active_recipe().duplicate(true)
+	return collecting_recipe
+
+func start_recipe(id: String) -> bool:
+	var old_selected := selected_recipe
+	var old_enabled := enabled
+	var old_collecting := collecting_recipe.duplicate(true)
+	var valid := id == "default" and building_data.recipes.is_empty()
+	for recipe: RecipeData in building_data.recipes: valid = valid or recipe.recipe_id == id
+	if not valid: return false
+	selected_recipe = id
+	var held := false
+	for count: Variant in supplies.values(): held = held or int(count) > 0
+	if batch.is_empty() and not held and (not is_instance_valid(supply_runner) or supply_runner.state == "RESTING"):
+		collecting_recipe.clear()
+	enabled = true
+	if not get_parent().get_node("SaveManager").save_game():
+		selected_recipe = old_selected
+		enabled = old_enabled
+		collecting_recipe = old_collecting
+		return false
+	return true
+
 func inventory_inputs(recipe: Dictionary) -> Dictionary:
 	var inputs: Dictionary = recipe.inputs.duplicate(true)
 	if get_building_type() == "chicken_coop": inputs.erase("animal_feed")
@@ -98,11 +143,11 @@ func production_status() -> String:
 	if not blocked.is_empty(): return blocked
 	if not batch.is_empty(): return "Producing %s · %ss remaining" % [goods_text(batch.outputs), ceili(maxf(0, float(batch.duration) - float(batch.elapsed)))]
 	var inventory: Node = get_parent().get_node("Inventory")
-	var recipe := active_recipe()
-	if not inventory.can_store(recipe.outputs, self, recipe.inputs): return "Storage full · Sell goods to make space"
+	var recipe := supply_recipe() if supply_logistics else active_recipe()
+	if not inventory.can_store(recipe.outputs, self, {} if supply_logistics else recipe.inputs): return "Storage full · Sell goods to make space"
 	if get_building_type() == "chicken_coop" and feed_stock < int(recipe.inputs.get("animal_feed", 0)): return "Waiting for dairy keeper to deliver feed"
 	for id: Variant in inventory_inputs(recipe):
-		if inventory.get_resource_amount(str(id)) < int(recipe.inputs[id]):
+		if (int(supplies.get(id, 0)) if supply_logistics else inventory.get_resource_amount(str(id))) < int(recipe.inputs[id]):
 			return "Waiting for " + item_name(str(id))
 	return "Ready to start"
 
@@ -120,21 +165,28 @@ func _process(delta: float) -> void:
 	if not context().is_empty(): return
 	var inventory: Node = get_parent().get_node("Inventory")
 	var save: Node = get_parent().get_node("SaveManager")
+	if supply_logistics:
+		ensure_runner()
+		if is_instance_valid(supply_runner): supply_runner.tick(delta)
 	if batch.is_empty():
-		var recipe := active_recipe()
+		var recipe := supply_recipe() if supply_logistics else active_recipe()
 		var inputs := inventory_inputs(recipe)
 		var meal := int(recipe.inputs.get("animal_feed", 0)) if get_building_type() == "chicken_coop" else 0
-		if recipe.inputs.is_empty() or feed_stock < meal or not inventory.has_resources(inputs) or not inventory.can_store(recipe.outputs, self, inputs): return
+		if recipe.inputs.is_empty() or feed_stock < meal or not (has_supplies(inputs) if supply_logistics else inventory.has_resources(inputs)) or not inventory.can_store(recipe.outputs, self, {} if supply_logistics else inputs): return
 		batch = recipe.duplicate(true)
 		batch["elapsed"] = 0.0
 		# Preserve the original save keys for old saves and integrations.
 		batch["output"] = str(batch.outputs.keys()[0])
 		batch["quantity"] = int(batch.outputs[batch.output])
-		inventory.spend_resources(inputs)
+		if supply_logistics:
+			for id: String in inputs: supplies[id] = int(supplies.get(id, 0)) - int(inputs[id])
+		else: inventory.spend_resources(inputs)
 		feed_stock -= meal
 		if not save.save_game():
 			feed_stock += meal
-			inventory.refund_resources(inputs)
+			if supply_logistics:
+				for id: String in inputs: supplies[id] = int(supplies.get(id, 0)) + int(inputs[id])
+			else: inventory.refund_resources(inputs)
 			batch.clear()
 			get_parent().get_node("UI").notify("Production could not be saved · Ingredients returned")
 		return
@@ -142,15 +194,18 @@ func _process(delta: float) -> void:
 	if float(batch.elapsed) >= float(batch.duration):
 		if not inventory.can_store(batch.outputs, self): return
 		var completed := batch.duplicate(true)
+		var old_collecting := collecting_recipe.duplicate(true)
 		var previous_water := drinking_water
 		LivestockWater.consume(self)
 		batch.clear()
+		collecting_recipe.clear()
 		for id: Variant in completed.outputs:
 			inventory.add_resource(str(id), int(completed.outputs[id]))
 		if not save.save_game():
 			for id: Variant in completed.outputs:
 				inventory.remove_resource(str(id), int(completed.outputs[id]))
 			batch = completed
+			collecting_recipe = old_collecting
 			drinking_water = previous_water
 			get_parent().get_node("UI").notify("Production could not be saved · Batch kept for retry")
 
@@ -221,16 +276,33 @@ func set_enabled(value: bool) -> bool:
 		return false
 	return true
 
+func has_supplies(inputs: Dictionary) -> bool:
+	for id: String in inputs:
+		if int(supplies.get(id, 0)) < int(inputs[id]): return false
+	return true
+
 func cancel_batch() -> void:
+	var inventory: Node = get_parent().get_node("Inventory")
+	inventory.refund_resources(supplies)
+	supplies.clear()
+	collecting_recipe.clear()
+	if is_instance_valid(supply_runner):
+		inventory.refund_resources(supply_runner.cargo)
+		supply_runner.cargo.clear()
+		supply_runner.state = "RESTING"
 	if not batch.is_empty():
 		get_parent().get_node("Inventory").refund_resources(batch.inputs)
 		batch.clear()
 
 func production_save() -> Dictionary:
-	return {"enabled": enabled, "selected_recipe": selected_recipe, "batch": batch.duplicate(true)}
+	return {"enabled": enabled, "selected_recipe": selected_recipe, "batch": batch.duplicate(true), "supplies": supplies.duplicate(true), "collecting_recipe": collecting_recipe.duplicate(true), "runner": supply_runner.save_state() if is_instance_valid(supply_runner) else restored_runner.duplicate(true)}
 
 func restore_production(data: Dictionary) -> void:
-	enabled = bool(data.get("enabled", true))
+	enabled = bool(data.get("enabled", false))
+	supplies = data.get("supplies", {}).duplicate(true)
+	collecting_recipe = data.get("collecting_recipe", {}).duplicate(true)
+	restored_runner = data.get("runner", {}).duplicate(true)
+	if is_instance_valid(supply_runner): supply_runner.restore(restored_runner); restored_runner.clear()
 	selected_recipe = str(data.get("selected_recipe", ""))
 	var raw: Variant = data.get("batch", {})
 	batch = raw.duplicate(true) if raw is Dictionary else {}

@@ -136,6 +136,8 @@ func run() -> void:
 	add("mud-road", Vector2i(27, 21))
 	var competing := save.create_building(placement.catalog.building_for("mill"), Vector2i(27, 22), {}) as ProductionBuilding
 	competing.set_process(false)
+	competing.enabled = true
+	competing.supply_logistics = false
 	check(competing.context().is_empty(), "second mill is active with a confirmed road")
 	competing._process(0)
 	check(competing.batch.is_empty() and inventory.get_resource_amount("wheat") == 0, "two mills cannot reserve the same wheat")

@@ -69,11 +69,11 @@ func run() -> void:
 	check(inventory.storage_used("dairy") == 49 and inventory.get_resource_amount("butter") == 1, "processing credits only its complete output")
 	var boat := main.get_node("TradeBoat") as TradeBoat
 	var wheat: ItemData = placement.catalog.item_for("wheat")
-	check(boat.capacity() == 20 and not boat.dispatch(wheat, 21), "ordinary trader has twenty-unit cap and rejects twenty-one")
-	check(boat.dispatch(wheat, 20), "ordinary boat accepts twenty of one goods type")
+	check(boat.capacity() == 10 and not boat.dispatch(wheat, 11), "ordinary trader has ten-unit cap and rejects eleven")
+	check(boat.dispatch(wheat, 10), "ordinary boat accepts ten of one goods type")
 	check(not boat.dispatch(placement.catalog.item_for("paddy"), 1), "busy boat cannot mix a second goods type")
 	for i: int in range(4): boat._process(boat.duration() + 0.1)
-	check(boat.state == "IDLE" and inventory.storage_used("crops") == 30, "sale frees exactly twenty storage slots")
+	check(boat.state == "IDLE" and inventory.storage_used("crops") == 40, "sale frees exactly ten storage slots")
 	inventory.resources = {"salt": 40}
 	var salt: ItemData = placement.catalog.item_for("salt")
 	check(not boat.order(salt, 20) and boat.order(salt, 10), "import rejects an oversized delivery and reserves remaining ten slots")

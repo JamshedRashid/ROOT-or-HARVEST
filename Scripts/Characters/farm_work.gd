@@ -32,7 +32,7 @@ func access_cells(building: Building) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	if building is MilkCow:
 		# Milk stays at a fixed roadside pickup beside the shed, never on the cow.
-		var pickup := building.grid_position + Vector2i(0, 1)
+		var pickup := building.entrance_cell()
 		if walkable(pickup):
 			cells.append(pickup)
 		return cells
@@ -112,13 +112,16 @@ func placement_problem(origin: Vector2i, footprint: Vector2i, type: String) -> S
 			return "You are standing here · Move before building"
 	for building: Building in grid.occupied_positions.values():
 		if building is FarmerHome or building is MilkCow or building is BuilderYard:
-			var doorway := building.grid_position + (Vector2i(0, 2) if building is BuilderYard else Vector2i(0, 1))
+			var doorway := building.entrance_cell()
 			if new_cells.has(doorway):
 				return "Keep " + building.building_data.display_name + (" milk pickup clear" if building is MilkCow else " entrance clear")
 	for worker: Node3D in get_tree().get_nodes_in_group("farmers"):
 		if worker.get_parent() != get_parent(): continue
 		if worker.visible and new_cells.has(grid.world_to_grid(worker.global_position)):
 			return "A worker is here · Wait for them to move"
+	for runner: Node3D in get_tree().get_nodes_in_group("production_runners"):
+		if runner.get_parent() == get_parent() and runner.visible and new_cells.has(grid.world_to_grid(runner.global_position)):
+			return "An ingredient carrier is here · Wait for them to move"
 	if type in ["farmer_home", "woodcutter_home", "dairy_home", "fisherman_home", "cow_shed", "goat_shed"] and not walkable(origin + Vector2i(0, 1)):
 		return "Keep the new entrance or milk pickup clear"
 	if type == "builder_yard" and not walkable(origin + Vector2i(0, 2)):

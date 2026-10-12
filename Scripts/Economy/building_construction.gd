@@ -113,7 +113,7 @@ func advance(delta: float) -> void:
 		message = "Needs a roadside Builder Hut"
 		return
 	if not positioned or not services.work.walkable(services.work.grid.world_to_grid(services.global_position)):
-		services.global_position = services.work.world(hut.grid_position + Vector2i(0, 2))
+		services.global_position = services.work.world(hut.entrance_cell())
 		at_home = true
 		positioned = true
 	if not is_instance_valid(target) or target.is_queued_for_deletion() or target.construction.is_empty():
@@ -126,7 +126,7 @@ func advance(delta: float) -> void:
 			path.clear()
 			phase = "FETCHING" if not cargo.is_empty() else "IDLE"
 	if target == null:
-		var arrival := walk_to([hut.grid_position + Vector2i(0, 2)], delta)
+		var arrival := walk_to([hut.entrance_cell()], delta)
 		at_home = arrival == 1
 		message = "Builder resting" if at_home else "Builder returning home"
 		services.builder.pose("WALKING" if arrival == 0 else "IDLE", delta, 0, {})

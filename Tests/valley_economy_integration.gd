@@ -65,7 +65,7 @@ func run() -> void:
  var services: SoloServices = main.get_node("SoloServices")
  check(economy.reserve("alice", "dock-1", "builder", "Expand dock") and services.start_project("dock", "dock-1"), "shared timber and quoted builder labor book an infrastructure job")
  finish_project(services)
- check(boat.capacity() == 20 and economy.data().accounts.alice.money == 70, "builder earns labor when shared dock expansion completes")
+ check(boat.capacity() == 10 and economy.data().accounts.alice.money == 70, "builder earns labor when shared dock expansion completes")
  check(economy.choose_role("bob", "trader").begins_with("Profession selected"), "second character takes trader")
  inventory.resources["wheat"] = 5
  before = inventory.money
@@ -96,7 +96,7 @@ func run() -> void:
  economy.data().accounts.bob.money = 1000
  check(economy.purchase_upgrade("bob", "boat") and economy.purchase_upgrade("bob", "boat"), "trader can buy two personal cargo upgrades")
  economy.prepare_personal_boat("bob")
- check(economy.data().accounts.bob.money == 400 and inventory.money == shared_before_tools and boat.personal_cargo_limit == 20 and boat.capacity() == 20, "personal boat equipment uses personal money while trip capacity remains twenty")
+ check(economy.data().accounts.bob.money == 400 and inventory.money == shared_before_tools and boat.personal_cargo_limit == 20 and boat.capacity() == 10, "personal boat equipment uses personal money while trip capacity remains ten")
  check(not economy.purchase_upgrade("bob", "boat"), "personal boat upgrade stops at its advertised level")
  economy.data().accounts.bob.boat_hull = 30
  boat.hull_condition = 30

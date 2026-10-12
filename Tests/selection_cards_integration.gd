@@ -56,7 +56,7 @@ func run() -> void:
 	placement.inspected_cell = placement.inspected_building.grid_position
 	placement.has_inspection = true
 	ui.inspector.refresh()
-	check(ui.inspector.visible and ui.inspector.sell_button.visible and ui.inspector.status.visible, "selecting a building restores its actions and status")
+	check(ui.inspector.visible and ui.selection_actions.bar.visible and ui.selection_actions.remove_button.visible and ui.inspector.status.visible, "selecting a building restores its actions and status")
 	main.queue_free()
 	await process_frame
 	print("SELECTION CARDS RESULT: %s failures" % failures)

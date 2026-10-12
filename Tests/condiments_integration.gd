@@ -101,7 +101,7 @@ func run() -> void:
 	ui.market_category = "Imported supplies"
 	ui.open_menu("market")
 	check(ui.produce_cards.size() == 2 and ui.market_filters.visible, "imports filter shows just salt and spices")
-	check(ui.produce_cards["salt"]["quantity"].max_value == 20 and not ui.produce_cards["salt"]["order"].disabled and ui.produce_cards["salt"]["sell"].disabled, "zero-stock salt card allows ordering and blocks selling")
+	check(ui.produce_cards["salt"]["quantity"].max_value == 10 and not ui.produce_cards["salt"]["order"].disabled and ui.produce_cards["salt"]["sell"].disabled, "zero-stock salt card allows ordering and blocks selling")
 	ui.produce_cards["salt"]["quantity"].value = 3
 	check(ui.produce_cards["salt"]["order"].text.contains("$30"), "market order price tracks chosen quantity")
 	root.size = Vector2i(390, 844)

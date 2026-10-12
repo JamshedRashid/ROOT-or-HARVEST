@@ -30,8 +30,8 @@ func run() -> void:
 	placement.inspected_cell = pond.grid_position
 	placement.has_inspection = true
 	ui.inspector.refresh()
-	check(ui.inspector.sell_button.visible and ui.inspector.sell_button.text.contains("+$50"), "selected building exposes its selling refund")
-	ui.inspector.sell_button.pressed.emit()
+	check(ui.selection_actions.bar.visible and ui.selection_actions.remove_button.tooltip_text.contains("$50"), "selected building exposes its selling refund")
+	ui.selection_actions.remove_button.pressed.emit()
 	check(placement.pending_removals.has(pond) and not pond.is_queued_for_deletion() and inventory.money == before_money, "contextual Sell stages confirmation without changing the building")
 	ui.cancel_action.pressed.emit()
 	check(not placement.removal_mode and is_instance_valid(pond), "contextual selling can be canceled")

@@ -109,9 +109,13 @@ func sync_placement() -> void:
 	ctx.confirm_action.disabled = ctx.placement.removal_mode and ctx.placement.pending_removals.is_empty()
 	ctx.confirm_action.tooltip_text = "Enter: remove only selected buildings" if ctx.placement.removal_mode else "Enter: confirm and save placed buildings"
 	ctx.cancel_action.tooltip_text = "Escape: leave everything unchanged" if ctx.placement.removal_mode else "Escape: cancel placement and refund money and wood"
-	ctx.more_action.visible = not ctx.placement.removal_mode
+	ctx.more_action.visible = not ctx.placement.removal_mode and not is_instance_valid(ctx.placement.transform_actions.relocating)
 	ctx.remove_button.text = "Done removing" if ctx.placement.removal_mode else "Remove"
-	if ctx.placement.placement_mode_active:
+	if is_instance_valid(ctx.placement.transform_actions.relocating):
+		ctx.confirm_action.text = "Confirm move"
+		ctx.confirm_action.disabled = not ctx.placement.transform_actions.staged
+		ctx.hint.text = "Relocate · $%s · Choose destination, Confirm or Cancel" % ctx.placement.transform_actions.fee(ctx.placement.transform_actions.relocating)
+	elif ctx.placement.placement_mode_active:
 		var name_text: String = ctx.placement.selected_building_data.display_name
 		ctx.hint.text = "%s · %s placed · %s" % [name_text, ctx.placement.session_buildings.size(), ctx.placement.placement_reason if not ctx.placement.placement_reason.is_empty() else "Road beside footprint required" if ctx.placement.selected_building_data.road_required else "No road needed"]
 		if ctx.notification_remaining > 0: ctx.hint.text = ctx.notification_text

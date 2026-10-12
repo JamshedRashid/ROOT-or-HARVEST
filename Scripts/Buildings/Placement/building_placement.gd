@@ -11,6 +11,7 @@ var inspected_worker: Node3D
 var selection_outline: Node3D
 var inspected_cell := Vector2i.ZERO
 var has_inspection := false
+var transform_actions: BuildingTransform
 var click_start := Vector2.ZERO
 var click_pending := false
 var click_dragged := false
@@ -57,6 +58,7 @@ var building_removal: BuildingRemoval = BuildingRemoval.new(self)
 var crop_influence: CropInfluence = CropInfluence.new(self)
 
 func _ready() -> void:
+	transform_actions = BuildingTransform.new(self)
 	for message: String in catalog.validate(): push_error(message)
 	cow_data = catalog.building_for("cow_shed")
 	create_preview()
@@ -220,6 +222,7 @@ func stop_placement() -> void:
 		preview_building.visible = false
 
 func finish_placement() -> bool:
+	if is_instance_valid(transform_actions.relocating): return transform_actions.confirm()
 	for entry: Dictionary in session_buildings:
 		var item: Building = entry["building"]
 		if is_instance_valid(item) and item.building_data.road_required and not grid_manager.has_adjacent_road(item.grid_position, item.building_data.footprint):
@@ -247,6 +250,7 @@ func finish_placement() -> bool:
 
 
 func cancel_placement_session(save_after: bool = true) -> void:
+	transform_actions.cancel()
 	var refund_amount: int = 0
 
 	for entry: Dictionary in session_buildings:
@@ -292,12 +296,16 @@ func update_preview_color() -> void:
 	building_preview.update_preview_color()
 
 func placement_problem(cell: Vector2i, data: BuildingData) -> String:
+	if transform_actions != null and is_instance_valid(transform_actions.relocating): return transform_actions.problem(cell)
 	if data == null: return "Choose something to build"
 	if not grid_manager.can_place_footprint(cell, data.footprint): return "Needs clear space inside the farm"
 	if data.road_required and not grid_manager.has_adjacent_road(cell, data.footprint): return "Needs a road beside the footprint (not diagonally)"
 	return get_parent().get_node("FarmWork").placement_problem(cell, data.footprint, data.building_type)
 
 func place_building() -> void:
+	if is_instance_valid(transform_actions.relocating):
+		if mouse_is_on_ground: transform_actions.stage()
+		return
 	
 	if not placement_mode_active:
 		return

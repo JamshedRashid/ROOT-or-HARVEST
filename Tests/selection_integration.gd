@@ -52,6 +52,8 @@ func run() -> void:
 	await click(home_point)
 	check(placement.inspected_building == crop, "shop overlay prevents clicks reaching world")
 	ui.overlay.hide()
+	placement.clear_selection()
+	ui.inspector.refresh()
 	var tree: WoodTree = by_type("bamboo")
 	await click(camera.unproject_position(tree.global_position + Vector3(0, 1, 0)))
 	check(placement.inspected_building == tree, "natural trees are selectable")

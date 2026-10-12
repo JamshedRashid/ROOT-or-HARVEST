@@ -200,7 +200,7 @@ func recipe(cell: Vector2i, id: String, request_id: int) -> void:
 	person.last_request = request_id
 	var building: Building = room.world.get_node("GridManager").get_building(cell)
 	if building is ProductionBuilding:
-		ctx.action_reply.rpc_id(sender, "Production recipe selected." if building.choose_recipe(id) else "Recipe unavailable or could not be saved.")
+		ctx.action_reply.rpc_id(sender, "Production recipe selected." if building.start_recipe(id) else "Recipe unavailable or could not be saved.")
 		ctx.publish_world(code)
 
 func demolish(cell: Vector2i, request_id: int) -> void:

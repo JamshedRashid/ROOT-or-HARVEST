@@ -74,7 +74,7 @@ func destination(id: String) -> Vector2i:
  if id == "dock":
   return work.grid.world_to_grid(boat.home_position - Vector3(8, 0, 0))
  var home := yard()
- return home.grid_position + Vector2i(0, 2) if home != null else Vector2i(-1, -1)
+ return home.entrance_cell() if home != null else Vector2i(-1, -1)
 
 func available(id: String) -> bool:
  if construction.busy() or not job.is_empty() or boat.state != "IDLE" or not $"../BuildingPlacement".session_buildings.is_empty(): return false
@@ -93,7 +93,7 @@ func start_project(id: String, valley_task: String = "") -> bool:
  if id != "repair":
   var home := yard()
   if not construction.positioned or not work.walkable(work.grid.world_to_grid(global_position)):
-   global_position = work.world(home.grid_position + Vector2i(0, 2))
+   global_position = work.world(home.entrance_cell())
   construction.positioned = true
   path = work.route(global_position, [destination(id)])
   if path.is_empty():
@@ -194,7 +194,7 @@ func _process(delta: float) -> void:
  if id != "repair" and yard() != null:
   construction.positioned = true
   construction.path.clear()
-  path = work.route(global_position, [yard().grid_position + Vector2i(0, 2)])
+  path = work.route(global_position, [yard().entrance_cell()])
   returning = not path.is_empty()
 
 func walk_path(delta: float) -> void:
@@ -203,7 +203,7 @@ func walk_path(delta: float) -> void:
   returning = false
   return
  if not work.walkable(path[0]):
-  var goal := destination(str(job.id)) if busy() else yard().grid_position + Vector2i(0, 2) if yard() != null else Vector2i(-1, -1)
+  var goal := destination(str(job.id)) if busy() else yard().entrance_cell() if yard() != null else Vector2i(-1, -1)
   path = work.route(global_position, [goal])
   return
  var next := work.world(path[0])
@@ -237,7 +237,7 @@ func restore(data: Dictionary) -> void:
   if str(job.id) != "repair" and yard() != null:
    construction.positioned = true
    if not work.walkable(work.grid.world_to_grid(global_position)):
-    global_position = work.world(yard().grid_position + Vector2i(0, 2))
+    global_position = work.world(yard().entrance_cell())
    path = work.route(global_position, [destination(str(job.id))])
 
 

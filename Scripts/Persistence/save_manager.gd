@@ -77,7 +77,7 @@ func capture_state() -> Dictionary:
 		if checked.has(id):
 			continue
 		checked[id] = true
-		var entry := {"building_type": building.get_building_type(), "grid_x": building.grid_position.x, "grid_y": building.grid_position.y, "position_y": building.global_position.y}
+		var entry := {"building_type": building.get_building_type(), "grid_x": building.grid_position.x, "grid_y": building.grid_position.y, "position_y": building.global_position.y, "orientation": building.orientation}
 		if building is Crop or building is WoodTree:
 			entry["growth_progress"] = building.growth_progress
 		if building is WoodTree:
@@ -261,11 +261,15 @@ func find_space(preferred: Vector2i, footprint: Vector2i) -> Vector2i:
 	return candidates[0] if not candidates.is_empty() else Vector2i(-1, -1)
 
 func create_building(data: BuildingData, cell: Vector2i, entry: Dictionary) -> Building:
-	if not grid_manager.can_place_footprint(cell, data.footprint):
+	var orientation := posmod(int(entry.get("orientation", 0)), 4)
+	var footprint := Vector2i(data.footprint.y, data.footprint.x) if orientation % 2 else data.footprint
+	if not grid_manager.can_place_footprint(cell, footprint):
 		push_warning("No room to restore " + data.display_name + " at " + str(cell))
 		return null
 	var building := data.building_scene.instantiate() as Building
 	building.setup(cell, data)
+	building.apply_orientation(orientation)
+	data = building.building_data
 	building.set_meta("building_data", data)
 	building.legacy_road_exempt = bool(entry.get("legacy_road_exempt", false))
 	building.construction = entry.get("construction", {}).duplicate(true)

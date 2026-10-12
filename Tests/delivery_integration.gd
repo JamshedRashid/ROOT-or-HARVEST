@@ -1,5 +1,6 @@
 extends SceneTree
 var fixture_water: bool = true
+var fixture_production := true
 const TEST_SAVE := "user://harvest-delivery-integration-test.json"
 var main: Node3D
 var save: Node
@@ -56,6 +57,7 @@ func freeze() -> void:
 	main.get_node("BuildingPlacement").update_all_crop_speeds()
 	for node: Node in main.get_children():
 		node.set_process(false)
+		if fixture_production and node is ProductionBuilding: node.supply_logistics = false
 	for home: Building in all_buildings():
 		if home is FarmerHome and home.is_operational():
 			if not is_instance_valid(home.worker):
@@ -87,6 +89,9 @@ func add(type: String, cell: Vector2i, data: Dictionary = {}) -> Building:
 	var item: Building = save.create_building(save.get_building_data(type), cell, fixture)
 	if item != null:
 		item.set_process(false)
+		if fixture_production and item is ProductionBuilding:
+			item.enabled = true
+			item.supply_logistics = false
 		if type in ["goat_shed", "chicken_coop"]: item.feed_stock = 1
 		# Non-water suites model supplied farms; the dedicated water suite opts out.
 		if fixture_water and item.building_data.needs_drinking_water and not LivestockWater.supplied(item):
@@ -114,6 +119,9 @@ func place(type: String, cell: Vector2i) -> Building:
 	placement.current_position_is_valid = work.grid.can_place_footprint(cell, data.footprint) and work.placement_accessible(cell, data.footprint, type)
 	placement.place_building()
 	var created := work.grid.get_building(cell) as Building
+	if fixture_production and created is ProductionBuilding:
+		created.enabled = true
+		created.supply_logistics = false
 	return created if created != previous and created != null and created.get_building_type() == type else null
 func complete_building_sites() -> void:
 	var services: SoloServices = main.get_node("SoloServices")

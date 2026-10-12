@@ -214,6 +214,9 @@ func resize() -> void:
 func _process(_delta: float) -> void:
 	var world := current_world()
 	if world == null: return
+	var ui := world.get_node_or_null("UI")
+	if not main_menu_mode and valley_client == null and ui != null:
+		gear.visible = not ui.overlay.visible and not opened()
 	var shown := bool(labels_toggle.button_pressed)
 	for worker: Node in get_tree().get_nodes_in_group("farmers"):
 		if worker.get_parent() != world: continue

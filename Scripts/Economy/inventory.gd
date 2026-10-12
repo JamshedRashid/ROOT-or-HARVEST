@@ -60,7 +60,13 @@ func storage_reserved(kind: String, except_owner: Node = null) -> int:
 				var source: Building = node.target if is_instance_valid(node.target) else node.preferred_job
 				if is_instance_valid(source): goods = harvest_goods(source)
 		elif node is TradeBoat and node.state != "IDLE" and node.trade_mode == "buy": goods = {node.item_id: node.quantity}
-		if node is ProductionBuilding and not node.batch.is_empty(): goods = node.batch.outputs
+		if node is ProductionBuilding:
+			for id: String in node.supplies:
+				if storage_kind(id) == kind: count += int(node.supplies[id])
+			if is_instance_valid(node.supply_runner):
+				for id: String in node.supply_runner.cargo:
+					if storage_kind(id) == kind: count += int(node.supply_runner.cargo[id])
+			if not node.batch.is_empty(): goods = node.batch.outputs
 		for id: String in goods:
 			if storage_kind(id) == kind: count += int(goods[id])
 	# Workshops are children of the world, as are restored workers.

@@ -43,7 +43,7 @@ func _ready() -> void:
 	add_child(home_label)
 
 func door_cell() -> Vector2i:
-	return grid_position + Vector2i(0, 1)
+	return entrance_cell()
 
 func _process(_delta: float) -> void:
 	if is_operational() and road_access_active() and not is_instance_valid(worker):

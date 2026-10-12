@@ -1,7 +1,9 @@
 extends Node
 class_name DayNightCycle
 
-@export var cycle_seconds: float = 600.0
+const DEFAULT_CYCLE_SECONDS := 3600.0
+const TIMING_VERSION := 2
+@export var cycle_seconds: float = DEFAULT_CYCLE_SECONDS
 @export var enabled: bool = true
 var day_fraction: float = 0.25
 var day: int = 1
@@ -18,6 +20,7 @@ func _ready() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_sky_contribution = 0.0
 	sun.directional_shadow_max_distance = 180.0
+	sun.directional_shadow_blend_splits = true
 	apply_lighting()
 
 func sun_direction() -> Vector3:
@@ -75,11 +78,11 @@ func shade_multiplier(cell: Vector2i, building: Building, profile: Array[float])
 	return result
 
 func save_state() -> Dictionary:
-	return {"fraction": day_fraction, "day": day, "seconds": cycle_seconds}
+	return {"fraction": day_fraction, "day": day, "seconds": cycle_seconds, "timing_version": TIMING_VERSION}
 
 func restore(data: Dictionary) -> void:
 	var fraction := float(data.get("fraction", 0.25))
 	day_fraction = fposmod(fraction, 1.0) if is_finite(fraction) else 0.25
 	day = maxi(1, int(data.get("day", 1)))
-	cycle_seconds = clampf(float(data.get("seconds", 600.0)), 30, 3600)
+	cycle_seconds = clampf(float(data.get("seconds", DEFAULT_CYCLE_SECONDS)), 30, 7200) if int(data.get("timing_version", 1)) >= TIMING_VERSION else DEFAULT_CYCLE_SECONDS
 	apply_lighting()

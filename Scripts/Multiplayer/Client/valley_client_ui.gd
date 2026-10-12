@@ -241,7 +241,7 @@ func apply_world(data: Dictionary) -> void:
 		pivot.camera.size = 48
 	var entries: Array = data.get("buildings", [])
 	var keys: Array[String] = []
-	for entry: Dictionary in entries: keys.append("%s:%s:%s" % [entry.get("building_type", ""), entry.get("grid_x", 0), entry.get("grid_y", 0)])
+	for entry: Dictionary in entries: keys.append("%s:%s:%s:%s" % [entry.get("building_type", ""), entry.get("grid_x", 0), entry.get("grid_y", 0), entry.get("orientation", 0)])
 	keys.sort()
 	var signature := "|".join(keys)
 	if signature == applied_layout:

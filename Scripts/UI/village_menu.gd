@@ -187,7 +187,7 @@ func open_menu(next_mode: String) -> void:
 			quantity.get_line_edit().add_theme_stylebox_override("normal", ctx.style(Color("ececde"), 10))
 			row.add_child(quantity)
 			var sell := ctx.button("Send", func(): ctx.sell_produce(item, int(quantity.value)), true)
-			var all := ctx.button("Load 20", func(): ctx.sell_produce(item, mini(ctx.get_parent().get_node("TradeBoat").capacity(), ctx.inventory.get_resource_amount(item.item_id))))
+			var all := ctx.button("Load 10", func(): ctx.sell_produce(item, mini(ctx.get_parent().get_node("TradeBoat").capacity(), ctx.inventory.get_resource_amount(item.item_id))))
 			for action: Button in [sell, all]:
 				action.custom_minimum_size = Vector2(76, 48)
 				action.add_theme_font_size_override("font_size", 14)

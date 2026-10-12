@@ -56,6 +56,8 @@ var map_inventory: Control
 var building_previews: Dictionary = {}
 var gameplay_settings: InGameSettings
 var inspector: PanelContainer
+var selection_actions: BuildingActions
+var trade_screen: TradeScreen
 var opening_guide: Node
 var dock_link: Button
 
@@ -137,6 +139,12 @@ func _ready() -> void:
 	inspector = preload("res://Scripts/UI/cell_inspector.gd").new()
 	inspector.ui = self
 	root_control.add_child(inspector)
+	selection_actions = BuildingActions.new()
+	selection_actions.ui = self
+	root_control.add_child(selection_actions)
+	trade_screen = TradeScreen.new()
+	trade_screen.ui = self
+	overlay.add_child(trade_screen)
 	get_viewport().size_changed.connect(resize)
 	inventory.money_changed.connect(func(_amount: int): refresh())
 	inventory.resource_changed.connect(func(_id: String, _amount: int): refresh())
@@ -162,7 +170,10 @@ func card(title: String, detail: String, icon_texture: Texture2D, large_preview:
 	return village_menu.card(title, detail, icon_texture, large_preview)
 
 func open_menu(next_mode: String) -> void:
+	if selection_actions != null: selection_actions.close_recipes()
+	if trade_screen != null: trade_screen.close()
 	village_menu.open_menu(next_mode)
+	if next_mode == "market" and market_category != "Imported supplies": trade_screen.open()
 
 func buy_building(data: BuildingData) -> void:
 	if inventory.money < data.build_cost or not inventory.has_resources(data.resource_costs):
@@ -242,6 +253,7 @@ func toggle_removal() -> void:
 
 func sync_placement() -> void:
 	village_hud.sync_placement()
+	if selection_actions != null: selection_actions.refresh()
 
 func refresh() -> void:
 	money.text = "$%s" % inventory.money

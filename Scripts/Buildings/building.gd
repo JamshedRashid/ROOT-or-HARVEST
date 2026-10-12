@@ -10,6 +10,8 @@ var placement_confirmed: bool = true
 var legacy_road_exempt: bool = false
 var drinking_water: int = 0
 var feed_stock: int = 0
+var orientation := 0
+var base_footprint := Vector2i.ONE
 
 var grid_position: Vector2i = Vector2i.ZERO
 
@@ -20,6 +22,7 @@ func setup(
 ) -> void:
 	grid_position = new_grid_position
 	building_data = new_building_data
+	if building_data != null: base_footprint = building_data.footprint
 
 	if building_data == null:
 		push_warning("No BuildingData assigned to " + name)
@@ -120,3 +123,22 @@ func construction_status() -> String:
 		parts.append("%s/%s %s delivered" % [construction.delivered.get(id, 0), building_data.resource_costs[id], id.replace("_", " ")])
 	var services := get_parent().get_node("SoloServices")
 	return String.chr(10).join(parts) + "\n" + (services.construction.message if services.construction.target == self else "Queued for builder") + "\n%ss building work remaining" % ceili(float(construction.duration) - float(construction.elapsed))
+
+func apply_orientation(value: int) -> void:
+	orientation = posmod(value, 4)
+	rotation.y = -orientation * PI / 2.0
+	var footprint := Vector2i(base_footprint.y, base_footprint.x) if orientation % 2 else base_footprint
+	if building_data.footprint != footprint:
+		building_data = building_data.duplicate()
+		building_data.footprint = footprint
+	set_meta("building_data", building_data)
+
+func local_cell(offset: Vector2i) -> Vector2i:
+	match orientation:
+		1: return grid_position + Vector2i(base_footprint.y - 1 - offset.y, offset.x)
+		2: return grid_position + Vector2i(base_footprint.x - 1 - offset.x, base_footprint.y - 1 - offset.y)
+		3: return grid_position + Vector2i(offset.y, base_footprint.x - 1 - offset.x)
+	return grid_position + offset
+
+func entrance_cell() -> Vector2i:
+	return local_cell(Vector2i(0, 2) if get_building_type() == "builder_yard" else Vector2i(0, 1))
