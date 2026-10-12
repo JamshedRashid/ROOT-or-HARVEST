@@ -15,6 +15,7 @@ names.append("dairy_logistics")
 names.append("continuous_jobs")
 names.append("day_night")
 names.append("new_plants")
+names.append("tea_dairy")
 names.extend(["production_supply", "building_transform", "building_actions", "windmill", "storage_routes"])
 for name in names:
  log = out / ("regression-" + name + ".log")

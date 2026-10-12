@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="data"]
+[resource]
+script = ExtResource("data")
+recipe_id = "condensed_milk"
+display_name = "Condensed Milk"
+inputs = {"milk": 2, "sugar": 1, "wood": 1}
+outputs = {"condensed_milk": 1}
+duration = 60.0

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="data"]
+[resource]
+script = ExtResource("data")
+recipe_id = "cream"
+display_name = "Cream (Malai)"
+inputs = {"milk": 3, "wood": 1}
+outputs = {"cream": 1}
+duration = 60.0

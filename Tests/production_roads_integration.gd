@@ -25,9 +25,9 @@ func run() -> void:
 	freeze()
 	boat.set_process(false)
 	inventory.resources["wood"] = 200
-	check(placement.catalog.buildings.size() == 40 and placement.catalog.produce.size() == 39, "catalog includes mill, bakery, flour and bread")
+	check(placement.catalog.buildings.size() == 44 and placement.catalog.produce.size() == 49, "catalog includes mill, bakery, flour and bread")
 	for data: BuildingData in placement.catalog.buildings:
-		var expected: bool = data.building_type in ["farmer_home", "woodcutter_home", "dairy_home", "cow_shed", "goat_shed", "large_building", "dairy_store", "woodshed", "mill", "bakery", "rice_mill", "jute_workshop", "oil_mill", "gur_workshop", "feed_mill", "tomato_workshop", "pickle_workshop", "dairy_workshop", "chicken_coop", "fermentation_workshop", "fish_kitchen", "fisherman_home", "builder_yard"]
+		var expected: bool = data.building_type in ["farmer_home", "woodcutter_home", "dairy_home", "cow_shed", "goat_shed", "large_building", "dairy_store", "woodshed", "mill", "bakery", "rice_mill", "jute_workshop", "oil_mill", "gur_workshop", "feed_mill", "tomato_workshop", "pickle_workshop", "dairy_workshop", "chicken_coop", "fermentation_workshop", "fish_kitchen", "fisherman_home", "builder_yard", "tea_stall"]
 		check(data.road_required == expected, "road requirement correct for " + data.building_type)
 		if expected:
 			check(placement.placement_problem(Vector2i(20, 20), data).contains("road"), "each building type rejects no-road placement")

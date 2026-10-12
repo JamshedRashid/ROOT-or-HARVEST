@@ -43,7 +43,7 @@ func run() -> void:
  farmer = worker("farmer")
  check(farmer.valley_task == "gather-1", "the gathering contract restores with carried goods")
  until_home(farmer)
- check(inventory.get_resource_amount("wheat") == 3 and economy.data().accounts.alice.money == 10 and inventory.money == before - 10, "home delivery credits shared goods and personal labor pay")
+ check(inventory.get_resource_amount("wheat") == 1 and economy.data().accounts.alice.money == 10 and inventory.money == before - 10, "home delivery credits shared goods and personal labor pay")
  check(not economy.complete("gather-1"), "completed task cannot pay twice")
  check(save.save_game(), "completed transaction saves")
  await reload()

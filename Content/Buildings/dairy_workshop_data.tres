@@ -6,14 +6,17 @@
 [ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="recipe_script"]
 [ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
 
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_condensed_milk.tres" id="condensed"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_cream.tres" id="cream"]
+
 [resource]
 script = ExtResource("data")
-recipes = Array[ExtResource("recipe_script")]([ExtResource("butter")])
+recipes = Array[ExtResource("recipe_script")]([ExtResource("condensed"), ExtResource("cream"), ExtResource("butter")])
 resource_costs = {
 "rope": 2,
 "wood": 12
 }
-description = "2 delivered milk → 1 butter / 25s."
+description = "Makes Condensed Milk and Cream in 60s, and Butter from cream, salt and sugar in 120s. Workers collect ingredients and deliver finished goods to the Storehouse."
 menu_category = "Production"
 icon = ExtResource("icon")
 display_name = "Dairy Workshop"

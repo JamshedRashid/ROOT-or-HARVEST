@@ -44,6 +44,7 @@ func run() -> void:
   tick(keeper, 1)
   if inventory.get_resource_amount("milk") > 0: break
  check(inventory.get_resource_amount("milk") == 1 and work.grid.world_to_grid(keeper.global_position) in work.access_cells(store), "milk arrives at general Storehouse")
+ inventory.add_resource("wheat", 1)
  mill.start_recipe("default")
  for i in range(4000):
   mill._process(0.1)

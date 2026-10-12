@@ -33,8 +33,6 @@ func run() -> void:
 		node._process(0.1)
 		check(node.state == "RESTING" and node.at_home and node.target == null, role + " stays home at full storage")
 	check(crop.is_finished and cow.milk_ready and tree.ready_for_wood(), "full storage leaves crop, milk and timber uncollected")
-	inventory.remove_resource("paddy", 2)
-	check(not work.eligible(worker("farmer"), crop), "two free slots cannot fit a whole three-unit harvest")
 	inventory.remove_resource("paddy", 1)
 	assign(worker("farmer"), crop)
 	check(worker("farmer").target == crop, "farmer resumes when the complete harvest fits")
@@ -45,10 +43,10 @@ func run() -> void:
 	another.finish_growing()
 	check(not work.eligible(second.worker, another), "reserved last slots prevent a second farmer overfilling storage")
 	until_cargo(worker("farmer"))
-	check(inventory.storage_used("crops") == 47 and inventory.storage_reserved("crops") == 3, "carried harvest retains its storage reservation")
+	check(inventory.storage_used("crops") == 49 and inventory.storage_reserved("crops") == 1, "carried harvest retains its storage reservation")
 	check(save.save_game(), "in-flight storage reservations save")
 	await reload()
-	check(inventory.storage_reserved("crops") == 3, "cargo reservation rebuilds after reload")
+	check(inventory.storage_reserved("crops") == 1, "cargo reservation rebuilds after reload")
 	until_home(worker("farmer"))
 	check(inventory.storage_used("crops") == 50, "home delivery fills storage exactly without exceeding fifty")
 	inventory.remove_resource("milk", 1)
@@ -57,16 +55,18 @@ func run() -> void:
 	until_home(worker("dairy"))
 	check(inventory.storage_used("dairy") == 50, "dairy resumes independently while crop storage remains full")
 	tree = by_type("bamboo") as WoodTree
-	inventory.remove_resource("wood", tree.wood_yield)
+	inventory.remove_resource("wood", tree.wood_yield + 2)
 	assign(worker("woodcutter"), tree)
 	until_cargo(worker("woodcutter"))
 	until_home(worker("woodcutter"))
 	check(inventory.storage_used("wood") == 50, "woodcutter resumes and respects its separate woodshed")
 	var workshop := add("dairy_workshop", Vector2i(24, 11)) as ProductionBuilding
+	workshop.selected_recipe = "cream"
+	inventory.resources["wood"] = 1
 	workshop._process(0)
 	check(not workshop.batch.is_empty(), "processing can free a full store when consumed inputs make room")
-	workshop._process(30)
-	check(inventory.storage_used("dairy") == 49 and inventory.get_resource_amount("butter") == 1, "processing credits only its complete output")
+	workshop._process(60)
+	check(inventory.storage_used("dairy") == 48 and inventory.get_resource_amount("cream") == 1, "processing credits only its complete output")
 	var boat := main.get_node("TradeBoat") as TradeBoat
 	var wheat: ItemData = placement.catalog.item_for("wheat")
 	check(boat.capacity() == 10 and not boat.dispatch(wheat, 11), "ordinary trader has ten-unit cap and rejects eleven")

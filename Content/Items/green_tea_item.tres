@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/item_data.gd" id="script"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/green_tea.svg" id="icon"]
+[resource]
+script = ExtResource("script")
+item_id = "green_tea"
+display_name = "Green Tea"
+sell_price = 20
+storage_category = "dairy"
+icon = ExtResource("icon")

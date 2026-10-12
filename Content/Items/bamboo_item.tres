@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/item_data.gd" id="script"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/bamboo.svg" id="icon"]
+[resource]
+script = ExtResource("script")
+item_id = "bamboo"
+display_name = "Bamboo"
+sell_price = 3
+storage_category = "wood"
+icon = ExtResource("icon")

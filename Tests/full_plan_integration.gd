@@ -41,7 +41,7 @@ func run() -> void:
 	boat = main.get_node("TradeBoat")
 	freeze()
 	boat.set_process(false)
-	check(placement.catalog.buildings.size() == 40 and placement.catalog.produce.size() == 39, "all concrete crops/buildings/goods exist")
+	check(placement.catalog.buildings.size() == 44 and placement.catalog.produce.size() == 49, "all concrete crops/buildings/goods exist")
 	for id: String in ["paddy", "jute", "mustard", "potatoes", "corn", "lentils", "tomatoes", "cucumbers", "crop", "sugarcane"]:
 		var crop := place(id, Vector2i(7, 12)) as Crop
 		check(placement.finish_placement(), id + " actual crop purchase confirms")
@@ -63,6 +63,8 @@ func run() -> void:
 		farmer = worker("farmer")
 		until_home(farmer)
 		check(inventory.get_resource_amount(goods) == before + yield_amount, id + " credits only after delivery")
+		# Supply subsequent recipe fixtures after verifying the single-unit harvest.
+		inventory.add_resource(goods, 2)
 		crop = by_type(id) as Crop
 		placement.remove_crop_reference(crop)
 		work.grid.remove_building(crop.grid_position)
@@ -132,7 +134,11 @@ func run() -> void:
 	until_cargo(dairy)
 	until_home(dairy)
 	check(inventory.get_resource_amount("milk") == 1 and not cow.feed_reserved, "fed cow milk delivered to Dairy Store")
-	inventory.add_resource("milk", 1)
+	inventory.add_resource("milk", 5)
+	await produce("dairy_workshop", "cream")
+	await produce("dairy_workshop", "cream")
+	inventory.add_resource("salt", 2)
+	inventory.add_resource("sugar", 1)
 	await produce("dairy_workshop", "butter")
 	inventory.add_resource("wheat", 1)
 	await produce("mill", "default")
@@ -166,7 +172,7 @@ func run() -> void:
 	check(save.save_game(), "expanded town final save")
 	await boat_reload()
 	ui.open_menu("market")
-	check(ui.produce_cards.size() == 39, "expanded goods all accessible in market")
+	check(ui.produce_cards.size() == 49, "expanded goods all accessible in market")
 	print("FULL PLAN RESULT: ", failures, " failures")
 	main.queue_free()
 	await process_frame

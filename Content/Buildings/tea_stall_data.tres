@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/TeaStallVisual.tscn" id="visual"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/regular_tea.svg" id="icon"]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="recipes"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_green_tea.tres" id="green"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_regular_tea.tres" id="regular"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_masala_tea.tres" id="masala"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_malai_tea.tres" id="malai"]
+[resource]
+script = ExtResource("data")
+building_type = "tea_stall"
+display_name = "Tea Stall"
+description = "A roadside bamboo and wood tea stall. Makes Green Tea, Regular Tea, Masala Tea and Malai Tea. Workers collect ingredients from the Silo and Storehouse, then deliver finished tea to the Storehouse."
+menu_category = "Production"
+build_cost = 0
+resource_costs = {"wood": 6, "bamboo": 4, "rope": 2}
+footprint = Vector2i(2, 2)
+building_scene = ExtResource("scene")
+visual_scene = ExtResource("visual")
+icon = ExtResource("icon")
+preview_size = Vector3(3.6, 0.2, 3.6)
+shade_size = "small"
+recipes = Array[ExtResource("recipes")]([ExtResource("green"), ExtResource("regular"), ExtResource("masala"), ExtResource("malai")])

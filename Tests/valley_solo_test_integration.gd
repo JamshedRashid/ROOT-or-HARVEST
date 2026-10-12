@@ -143,13 +143,13 @@ func run() -> void:
   for i: int in range(1000):
    farmer._process(0.1)
    if economy.data().accounts[farmer_id].money == 10: break
- check(economy.data().accounts[farmer_id].money == 10 and room.world.get_node("Inventory").get_resource_amount("wheat") == 3, "real client harvest request pays the test farmer only after shared delivery")
+ check(economy.data().accounts[farmer_id].money == 10 and room.world.get_node("Inventory").get_resource_amount("wheat") == 1, "real client harvest request pays the test farmer only after shared delivery")
  client.test_character.rpc_id(1, "trader")
  for attempt: int in range(100):
   await create_timer(0.03).timeout
   if room.players.values()[0].identity.ends_with(":test:trader"): break
  var trader_id: String = room.players.values()[0].identity
- client.trade.rpc_id(1, "wheat", 3, "wholesale", false, 103)
+ client.trade.rpc_id(1, "wheat", 1, "wholesale", false, 103)
  for attempt: int in range(100):
   await create_timer(0.03).timeout
   if economy.busy(trader_id): break

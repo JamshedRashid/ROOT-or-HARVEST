@@ -209,9 +209,10 @@ func collect_into_cargo() -> void:
 		var amount: int = target.catch_fish()
 		if amount > 0: cargo["fish"] = amount
 	elif target is WoodTree:
+		var goods: Dictionary = target.harvest_goods()
 		var amount: int = target.try_chop()
 		if amount > 0:
-			cargo["wood"] = amount
+			cargo.merge(goods, true)
 	release_job()
 	state = "STANDING"
 	action_remaining = DURATIONS["STANDING"]

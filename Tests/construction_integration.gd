@@ -131,7 +131,7 @@ func run() -> void:
 	work.grid.remove_building(woodshed.grid_position)
 	woodshed.queue_free()
 	step(20)
-	check(services.construction.message.contains("storage") and services.construction.cargo.is_empty(), "missing material storage pauses construction safely")
+	check(services.construction.message.contains("Woodshed") and services.construction.cargo.is_empty(), "missing material storage pauses construction safely")
 	add("woodshed", Vector2i(11, 9))
 	wait_for_cargo()
 	var deposited: Dictionary = blocked.construction.delivered.duplicate(true)
