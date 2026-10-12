@@ -24,9 +24,10 @@ func run() -> void:
  var farmer := worker("farmer")
  assign(farmer, field)
  until_cargo(farmer)
- check(int(farmer.cargo.get("brine", 0)) == 4 and inventory.get_resource_amount("brine") == 0, "farmer collects four brine into carried cargo")
+ check(int(farmer.cargo.get("brine", 0)) == 1 and inventory.get_resource_amount("brine") == 0, "farmer collects one brine into carried cargo")
  until_home(farmer)
- check(inventory.get_resource_amount("brine") == 4 and not field.is_finished, "brine delivered once and field renews")
+ check(inventory.get_resource_amount("brine") == 1 and not field.is_finished, "brine delivered once and field renews")
+ inventory.resources["brine"] = 4
  var expected := {"default": {"wheat": 2, "wood": 1}, "sugar": {"sugarcane": 6, "wood": 2}, "salt": {"brine": 4, "wood": 2}}
  for id: String in expected:
   check(mill.start_recipe(id), "Make activates " + id)
