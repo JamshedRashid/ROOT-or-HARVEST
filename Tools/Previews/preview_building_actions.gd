@@ -25,6 +25,8 @@ func run() -> void:
  main.get_node("CameraPivot").navigation.hide()
  main.get_node("TownPlayer").controls.hide()
  var mill := add("mill", Vector2i(16, 16)) as ProductionBuilding
+ var salt_field := add("brine_field", Vector2i(19, 16)) as Crop
+ salt_field.finish_growing()
  main.get_node("CameraPivot").global_position = work.world(mill.grid_position)
  main.get_node("CameraPivot").camera.size = 36
  placement.inspected_building = mill

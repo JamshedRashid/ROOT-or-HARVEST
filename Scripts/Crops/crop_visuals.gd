@@ -10,6 +10,15 @@ static func build(stages: Array[Node3D], profile: CropVisualProfile) -> void:
 		if profile.stage_scenes.size() == stages.size():
 			stage.add_child(profile.stage_scenes[index].instantiate())
 			continue
+		if profile.brine_field:
+			FarmVisuals.box(stage, Vector3(0, -0.08, 0), Vector3(3.3, 0.14, 3.3), Color("e4cc76"))
+			FarmVisuals.box(stage, Vector3(0, 0.015, 0), Vector3(2.9, 0.06, 2.9), Color("e9eddb"))
+			FarmVisuals.box(stage, Vector3(0, 0.055, 0), Vector3(2.65, 0.04, 2.65), Color("86c9d3"))
+			for crystal: int in range(index * 3):
+				var x := -0.9 + (crystal % 3) * 0.85
+				var z := -0.9 + (crystal / 3) * 0.75
+				FarmVisuals.box(stage, Vector3(x, 0.1, z), Vector3(0.45 + (crystal % 2) * 0.15, 0.07, 0.4), Color("f5f3df"))
+			continue
 		FarmVisuals.box(stage, Vector3(0, -0.12, 0), Vector3(3.3, 0.16, 3.3), Color("73964b"))
 		FarmVisuals.box(stage, Vector3(0, -0.04, 0), Vector3(2.9, 0.12, 2.9), profile.soil_color)
 		for furrow: int in range(4):

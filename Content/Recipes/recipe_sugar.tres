@@ -3,7 +3,7 @@
 [resource]
 script = ExtResource("data")
 recipe_id = "sugar"
-display_name = "Cane Sugar"
-inputs = {"sugarcane": 2}
+display_name = "Sugar"
+inputs = {"sugarcane": 6, "wood": 2}
 outputs = {"sugar": 1}
 duration = 30.0

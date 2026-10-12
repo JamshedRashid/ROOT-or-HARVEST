@@ -137,8 +137,9 @@ func open_recipes(item: Building) -> void:
 	if recipes.is_empty(): recipes.append(factory.active_recipe())
 	for recipe: Dictionary in recipes:
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(300, 430)
-		card.add_theme_stylebox_override("panel", ui.style(Color("edf4e9"), 22, Color("548da3")))
+		var windmill := factory.get_building_type() == "mill"
+		card.custom_minimum_size = Vector2(clampf((get_viewport().get_visible_rect().size.x - 96) / 3, 300, 390) if windmill else 300, 430)
+		card.add_theme_stylebox_override("panel", ui.style(Color.WHITE if windmill else Color("edf4e9"), 22, Color("548da3")))
 		recipes_row.add_child(card)
 		var body := VBoxContainer.new()
 		body.add_theme_constant_override("separation", 14)
@@ -147,37 +148,42 @@ func open_recipes(item: Building) -> void:
 		var product := ui.catalog.item_for(item_id)
 		var title := ui.label(product.display_name if product != null else item_id.capitalize(), 25, Color("b56d42"))
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		body.add_child(title)
+		if windmill:
+			var header := PanelContainer.new()
+			header.add_theme_stylebox_override("panel", ui.style(Color("f1e375"), 14))
+			title.add_theme_color_override("font_color", Color("c96a42"))
+			header.add_child(title)
+			body.add_child(header)
+		else: body.add_child(title)
 		var preview := TextureRect.new()
 		preview.texture = product.icon if product != null else null
 		preview.custom_minimum_size = Vector2(0, 120)
 		preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		body.add_child(preview)
-		var time := ui.label("◷ " + BuildingEffects.timer(float(recipe.duration)), 21, Color("2695b3"))
+		var time := ui.label("◷ " + ("%s secs" % int(recipe.duration) if windmill else BuildingEffects.timer(float(recipe.duration))), 21, Color("2695b3"))
 		time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		body.add_child(time)
 		var ingredient_panel := PanelContainer.new()
 		ingredient_panel.add_theme_stylebox_override("panel", ui.style(Color("c9eef0"), 18))
 		body.add_child(ingredient_panel)
-		var ingredients := HBoxContainer.new()
-		ingredients.alignment = BoxContainer.ALIGNMENT_CENTER
-		ingredients.add_theme_constant_override("separation", 24)
+		var ingredients := VBoxContainer.new()
+		ingredients.add_theme_constant_override("separation", 10)
 		ingredient_panel.add_child(ingredients)
 		for id: String in recipe.inputs:
-			var column := VBoxContainer.new()
-			ingredients.add_child(column)
+			var row := HBoxContainer.new()
+			ingredients.add_child(row)
 			var source := ui.catalog.item_for(id)
 			var picture := TextureRect.new()
 			picture.texture = source.icon if source != null else null
-			picture.custom_minimum_size = Vector2(44, 44)
+			picture.custom_minimum_size = Vector2(30, 30)
 			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			column.add_child(picture)
-			var amount := ui.label(str(recipe.inputs[id]), 20)
-			amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			column.add_child(amount)
-			column.tooltip_text = source.display_name if source != null else id
+			row.add_child(picture)
+			var amount := ui.label("%s %s" % [recipe.inputs[id], source.display_name if source != null else id], 22 if windmill else 18)
+			amount.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			amount.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(amount)
 		var note := ui.label("Produces " + factory.goods_text(recipe.outputs), 14)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.add_child(note)

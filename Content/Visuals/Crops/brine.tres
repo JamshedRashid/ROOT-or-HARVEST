@@ -1,0 +1,5 @@
+[gd_resource type="Resource" script_class="CropVisualProfile" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/crop_visual_profile.gd" id="data"]
+[resource]
+script = ExtResource("data")
+brine_field = true

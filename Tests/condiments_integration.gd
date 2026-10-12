@@ -61,15 +61,15 @@ func run() -> void:
 	boat = main.get_node("TradeBoat")
 	freeze()
 	boat.set_process(false)
-	check(placement.catalog.buildings.size() == 39 and placement.catalog.produce.size() == 38, "condiment catalog has workshop and six new goods")
-	await harvest("sugarcane", 2)
+	check(placement.catalog.buildings.size() == 40 and placement.catalog.produce.size() == 39, "condiment catalog has workshop and six new goods")
+	await harvest("sugarcane", 6)
 	await harvest("tomatoes", 1)
 	await harvest("cucumbers", 1)
 	await harvest("mustard", 1)
 	inventory.money = 10000
 	inventory.resources["wood"] = 200
 	inventory.resources["rope"] = 10
-	var types: Array[String] = ["gur_workshop", "fermentation_workshop", "oil_mill", "tomato_workshop", "pickle_workshop"]
+	var types: Array[String] = ["mill", "fermentation_workshop", "oil_mill", "tomato_workshop", "pickle_workshop"]
 	for i: int in range(types.size()):
 		var cell := Vector2i(15 + i * 3, 20)
 		add("mud-road", cell + Vector2i(0, -1))
@@ -77,9 +77,9 @@ func run() -> void:
 		check(building != null and placement.finish_placement(), types[i] + " shop purchase with road confirms")
 		complete_building_sites()
 		building.set_process(false)
-	check(factory("gur_workshop").active_recipe().id == "gur" and factory("tomato_workshop").active_recipe().id == "sauce" and factory("pickle_workshop").active_recipe().id == "pickles", "existing workshops keep original default recipes")
-	await produce("gur_workshop", "sugar")
-	await produce("gur_workshop", "sugar")
+	check(factory("mill").active_recipe().id == "default" and factory("tomato_workshop").active_recipe().id == "sauce" and factory("pickle_workshop").active_recipe().id == "pickles", "existing workshops keep original default recipes")
+	await produce("mill", "sugar")
+	await produce("mill", "sugar")
 	await produce("fermentation_workshop", "vinegar")
 	await produce("oil_mill", "oil")
 	var tomato := factory("tomato_workshop")

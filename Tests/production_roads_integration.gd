@@ -25,7 +25,7 @@ func run() -> void:
 	freeze()
 	boat.set_process(false)
 	inventory.resources["wood"] = 200
-	check(placement.catalog.buildings.size() == 39 and placement.catalog.produce.size() == 38, "catalog includes mill, bakery, flour and bread")
+	check(placement.catalog.buildings.size() == 40 and placement.catalog.produce.size() == 39, "catalog includes mill, bakery, flour and bread")
 	for data: BuildingData in placement.catalog.buildings:
 		var expected: bool = data.building_type in ["farmer_home", "woodcutter_home", "dairy_home", "cow_shed", "goat_shed", "large_building", "dairy_store", "woodshed", "mill", "bakery", "rice_mill", "jute_workshop", "oil_mill", "gur_workshop", "feed_mill", "tomato_workshop", "pickle_workshop", "dairy_workshop", "chicken_coop", "fermentation_workshop", "fish_kitchen", "fisherman_home", "builder_yard"]
 		check(data.road_required == expected, "road requirement correct for " + data.building_type)
@@ -92,8 +92,8 @@ func run() -> void:
 	mill = factory("mill")
 	bakery = factory("bakery")
 	check(absf(float(mill.batch.elapsed) - 7) < 0.1 and inventory.get_resource_amount("wheat") == 4, "partial batch reload resumes progress without consuming twice")
-	mill._process(13)
-	check(inventory.get_resource_amount("flour") == 1 and mill.batch.is_empty(), "20-second mill batch produces exactly one flour")
+	mill._process(23)
+	check(inventory.get_resource_amount("flour") == 1 and mill.batch.is_empty(), "30-second windmill batch produces exactly one flour")
 	bakery._process(0)
 	check(bakery.batch.is_empty() and inventory.get_resource_amount("flour") == 1, "bakery cannot consume an incomplete two-flour recipe")
 	mill.set_enabled(false)
@@ -105,7 +105,7 @@ func run() -> void:
 	check(not mill.enabled and inventory.get_resource_amount("flour") == 1, "pause and completed output survive repeated loads")
 	mill.set_enabled(true)
 	mill._process(0)
-	mill._process(20)
+	mill._process(30)
 	mill.set_enabled(false)
 	check(inventory.get_resource_amount("flour") == 2 and inventory.get_resource_amount("wheat") == 2, "second mill batch preserves exact quantities")
 	bakery._process(0)
@@ -144,7 +144,7 @@ func run() -> void:
 	work.grid.remove_building(competing.grid_position)
 	competing.queue_free()
 	var pending := place("crop", Vector2i(27, 27))
-	mill._process(20)
+	mill._process(30)
 	check(float(mill.batch.elapsed) == 0 and inventory.get_resource_amount("flour") == 0, "production waits during pending placement to keep transactions durable")
 	placement.cancel_placement_session()
 	remove_at(mill.grid_position)

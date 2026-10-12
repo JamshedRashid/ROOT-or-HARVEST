@@ -1,6 +1,7 @@
 extends Resource
 class_name CropVisualProfile
 
+@export var brine_field := false
 @export var soil_color := Color("73543a")
 @export var stem_color := Color("628343")
 @export var mature_stem_color := Color("ccaa58")

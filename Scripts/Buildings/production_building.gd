@@ -304,6 +304,12 @@ func restore_production(data: Dictionary) -> void:
 	restored_runner = data.get("runner", {}).duplicate(true)
 	if is_instance_valid(supply_runner): supply_runner.restore(restored_runner); restored_runner.clear()
 	selected_recipe = str(data.get("selected_recipe", ""))
+	if get_building_type() == "gur_workshop":
+		if selected_recipe == "sugar": selected_recipe = "gur"
+		if str(collecting_recipe.get("id", "")) == "sugar":
+			get_parent().get_node("Inventory").refund_resources(supplies)
+			supplies.clear()
+			collecting_recipe.clear()
 	var raw: Variant = data.get("batch", {})
 	batch = raw.duplicate(true) if raw is Dictionary else {}
 	if not batch.is_empty():
@@ -315,3 +321,7 @@ func restore_production(data: Dictionary) -> void:
 			batch.quantity = maxi(1, int(batch.quantity))
 			if not batch.get("outputs", {}) is Dictionary or batch.get("outputs", {}).is_empty():
 				batch["outputs"] = {str(batch.output): int(batch.quantity)}
+
+	if get_building_type() == "gur_workshop" and not batch.is_empty() and batch.outputs.has("sugar"):
+		get_parent().get_node("Inventory").refund_resources(batch.inputs)
+		batch.clear()

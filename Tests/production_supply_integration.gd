@@ -17,6 +17,8 @@ func run() -> void:
 	var mill := add("mill", Vector2i(17, 17)) as ProductionBuilding
 	mill.supply_logistics = true
 	mill.building_data = mill.building_data.duplicate(true)
+	mill.building_data.recipes.clear()
+	mill.building_data.production_seconds = 30.0
 	mill.building_data.recipe_inputs = {"wheat": 2, "wood": 1}
 	inventory.resources = {"wheat": 2, "wood": 0}
 	check(mill.start_recipe("default"), "Make activates repeated recipe production")
@@ -30,6 +32,8 @@ func run() -> void:
 	mill.supply_logistics = true
 	# Recipe fixture is data-only and restored alongside the saved ingredients.
 	mill.building_data = mill.building_data.duplicate(true)
+	mill.building_data.recipes.clear()
+	mill.building_data.production_seconds = 30.0
 	mill.building_data.recipe_inputs = {"wheat": 2, "wood": 1}
 	check(int(mill.supplies.get("wheat", 0)) == 2 and inventory.get_resource_amount("wheat") == 0, "partial reservation survives reload without charging wheat twice")
 	inventory.add_resource("wood", 1)
