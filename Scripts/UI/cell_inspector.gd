@@ -240,6 +240,10 @@ func refresh() -> void:
 	road_label.text = data.get("road", "")
 	road_label.visible = not road_label.text.is_empty()
 	var selected: Building = ui.placement.inspected_building
+	if selected.building_data.is_road:
+		water_value.get_parent().hide()
+		shade_value.get_parent().hide()
+		shade_bar.hide()
 	sell_button.visible = is_instance_valid(selected) and selected.placement_confirmed
 	if sell_button.visible:
 		sell_button.text = "Cancel construction · +$%s" % selected.building_data.build_cost if not selected.construction.is_empty() else "Sell building · +$%s" % int(selected.building_data.build_cost / 2)

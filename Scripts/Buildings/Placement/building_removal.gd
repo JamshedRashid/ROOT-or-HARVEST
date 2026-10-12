@@ -12,7 +12,7 @@ func removal_problem(building: Building) -> String:
 	if building is BuilderYard and (ctx.get_parent().get_node("SoloServices").busy() or ctx.get_parent().get_node("SoloServices").construction.busy()): return "Finish the builder project before removing the courtyard"
 	if building is FarmerHome and is_instance_valid(building.worker) and (not building.worker.cargo.is_empty() or building.worker.state != "RESTING"):
 		return "Wait for the worker to finish and return home before removing this building"
-	if building.building_data.is_road:
+	if building.building_data.is_road and building.construction.is_empty():
 		for dependent: Building in ctx.grid_manager.road_dependents(building):
 			if not ctx.pending_removals.has(dependent): return "This road supports " + dependent.building_data.display_name + " · Keep another road or select that building too"
 	return ""
@@ -113,10 +113,10 @@ func remove_building(save_after: bool = true) -> void:
 		"unknown"
 	)
 
-	if building.building_data.is_road:
+	if building.building_data.is_road and building.construction.is_empty():
 		var dependents := ctx.grid_manager.road_dependents(building)
 		if not dependents.is_empty():
-			ctx.get_parent().get_node("UI").notify("This road supports " + dependents[0].building_data.display_name + " · Confirm another adjacent road before removing")
+			ctx.get_parent().get_node("UI").notify("This road supports " + dependents[0].building_data.display_name + " · Finish another adjacent road before removing")
 			return
 	if building is ProductionBuilding:
 		building.cancel_batch()

@@ -26,7 +26,7 @@ func refresh_connections() -> void:
 	if grid != null:
 		for index in range(4):
 			var neighbor := grid.get_building(grid_position + DIRECTIONS[index]) as Building
-			if is_instance_valid(neighbor) and not neighbor.is_queued_for_deletion() and neighbor.building_data != null and neighbor.building_data.is_road:
+			if is_instance_valid(neighbor) and not neighbor.is_queued_for_deletion() and neighbor.building_data != null and neighbor.building_data.is_road and neighbor.is_operational():
 				mask |= 1 << index
 	if grid != null:
 		var at := grid.grid_to_world(grid_position)

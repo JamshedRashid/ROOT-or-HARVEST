@@ -49,7 +49,7 @@ func _ready() -> void:
 	world_hand.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	world_hand.no_depth_test = true
 	world_hand.flip_v = true
-	ui.get_parent().add_child(world_hand)
+	attach_world_hand.call_deferred()
 	button_hand = TextureRect.new()
 	button_hand.texture = texture
 	button_hand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -129,7 +129,7 @@ func set_step(next: int) -> bool:
 
 func refresh() -> void:
 	var save: Node = ui.save_manager
-	if save.loading or save.world_kind != "your_town" or save.opening_guide.is_empty():
+	if not ui.get_parent().is_inside_tree() or ui.get_parent().is_queued_for_deletion() or not world_hand.is_inside_tree() or save.loading or save.world_kind != "your_town" or save.opening_guide.is_empty():
 		hide()
 		world_hand.hide()
 		button_hand.hide()
@@ -240,3 +240,11 @@ func on_message_input(event: InputEvent) -> void:
 	if visible and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed and dialogue_page() < DIALOGUE.messages[mini(guide_step(), 6)].size() - 1:
 		begin()
 		get_viewport().set_input_as_handled()
+
+func attach_world_hand() -> void:
+	if not is_instance_valid(world_hand): return
+	if not is_inside_tree() or ui.get_parent().is_queued_for_deletion():
+		world_hand.queue_free()
+		return
+	ui.get_parent().add_child(world_hand)
+	refresh()

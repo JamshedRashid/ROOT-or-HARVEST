@@ -10,12 +10,17 @@ names.append("selection_cards")
 names.append("main_menu")
 names.append("construction")
 names.append("opening_guide")
+names.append("road_construction")
 for name in names:
  log = out / ("regression-" + name + ".log")
  with log.open("w") as stream:
-  result = subprocess.run([godot, "--headless", "--path", str(project), "--script", "res://Tests/" + name + "_integration.gd"], stdout=stream, stderr=subprocess.STDOUT, timeout=60)
+  try:
+   result = subprocess.run([godot, "--headless", "--path", str(project), "--script", "res://Tests/" + name + "_integration.gd"], stdout=stream, stderr=subprocess.STDOUT, timeout=60)
+  except subprocess.TimeoutExpired:
+   result = None
+   stream.write("\nTIMEOUT: suite exceeded 60 seconds\n")
  text = log.read_text()
- good = result.returncode == 0 and "RESULT:" in text and "0 failures" in text and "SCRIPT ERROR" not in text and "FAIL:" not in text
+ good = result is not None and result.returncode == 0 and "RESULT:" in text and "0 failures" in text and "SCRIPT ERROR" not in text and "FAIL:" not in text
  print(name + ": " + ("PASS" if good else "FAIL"), flush=True)
  if not good: failed.append(name)
 print("REGRESSION RESULT: " + str(len(failed)) + " failures", flush=True)

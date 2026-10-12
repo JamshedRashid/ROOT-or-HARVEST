@@ -96,13 +96,15 @@ func assign(node: Node3D, item: Building) -> void:
 	node._process(0.1)
 func place(type: String, cell: Vector2i) -> Building:
 	var data: BuildingData = save.get_building_data(type)
+	var previous := work.grid.get_building(cell)
 	ui.buy_building(data)
 	placement.current_grid_position = cell
 	placement.current_world_position = work.world(cell) + Vector3((data.footprint.x - 1) * 2, data.preview_size.y / 2, (data.footprint.y - 1) * 2)
 	placement.mouse_is_on_ground = true
 	placement.current_position_is_valid = work.grid.can_place_footprint(cell, data.footprint) and work.placement_accessible(cell, data.footprint, type)
 	placement.place_building()
-	return work.grid.get_building(cell)
+	var created := work.grid.get_building(cell) as Building
+	return created if created != previous and created != null and created.get_building_type() == type else null
 func complete_building_sites() -> void:
 	var services: SoloServices = main.get_node("SoloServices")
 	if not services.construction.busy(): return

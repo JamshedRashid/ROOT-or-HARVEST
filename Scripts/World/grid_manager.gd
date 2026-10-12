@@ -308,7 +308,7 @@ func has_adjacent_road(origin: Vector2i, footprint: Vector2i, confirmed_only: bo
 			if neighbor.x >= origin.x and neighbor.x < origin.x + footprint.x and neighbor.y >= origin.y and neighbor.y < origin.y + footprint.y:
 				continue
 			var road := get_building(neighbor) as Building
-			if is_instance_valid(road) and not road.is_queued_for_deletion() and road != ignored and road.building_data.is_road and (road.placement_confirmed or not confirmed_only):
+			if is_instance_valid(road) and not road.is_queued_for_deletion() and road != ignored and road.building_data.is_road and (road.is_operational() or not confirmed_only):
 				return true
 	return false
 

@@ -23,11 +23,13 @@ func sites() -> Array[Building]:
 	var result: Array[Building] = []
 	for item: Node in services.get_parent().get_children():
 		if item is Building and not item.is_queued_for_deletion() and item.placement_confirmed and not item.construction.is_empty(): result.append(item)
-	result.sort_custom(func(a: Building, b: Building): return int(a.construction.order) < int(b.construction.order))
+	result.sort_custom(func(a: Building, b: Building):
+		if a.building_data.is_road != b.building_data.is_road: return a.building_data.is_road
+		return int(a.construction.order) < int(b.construction.order))
 	return result
 
 func needs_builder(item: Building) -> bool:
-	if item is Crop or item is WoodTree or item is FishingPond or item.building_data.is_road: return false
+	if item is Crop or item is WoodTree or item is FishingPond: return false
 	# Explicit bootstrap exceptions prevent circular construction dependencies.
 	if item is BuilderYard or item is StorageBuilding:
 		for other: Node in services.get_parent().get_children():
@@ -43,11 +45,24 @@ func enqueue(item: Building, task: String = "") -> void:
 	sequence += 1
 	item.set_construction({"order": sequence, "money": item.building_data.build_cost, "costs": item.building_data.resource_costs.duplicate(true), "reserved": item.building_data.resource_costs.duplicate(true), "delivered": {}, "elapsed": 0.0, "duration": item.building_data.construction_seconds, "task": task})
 
+func pending_road_access(item: Building) -> bool:
+	# Builders can bootstrap a lane beside an already-open hut or store.
+	# Other workers still require a completed road.
+	var grid: GridManager = services.work.grid
+	for cell: Vector2i in grid.get_footprint_cells(item.grid_position, item.building_data.footprint):
+		for direction: Vector2i in FarmWork.STEPS:
+			var road := grid.get_building(cell + direction) as Building
+			if is_instance_valid(road) and not road.is_queued_for_deletion() and road.placement_confirmed and road.building_data.is_road and not road.construction.is_empty(): return true
+	return false
+
+func storage_access(item: Building) -> bool:
+	return item.road_access_active() or (is_instance_valid(target) and target.building_data.is_road and pending_road_access(item))
+
 func source_for(kind: String) -> Building:
 	var nearest: Building
 	var distance := INF
 	for item: Node in services.get_parent().get_children():
-		if not item is StorageBuilding or not item.is_operational() or not item.road_access_active() or item.building_data.storage_category != kind: continue
+		if not item is StorageBuilding or not item.is_operational() or not storage_access(item) or item.building_data.storage_category != kind: continue
 		var route := services.work.route(services.global_position, services.work.access_cells(item))
 		if not route.is_empty() and route.size() < distance:
 			nearest = item
@@ -115,6 +130,14 @@ func advance(delta: float) -> void:
 		return
 	at_home = false
 	if not target.road_access_active():
+		if cargo.is_empty():
+			for site: Building in sites():
+				if site.building_data.is_road and site != target:
+					target = site
+					path.clear()
+					supply = null
+					route_check_remaining = 0.0
+					break
 		message = "Construction needs road access"
 		return
 	route_check_remaining -= delta
@@ -139,13 +162,15 @@ func advance(delta: float) -> void:
 			target.construction = previous
 			cargo = old_cargo
 			phase = "DELIVERING"
-		else: target.refresh_construction_visual()
+		else:
+			target.refresh_construction_visual()
+			message = "Materials delivered to " + target.building_data.display_name
 		return
 	for id: String in target.construction.reserved:
 		if int(target.construction.reserved[id]) <= 0: continue
 		phase = "FETCHING"
 		var kind: String = services.inventory.storage_kind(id)
-		if not is_instance_valid(supply) or not supply.is_operational() or not supply.road_access_active() or supply_kind != kind:
+		if not is_instance_valid(supply) or not supply.is_operational() or not storage_access(supply) or supply_kind != kind:
 			supply = source_for(kind)
 			supply_kind = kind
 		var source := supply

@@ -59,7 +59,7 @@ func _ready() -> void:
 
 func yard() -> BuilderYard:
  for building: Building in work.grid.occupied_positions.values():
-  if building is BuilderYard and building.is_operational() and building.road_access_active():
+  if building is BuilderYard and building.is_operational() and (building.road_access_active() or construction.pending_road_access(building)):
    return building
  return null
 

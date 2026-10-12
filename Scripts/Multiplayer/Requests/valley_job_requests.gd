@@ -135,6 +135,21 @@ func build(type: String, cell: Vector2i, request_id: int) -> void:
 		if grid.get_footprint_cells(cell, data.footprint).has(grid.world_to_grid(Vector3(other.position[0], 0, other.position[1]))):
 			ctx.action_reply.rpc_id(sender, "A villager is standing on that land.")
 			return
+	var services: SoloServices = world.get_node("SoloServices")
+	var candidate := data.building_scene.instantiate() as Building
+	candidate.building_data = data
+	var requires_builder: bool = services.construction.needs_builder(candidate)
+	candidate.free()
+	var builder_access := services.yard() != null
+	if not builder_access and data.is_road:
+		# A new lane can bootstrap access beside an existing open hut.
+		for item: Node in world.get_children():
+			if not item is BuilderYard or not item.is_operational(): continue
+			for occupied: Vector2i in grid.get_footprint_cells(item.grid_position, item.building_data.footprint):
+				if (occupied - cell).length_squared() == 1: builder_access = true
+	if requires_builder and not builder_access:
+		ctx.action_reply.rpc_id(sender, "Build the first Builder Hut beside a road before requesting this construction.")
+		return
 	if not inventory.has_enough_money(data.build_cost + 60) or not inventory.has_resources(data.resource_costs):
 		ctx.action_reply.rpc_id(sender, "The vault needs the displayed building materials, price and $60 labor.")
 		return

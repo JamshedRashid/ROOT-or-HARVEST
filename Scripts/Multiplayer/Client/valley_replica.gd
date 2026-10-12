@@ -46,4 +46,6 @@ func refresh_replica(data: Dictionary) -> void:
 			var position: Array = state.get("position", [])
 			if position.size() == 2: worker.global_position = Vector3(float(position[0]), work.height(), float(position[1]))
 			worker.restore(state)
-
+	# Client simulation is frozen; rebuild joins only after every site's new state is applied.
+	for item: Node in ctx.world.get_children():
+		if item is MudRoad: item.refresh_connections()

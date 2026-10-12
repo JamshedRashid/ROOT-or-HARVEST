@@ -38,12 +38,57 @@ func run() -> void:
   await create_timer(0.03).timeout
   if room.players.values()[0].identity.ends_with(":test:builder"): break
  var builder_id: String = room.players.values()[0].identity
+ var server_save: Node = room.world.get_node("SaveManager")
+ var server_grid: GridManager = room.world.get_node("GridManager")
+ var funds_before_road: int = room.world.get_node("Inventory").money
+ client.build.rpc_id(1, "mud-road", Vector2i(24, 16), 90)
+ for attempt: int in range(100):
+  await create_timer(0.03).timeout
+  if int(room.players.values()[0].last_request) == 90: break
+ check(server_grid.get_building(Vector2i(24, 16)) == null and room.world.get_node("Inventory").money == funds_before_road and not economy.busy(builder_id), "road request without a hut is declined without charges or a stuck labor reservation")
+ # One already-built lane is part of this isolated network test fixture.
+ server_save.create_building(server_save.get_building_data("mud-road"), Vector2i(23, 16), {})
+ client.build.rpc_id(1, "builder_yard", Vector2i(23, 14), 91)
+ for attempt: int in range(100):
+  await create_timer(0.03).timeout
+  if server_grid.get_building(Vector2i(23, 14)) != null: break
+ check(server_grid.get_building(Vector2i(23, 14)) != null and not economy.busy(builder_id), "real client bootstraps the first Builder Hut")
+ client.build.rpc_id(1, "woodshed", Vector2i(22, 16), 92)
+ for attempt: int in range(100):
+  await create_timer(0.03).timeout
+  if server_grid.get_building(Vector2i(22, 16)) != null: break
+ check(server_grid.get_building(Vector2i(22, 16)) != null and not economy.busy(builder_id), "real client bootstraps reachable timber storage")
+ var labor_before_road: int = economy.data().accounts[builder_id].money
+ client.build.rpc_id(1, "mud-road", Vector2i(24, 16), 93)
+ for attempt: int in range(100):
+  await create_timer(0.03).timeout
+  if server_grid.get_building(Vector2i(24, 16)) != null: break
+ var road_site: Building = server_grid.get_building(Vector2i(24, 16))
+ check(road_site != null and not road_site.is_operational() and economy.data().accounts[builder_id].money == labor_before_road, "real road request waits for builder delivery and holds labor pay")
+ var services: SoloServices = room.world.get_node("SoloServices")
+ services.set_process(false)
+ for i in range(2000):
+  services._process(0.1)
+  if not services.construction.busy(): break
+ check(road_site.is_operational() and economy.data().accounts[builder_id].money == labor_before_road + 60 and not economy.busy(builder_id), "authoritative builder completes the road and pays its fee exactly once")
+ var funds_after_road: int = room.world.get_node("Inventory").money
+ client.build.rpc_id(1, "mud-road", Vector2i(25, 16), 93)
+ await create_timer(0.1).timeout
+ check(server_grid.get_building(Vector2i(25, 16)) == null and room.world.get_node("Inventory").money == funds_after_road and economy.data().accounts[builder_id].money == labor_before_road + 60, "replayed road request cannot charge or pay again")
+ ui.local_server.publish_world(client.local_room)
+ for attempt: int in range(100):
+  await create_timer(0.03).timeout
+  var replica: Building = ui.world.get_node("GridManager").get_building(Vector2i(24, 16))
+  if replica != null and replica.is_operational(): break
+ var replicated_road: Building = ui.world.get_node("GridManager").get_building(Vector2i(24, 16))
+ check(replicated_road != null and replicated_road.is_operational() and (replicated_road.connection_mask & 8) != 0, "client sees completed road joined to its neighbor rather than a stale worksite")
+ var builder_before_crop: int = economy.data().accounts[builder_id].money
  client.build.rpc_id(1, "crop", Vector2i(14, 18), 100)
  for attempt: int in range(100):
   await create_timer(0.03).timeout
   if room.world.get_node("GridManager").get_building(Vector2i(14, 18)) != null: break
  var crop: Crop = room.world.get_node("GridManager").get_building(Vector2i(14, 18))
- check(crop != null and economy.data().accounts[builder_id].money == 60, "real client construction creates a shared crop and pays builder labor")
+ check(crop != null and economy.data().accounts[builder_id].money == builder_before_crop + 60, "real client construction creates a shared crop and pays builder labor")
  var vault_after_build: int = room.world.get_node("Inventory").money
  for attempt: int in range(100):
   if ui.world != null and ui.world.get_node("GridManager").get_building(Vector2i(14, 18)) != null: break

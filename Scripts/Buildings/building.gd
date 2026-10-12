@@ -93,6 +93,14 @@ func refresh_construction_visual() -> void:
 	add_child(construction_visual)
 	var ground: float = get_parent().get_node("FarmWork").height() - global_position.y
 	var half := Vector3(building_data.footprint.x * 1.8, 0, building_data.footprint.y * 1.8)
+	if building_data.is_road:
+		FarmVisuals.box(construction_visual, Vector3(0, ground + 0.035, 0), Vector3(3.4, 0.045, 2.6), Color("c5aa7a"))
+		for x: float in [-1.65, 1.65]:
+			for z: float in [-1.25, 1.25]:
+				FarmVisuals.box(construction_visual, Vector3(x, ground + 0.25, z), Vector3(0.12, 0.5, 0.12), Color("d9b86d"))
+		if int(construction.delivered.get("wood", 0)) > 0:
+			FarmVisuals.box(construction_visual, Vector3(0, ground + 0.16, 0), Vector3(1.8, 0.24, 0.3), Color("a57b43"))
+		return
 	for x: float in [-half.x, half.x]:
 		for z: float in [-half.z, half.z]:
 			FarmVisuals.box(construction_visual, Vector3(x, ground + 1.2, z), Vector3(0.12, 2.4, 0.12), Color("b89b58"))
