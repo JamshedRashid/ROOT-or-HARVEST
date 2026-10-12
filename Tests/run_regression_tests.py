@@ -13,6 +13,7 @@ names.append("opening_guide")
 names.append("road_construction")
 names.append("dairy_logistics")
 names.append("continuous_jobs")
+names.append("day_night")
 for name in names:
  log = out / ("regression-" + name + ".log")
  with log.open("w") as stream:

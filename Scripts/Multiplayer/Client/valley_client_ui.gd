@@ -255,6 +255,7 @@ func apply_world(data: Dictionary) -> void:
 		child.set_process(false)
 		if child is TownPlayer: child.hide()
 		if not child is Camera3D: child.set_process_unhandled_input(false)
+	world.get_node("DayNightCycle").set_process(true)
 	world.get_node("CameraPivot").set_process(true)
 	world.get_node("CameraPivot").set_process_unhandled_input(true)
 

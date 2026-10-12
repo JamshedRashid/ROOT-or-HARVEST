@@ -52,6 +52,8 @@ func freeze() -> void:
 		if fixture_store != null and fixture_store.get_building_type() == "dairy_store":
 			fixture_store.building_data = fixture_store.building_data.duplicate()
 			fixture_store.building_data.storage_slots = 0
+	main.get_node("DayNightCycle").enabled = false
+	main.get_node("BuildingPlacement").update_all_crop_speeds()
 	for node: Node in main.get_children():
 		node.set_process(false)
 	for home: Building in all_buildings():

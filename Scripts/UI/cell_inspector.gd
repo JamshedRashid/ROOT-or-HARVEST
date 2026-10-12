@@ -218,7 +218,9 @@ func refresh() -> void:
 		water_value.text = "Drinking water · " + ("Adjacent well" if LivestockWater.adjacent_well(inspected) != null else "Bucket delivered" if inspected.drinking_water > 0 else "Needs delivery")
 	elif inspected.building_data.drinking_water_source:
 		water_value.text = "Fresh drinking water · Ready"
-	shade_value.text = "Shade · %s%% · %s" % [roundi((1 - shade) * 100), "Clear sunlight" if shade >= 1 else "Moderate" if shade > 0.5 else "Heavy"]
+	var clock := ui.get_parent().get_node("DayNightCycle") as DayNightCycle
+	var shade_note := "Night" if clock.enabled and clock.sunlight() <= 0.04 else "Clear sunlight" if shade >= 1 else "Moderate" if shade > 0.5 else "Heavy"
+	shade_value.text = "Shade · %s%% · %s" % [roundi((1 - shade) * 100), shade_note]
 	shade_bar.value = (1 - shade) * 100
 	shade_bar.add_theme_stylebox_override("fill", ui.style(color, 5))
 	shade_bar.add_theme_stylebox_override("background", ui.style(Color("d7dbc2"), 5))
@@ -296,7 +298,7 @@ func refresh_worker() -> void:
 func update_anchor() -> void:
 	if not visible: return
 	var target: Node3D = ui.placement.inspected_worker if is_instance_valid(ui.placement.inspected_worker) else ui.placement.inspected_building
-	if not is_instance_valid(target):
+	if not is_instance_valid(target) or target.is_queued_for_deletion() or not target.is_inside_tree():
 		hide()
 		glass.hide()
 		return

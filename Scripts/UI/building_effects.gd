@@ -15,7 +15,7 @@ static func timer(seconds: float) -> String:
 static func casts(data: BuildingData) -> String:
 	if data.drinking_water_source: return "Fresh drinking water · Adjacent livestock; dairy keeper delivers farther away"
 	if data.shade_size != "none":
-		return "%s shade · %s tiles · %s%% nearby" % [data.shade_size.capitalize(), data.shade_multipliers().size(), roundi((1 - data.shade_multipliers()[0]) * 100)]
+		return "%s shade · Moves with sun · Up to %s tiles" % [data.shade_size.capitalize(), data.shade_multipliers().size() * 2]
 	if data.influence_type == BuildingData.InfluenceType.NONE: return "No area effects"
 	var rings: Array[String] = []
 	for i: int in range(data.influence_multipliers.size()):

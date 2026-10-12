@@ -25,6 +25,18 @@ func run() -> void:
   check(own.get("role", "") == role, "one tester can check " + role + " profession")
  var room: Dictionary = ui.local_server.rooms[client.local_room]
  var economy: ValleyEconomy = room.world.get_node("ValleyEconomy")
+ var server_clock: DayNightCycle = room.world.get_node("DayNightCycle")
+ server_clock.set_process(false)
+ server_clock.day_fraction = 0.42
+ server_clock.day = 9
+ server_clock.apply_lighting()
+ ui.local_server.publish_world(client.local_room)
+ for attempt: int in range(100):
+  await create_timer(0.03).timeout
+  if int(client.latest.get("day_cycle", {}).get("day", 0)) == 9: break
+ var client_clock: DayNightCycle = ui.world.get_node("DayNightCycle")
+ check(client_clock.day == 9 and absf(client_clock.day_fraction - 0.42) < 0.03, "real client receives server time of day and matching sunset")
+ check(client_clock.environment != server_clock.environment, "server and client lighting resources are independent")
  var profiles := 0
  for identity: String in economy.data().accounts:
   if identity.contains(":test:"): profiles += 1

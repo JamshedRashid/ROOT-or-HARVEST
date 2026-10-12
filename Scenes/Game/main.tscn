@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://t6rdvicqsiam"]
 
+[ext_resource type="Script" path="res://Scripts/World/day_night_cycle.gd" id="day_cycle"]
+
 [ext_resource type="Script" uid="uid://dylaao7bxc6mn" path="res://Scripts/World/camera_pivot.gd" id="1_jjvhh"]
 [ext_resource type="Script" uid="uid://cre47mbm363t3" path="res://Scripts/Buildings/Placement/building_placement.gd" id="2_kry3j"]
 [ext_resource type="Resource" uid="uid://dpsu5gxfqve7c" path="res://Content/Buildings/pond_data.tres" id="3_6bp64"]
@@ -96,6 +98,9 @@ ambient_light_color = Color(0.78, 0.84, 0.73, 1)
 ambient_light_energy = 0.65
 
 [node name="Main" type="Node3D" unique_id=506395429]
+
+[node name="DayNightCycle" type="Node" parent="."]
+script = ExtResource("day_cycle")
 
 [node name="VillageLight" type="WorldEnvironment" parent="."]
 environment = SubResource("FarmEnvironment")

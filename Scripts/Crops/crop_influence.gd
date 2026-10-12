@@ -20,7 +20,7 @@ func update_all_crop_speeds() -> void:
 			)
 		)
 
-		crop.set_growth_speed(new_speed)
+		if not is_equal_approx(crop.growth_speed, new_speed): crop.set_growth_speed(new_speed)
 
 func calculate_crop_growth_speed(
 	crop_position: Vector2i
@@ -107,6 +107,11 @@ func get_nearest_influence_multiplier(
 
 		var multipliers: Array[float] = building_data.shade_multipliers() if wanted_influence == BuildingData.InfluenceType.SHADE else building_data.influence_multipliers
 		if wanted_influence != BuildingData.InfluenceType.SHADE and building_data.influence_type != wanted_influence:
+			continue
+
+		var clock := ctx.get_parent().get_node_or_null("DayNightCycle") as DayNightCycle
+		if wanted_influence == BuildingData.InfluenceType.SHADE and clock != null and clock.enabled:
+			nearest_multiplier = minf(nearest_multiplier, clock.shade_multiplier(crop_position, building, multipliers))
 			continue
 
 		var distance: int = ctx.get_distance_to_building(
