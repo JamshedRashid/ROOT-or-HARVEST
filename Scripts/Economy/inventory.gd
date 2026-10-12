@@ -18,6 +18,9 @@ var resources: Dictionary = {
 const STORAGE_LIMIT := 50
 var storage_limit := STORAGE_LIMIT
 
+func storage_name(kind: String) -> String:
+	return "Silo" if kind == "crops" else "Storehouse" if kind == "dairy" else "Woodshed"
+
 func storage_capacity(kind: String) -> int:
 	var capacity := storage_limit
 	for node: Node in get_parent().get_children():
@@ -52,8 +55,8 @@ func storage_reserved(kind: String, except_owner: Node = null) -> int:
 	for node: Node in get_parent().get_children():
 		if node == except_owner or node.is_queued_for_deletion(): continue
 		var goods: Dictionary = {}
-		if kind == "crops" and node is Building: count += node.feed_stock
-		if kind == "crops" and node.is_in_group("farmers") and node.feed_delivery != null: count += node.feed_delivery.carried
+		if kind == "dairy" and node is Building: count += node.feed_stock
+		if kind == "dairy" and node.is_in_group("farmers") and node.feed_delivery != null: count += node.feed_delivery.carried
 		if node.is_in_group("farmers"):
 			goods = node.cargo
 			if goods.is_empty():
@@ -61,6 +64,8 @@ func storage_reserved(kind: String, except_owner: Node = null) -> int:
 				if is_instance_valid(source): goods = harvest_goods(source)
 		elif node is TradeBoat and node.state != "IDLE" and node.trade_mode == "buy": goods = {node.item_id: node.quantity}
 		if node is ProductionBuilding:
+			for id: String in node.pending_outputs:
+				if storage_kind(id) == kind: count += int(node.pending_outputs[id])
 			for id: String in node.supplies:
 				if storage_kind(id) == kind: count += int(node.supplies[id])
 			if is_instance_valid(node.supply_runner):
@@ -86,7 +91,7 @@ func can_store(goods: Dictionary, except_owner: Node = null, consumed: Dictionar
 	return true
 
 func storage_summary() -> String:
-	return "Crops %s/%s · Dairy & fish %s/%s · Wood %s/%s" % [storage_used("crops"), storage_capacity("crops"), storage_used("dairy"), storage_capacity("dairy"), storage_used("wood"), storage_capacity("wood")]
+	return "Silo crops %s/%s · Storehouse goods %s/%s · Wood %s/%s" % [storage_used("crops"), storage_capacity("crops"), storage_used("dairy"), storage_capacity("dairy"), storage_used("wood"), storage_capacity("wood")]
 
 
 func _ready() -> void:

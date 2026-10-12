@@ -31,7 +31,7 @@ func busy_problem(item: Building) -> String:
 		if worker.water_delivery.well == item and worker.water_delivery.active(): return "Finish the water delivery first"
 		if worker.feed_delivery.source == item and worker.feed_delivery.active(): return "Finish the feed delivery first"
 	for runner: Node in ctx.get_tree().get_nodes_in_group("production_runners"):
-		if runner.get_parent() == ctx.get_parent() and runner.source == item and runner.state in ["FETCHING", "LOADING"]: return "Finish the ingredient pickup first"
+		if runner.get_parent() == ctx.get_parent() and runner.source == item and runner.state in ["FETCHING", "LOADING", "OUTPUT_CARRYING", "OUTPUT_UNLOADING"]: return "Finish the ingredient pickup first"
 	if item.building_data.is_road and not ctx.grid_manager.road_dependents(item).is_empty(): return "This road supports buildings; keep their access connected"
 	return ""
 

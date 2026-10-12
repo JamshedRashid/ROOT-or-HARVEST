@@ -7,4 +7,4 @@ item_id = "animal_feed"
 display_name = "Animal Feed"
 sell_price = 20
 icon = ExtResource("icon")
-storage_category = "crops"
+storage_category = "dairy"

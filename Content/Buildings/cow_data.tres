@@ -10,7 +10,7 @@ script = ExtResource("1_wkfyo")
 resource_costs = {
 "wood": 10
 }
-description = "Dairy keeper brings 1 feed from Feed Mill per 45s milk batch and takes milk to Dairy Store. Needs drinking water."
+description = "Dairy keeper brings 1 feed from Storehouse per 45s milk batch and takes milk to Storehouse. Needs drinking water."
 menu_category = "Livestock"
 icon = ExtResource("icon")
 display_name = "Cow shed + yard"

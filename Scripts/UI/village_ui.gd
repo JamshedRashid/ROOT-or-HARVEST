@@ -197,9 +197,9 @@ func item_source(id: String) -> String:
 		for recipe: RecipeData in data.recipes:
 			if recipe.outputs.has(id) and not sources.has(data.display_name): sources.append(data.display_name)
 	if not sources.is_empty(): return "Made at " + ", ".join(sources)
-	if id in ["milk", "goat_milk"]: return "Dairy keeper delivers home"
-	if id == "wood": return "Woodcutter delivers home"
-	if id == "fish": return "Fisherman catches pond fish and delivers home"
+	if id in ["milk", "goat_milk"]: return "Dairy keeper delivers to Storehouse"
+	if id == "wood": return "Woodcutter delivers to Woodshed"
+	if id == "fish": return "Fisherman delivers pond fish to Storehouse"
 	return "Delivered produce"
 
 func category_for(data: BuildingData) -> String:

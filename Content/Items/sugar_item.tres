@@ -8,4 +8,4 @@ display_name = "Sugar"
 sell_price = 28
 buy_price = 0
 icon = ExtResource("icon")
-storage_category = "crops"
+storage_category = "dairy"

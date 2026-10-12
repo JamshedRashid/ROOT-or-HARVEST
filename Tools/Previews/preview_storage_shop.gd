@@ -7,6 +7,9 @@ func shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(OUT + name + ".png")
 func run() -> void:
+	GameSettings.path = "user://harvest-storage-preview-settings.cfg"
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_size(Vector2i(1280, 800))
 	root.size = Vector2i(1280, 800)
 	var world: Node = load("res://Scenes/Game/main.tscn").instantiate()
 	world.get_node("SaveManager").save_path = "user://harvest-storage-preview.json"

@@ -121,22 +121,25 @@ func update_pose(delta: float) -> void:
 		"MILKING": status.text = "Collecting milk"
 		"FISHING": status.text = "Casting the pond net"
 		"STANDING": status.text = "Packing harvest"
-		"CARRYING": status.text = "Carrying %s to Dairy Store" % str(cargo.keys()[0]).replace("_", " ") if role == "dairy" and not cargo.is_empty() else "Carrying %s home" % str(cargo.keys()[0]).replace("_", " ") if not cargo.is_empty() else "Returning home"
-		"DELIVERING": status.text = "Delivering milk at Dairy Store" if role == "dairy" else "Delivering at home"
+		"CARRYING": status.text = "Carrying %s to Storehouse" % str(cargo.keys()[0]).replace("_", " ") if role == "dairy" and not cargo.is_empty() else "Carrying %s to storage" % str(cargo.keys()[0]).replace("_", " ") if not cargo.is_empty() else "Returning home"
+		"DELIVERING": status.text = "Delivering milk at Storehouse" if role == "dairy" else "Delivering at storage"
 		"RETURNING": status.text = "Returning home"
 		"BLOCKED": status.text = "Delivery route blocked" if not cargo.is_empty() else "Route blocked"
 	home.home_label.text = "Home • resting" if at_home else "Home • awaiting delivery" if not cargo.is_empty() else "Home • %s working" % ("dairy keeper" if role == "dairy" else role)
 	var inventory := get_parent().get_node("Inventory")
 	var kind := "wood" if role == "woodcutter" else "dairy" if role in ["dairy", "fisherman"] else "crops"
-	var title := "Woodshed" if kind == "wood" else "Dairy & fish store" if kind == "dairy" else "Crop store"
+	var title := "Woodshed" if kind == "wood" else "Storehouse" if kind == "dairy" else "Silo"
 	home.home_label.text += "\n%s %s/%s" % [title, inventory.storage_used(kind), inventory.storage_capacity(kind)]
 
 func dairy_store() -> Building:
+	return storage_for("dairy")
+
+func storage_for(kind: String) -> Building:
 	var nearest: Building
 	var distance := INF
 	for building: Building in work().grid.occupied_positions.values():
 		if building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active(): continue
-		if building.building_data.storage_category != "dairy": continue
+		if building.building_data.storage_category != kind: continue
 		var route := work().route(global_position, work().access_cells(building))
 		if not route.is_empty() and route.size() < distance:
 			nearest = building
@@ -144,9 +147,11 @@ func dairy_store() -> Building:
 	return nearest
 
 func delivery_cells() -> Array[Vector2i]:
-	if role == "dairy" and not cargo.is_empty():
-		delivery_target = dairy_store()
-		return work().access_cells(delivery_target) if is_instance_valid(delivery_target) else []
+	if not cargo.is_empty() and (role == "dairy" or work().storage_deliveries):
+		delivery_target = storage_for(get_parent().get_node("Inventory").storage_kind(str(cargo.keys()[0])))
+		var cells: Array[Vector2i] = []
+		if is_instance_valid(delivery_target): cells.assign(work().access_cells(delivery_target))
+		return cells
 	return [home.door_cell()]
 
 func continue_work() -> void:
@@ -214,10 +219,10 @@ func collect_into_cargo() -> void:
 	get_parent().get_node("SaveManager").save_game()
 
 func deliver() -> void:
-	if role == "dairy" and work().grid.world_to_grid(global_position) not in delivery_cells():
+	if (role == "dairy" or work().storage_deliveries) and work().grid.world_to_grid(global_position) not in delivery_cells():
 		begin_return()
 		return
-	var destination_name := delivery_target.building_data.display_name if role == "dairy" and is_instance_valid(delivery_target) else home.building_data.display_name
+	var destination_name := delivery_target.building_data.display_name if is_instance_valid(delivery_target) and (role == "dairy" or work().storage_deliveries) else home.building_data.display_name
 	var inventory: Node = get_parent().get_node("Inventory")
 	if not inventory.can_store(cargo, self):
 		state = "DELIVERING"
@@ -238,10 +243,10 @@ func deliver() -> void:
 	if economy != null and not valley_task.is_empty():
 		economy.complete(valley_task)
 		valley_task = ""
-	state = "RETURNING" if role == "dairy" else "RESTING"
-	at_home = role != "dairy"
+	state = "RETURNING" if role == "dairy" or work().storage_deliveries else "RESTING"
+	at_home = role != "dairy" and not work().storage_deliveries
 	path.clear()
-	if role == "dairy": path = work().route(global_position, [home.door_cell()])
+	if role == "dairy" or work().storage_deliveries: path = work().route(global_position, [home.door_cell()])
 	scan_remaining = 1.5
 	if not get_parent().get_node("SaveManager").save_game():
 		inventory.resources = old_resources

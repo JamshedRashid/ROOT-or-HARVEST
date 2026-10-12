@@ -77,13 +77,13 @@ func run() -> void:
 	inventory.resources = {"salt": 40}
 	var salt: ItemData = placement.catalog.item_for("salt")
 	check(not boat.order(salt, 20) and boat.order(salt, 10), "import rejects an oversized delivery and reserves remaining ten slots")
-	check(not inventory.can_store({"wheat": 1}), "incoming order blocks competing harvest before its return")
+	check(not inventory.can_store({"milk": 1}), "incoming order blocks competing harvest before its return")
 	check(save.save_game(), "incoming order reservation saves")
 	await reload()
 	boat = main.get_node("TradeBoat") as TradeBoat
-	check(not inventory.can_store({"wheat": 1}), "incoming order reservation survives reload")
+	check(not inventory.can_store({"milk": 1}), "incoming order reservation survives reload")
 	for i: int in range(4): boat._process(boat.duration() + 0.1)
-	check(inventory.storage_used("crops") == 50, "imports deliver without exceeding storage")
+	check(inventory.storage_used("dairy") == 50, "imports deliver without exceeding storage")
 	inventory.resources["wood"] = 40
 	var stores := {"large_building": "crops", "dairy_store": "dairy", "woodshed": "wood"}
 	var x := 22

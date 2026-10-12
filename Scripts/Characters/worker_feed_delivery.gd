@@ -22,7 +22,8 @@ func needs_feed(farm: Building) -> bool:
 	return farm is ProductionBuilding and farm.get_building_type() == "chicken_coop" and farm.enabled and farm.batch.is_empty()
 
 func valid_source(building: Building) -> bool:
-	return is_instance_valid(building) and not building.is_queued_for_deletion() and building.is_operational() and building.road_access_active() and building.get_building_type() == "feed_mill"
+	if not is_instance_valid(building) or building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active(): return false
+	return building is StorageBuilding and building.building_data.storage_category == "dairy" if worker.work().storage_deliveries else building.get_building_type() == "feed_mill"
 
 func begin() -> bool:
 	if worker.role != "dairy" or not worker.cargo.is_empty() or worker.get_parent().get_node("Inventory").get_resource_amount("animal_feed") < 1: return false
@@ -59,15 +60,21 @@ func stop() -> void:
 	if is_instance_valid(sack): sack.hide()
 	worker.continue_work()
 
+func refund_goals() -> Array[Vector2i]:
+	var goals: Array[Vector2i] = []
+	if worker.work().storage_deliveries:
+		source = worker.storage_for("dairy")
+		if is_instance_valid(source): goals.assign(worker.work().access_cells(source))
+	else: goals.append(worker.home.door_cell())
+	return goals
+
 func return_feed() -> void:
 	worker.work().release(worker)
 	if carried == 0:
 		stop()
 		return
 	phase = "RETURN_FEED"
-	var home_goals: Array[Vector2i] = []
-	home_goals.append(worker.home.door_cell())
-	path = worker.work().route(worker.global_position, home_goals)
+	path = worker.work().route(worker.global_position, refund_goals())
 
 func save_state() -> Dictionary:
 	if not active(): return {}
@@ -106,7 +113,7 @@ func step(delta: float) -> void:
 	update_visual(delta)
 	if phase in ["TO_FEED", "TO_ANIMALS", "RETURN_FEED"]:
 		var goals: Array[Vector2i] = []
-		if phase == "RETURN_FEED": goals.append(worker.home.door_cell())
+		if phase == "RETURN_FEED": goals = refund_goals()
 		else: goals = worker.work().access_cells(animal if carried > 0 else source)
 		if path.is_empty() or not worker.work().walkable(path[0]): path = worker.work().route(worker.global_position, goals)
 		if path.is_empty():
@@ -165,6 +172,6 @@ func step(delta: float) -> void:
 
 func update_visual(delta: float) -> void:
 	worker.avatar.pose("CARRYING" if carried > 0 else "WALKING", delta, 0, {"animal_feed": carried})
-	worker.status.text = "Returning unused feed home" if phase == "RETURN_FEED" else "Carrying animal feed to shed" if carried > 0 else "Fetching animal feed from Feed Mill"
+	worker.status.text = "Returning unused feed to Storehouse" if worker.work().storage_deliveries else "Returning unused feed home" if phase == "RETURN_FEED" else "Carrying animal feed to shed" if carried > 0 else "Fetching animal feed from Storehouse" if worker.work().storage_deliveries else "Fetching animal feed from Feed Mill"
 	if not is_instance_valid(sack): sack = FarmVisuals.box(worker, Vector3(0.6, 0.85, 0.5), Vector3(0.5, 0.65, 0.4), Color("bca171"))
 	sack.visible = carried > 0

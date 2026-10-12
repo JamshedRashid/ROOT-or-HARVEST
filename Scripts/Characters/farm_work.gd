@@ -2,6 +2,7 @@ extends Node
 class_name FarmWork
 
 # A claim lives only for the current job; restored workers reacquire after load.
+var storage_deliveries := true
 var claims: Dictionary = {}
 const STEPS: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]
 @onready var grid: GridManager = $"../GridManager"
@@ -138,6 +139,9 @@ func eligible(worker: Node, building: Building) -> bool:
 	var matches: bool = (worker.role == "farmer" and building is Crop) or (worker.role == "woodcutter" and building is WoodTree) or (worker.role == "dairy" and building is MilkCow) or (worker.role == "fisherman" and building is FishingPond)
 	if matches and worker.role == "dairy" and not is_instance_valid(worker.dairy_store()): return false
 	var inventory := get_parent().get_node("Inventory")
+	if matches and storage_deliveries:
+		var goods: Dictionary = inventory.harvest_goods(building)
+		if not goods.is_empty() and worker.storage_for(inventory.storage_kind(str(goods.keys()[0]))) == null: return false
 	return matches and inventory.can_store(inventory.harvest_goods(building), worker)
 
 func claim_specific(worker: Node3D, building: Building) -> Dictionary:

@@ -38,6 +38,8 @@ func worker(role: String) -> Node3D:
 			return node
 	return null
 func freeze() -> void:
+	# Legacy behavior fixtures retain their home-dropoff timing; storage routing has a dedicated suite.
+	work.storage_deliveries = false
 	# Existing behavior suites use a fixed fixture, independent of randomized new towns.
 	if not fixture_initialized:
 		fixture_initialized = true

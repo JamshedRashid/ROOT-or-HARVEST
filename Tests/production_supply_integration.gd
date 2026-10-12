@@ -42,6 +42,9 @@ func run() -> void:
 		if not mill.batch.is_empty(): break
 	check(not mill.batch.is_empty() and inventory.get_resource_amount("wood") == 0 and int(mill.batch.inputs.get("wheat", 0)) == 2, "new wood is fetched and full ingredient set starts batch")
 	mill._process(float(mill.batch.duration))
+	for i in range(3000):
+		mill._process(0.1)
+		if inventory.get_resource_amount("flour") == 1: break
 	check(inventory.get_resource_amount("flour") == 1, "batch produces output once after all ingredients arrive")
 	inventory.add_resource("wheat", 2)
 	for i in range(3000):

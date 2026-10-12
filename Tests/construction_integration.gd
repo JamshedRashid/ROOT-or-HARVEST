@@ -44,6 +44,7 @@ func run() -> void:
 	check(first_hut != null and placement.finish_placement() and first_hut.is_operational(), "first player-placed Builder Hut opens without circular dependency")
 	step()
 	check(services.yard() != null and services.builder.visible, "confirmed Builder Hut supplies a visible builder")
+	add("dairy_store", Vector2i(16, 4))
 	inventory.resources = {"wood": 100, "rope": 20}
 	add("mud-road", Vector2i(15, 10))
 	var costs: Dictionary = save.get_building_data("fish_kitchen").resource_costs

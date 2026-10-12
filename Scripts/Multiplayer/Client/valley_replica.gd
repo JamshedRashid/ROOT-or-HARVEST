@@ -41,6 +41,10 @@ func refresh_replica(data: Dictionary) -> void:
 			building.feed_exempt = bool(entry.get("feed_exempt", false))
 		if building is ProductionBuilding:
 			building.restore_production(entry.get("production", {}))
+			if not building.restored_runner.is_empty(): building.ensure_runner()
+			if is_instance_valid(building.supply_runner):
+				building.supply_runner.visible = building.supply_runner.state != "RESTING"
+				building.supply_runner.avatar.pose("CARRYING" if not building.supply_runner.cargo.is_empty() else "WALKING", 0, 0, building.supply_runner.cargo)
 			building.production_label.text = building.production_status()
 
 	# Apply every source and recipient before restoring their workers.

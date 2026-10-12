@@ -178,7 +178,7 @@ func advance(delta: float) -> void:
 			supply_kind = kind
 		var source := supply
 		if source == null:
-			message = "Needs reachable " + services.inventory.storage_kind(id) + " storage"
+			message = "Needs reachable " + services.inventory.storage_name(services.inventory.storage_kind(id))
 			return
 		message = "Collecting " + id.replace("_", " ") + " from " + source.building_data.display_name
 		services.builder.pose("WALKING", delta, 0, {})

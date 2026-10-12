@@ -10,7 +10,7 @@ portrait = ExtResource("portrait")
 messages = Array[PackedStringArray]([
 PackedStringArray("Hello! I'm Rahim. Welcome to your riverside village. I'll help you get started.", "Our farmer already has a home and three wheat fields. Let's meet them. You can drag the village and use + and − to look around."),
 PackedStringArray("These wheat fields are our first harvest. Water helps them grow, while shade slows them. Select a field to see its timer.", "When the wheat is ripe, tap the field. Our farmer will cut it and carry it home. We'll wait until the wheat is delivered."),
-PackedStringArray("Our wheat has arrived! Let's open the Crop Storehouse and see what we have.", "Crops and timber use separate stores. When one is full, its worker rests until we make space."),
+PackedStringArray("Our wheat has arrived! Let's open the Silo and see what we have.", "Crops and timber use separate stores. When one is full, its worker rests until we make space."),
 PackedStringArray("We need a builder to help our village grow. Let's give them a hut beside the road.", "Choose a spot beside a road. Tap Confirm to build, or Cancel to try another place. Our first Builder Hut opens straight away."),
 PackedStringArray("Now let's invite a woodcutter. A Woodcutter Hut beside the road will be their home.", "Watch the builder collect timber, carry it to the site and finish the hut. Once it's ready, the woodcutter gathers trees and delivers timber."),
 PackedStringArray("We've got wheat to sell. Let's send some to market by boat.", "Open Market, choose Wheat and send a small load. The boat carries up to 20 units of one kind. We'll wait for the sale and its return."),

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="3_ucw0b"]
 [ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="data"]
-[ext_resource type="Texture2D" uid="uid://72e1ysdo7ba2" path="res://Assets/Icons/butter.svg" id="icon"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/storehouse.svg" id="icon"]
 [ext_resource type="PackedScene" path="res://Scenes/Buildings/StorageBuilding.tscn" id="scene"]
 
 [resource]
@@ -10,12 +10,12 @@ script = ExtResource("data")
 resource_costs = {
 "wood": 8
 }
-description = "Adds 50 slots for dairy, eggs and fish. Needs a road beside it."
+description = "Stores crafted goods from the Windmill and factories, plus milk, eggs and fish from farms. These goods supply other workshops or can be sold. Adds 50 finished-goods slots; needs road access."
 menu_category = "Storage"
 storage_category = "dairy"
 storage_slots = 50
 icon = ExtResource("icon")
-display_name = "Dairy Store"
+display_name = "Storehouse"
 building_type = "dairy_store"
 build_cost = 200
 building_scene = ExtResource("scene")

@@ -158,7 +158,7 @@ func readings() -> Dictionary:
 		data["status"] = "Milk ready for dairy keeper" if item.milk_ready else "Waiting for animal feed" if not item.feed_exempt and not item.feed_reserved and item.feed_stock == 0 else "Producing milk"
 		data["detail"] = "One batch waiting at pickup" if item.milk_ready else "%ss until milk · %s" % [ceili(item.milk_interval - item.milk_progress), "Traditional grazing" if item.feed_exempt else "1 animal feed per batch; dairy keeper delivers"]
 		if not item.milk_ready and not LivestockWater.supplied(item): data["status"] = "Needs drinking water"
-		data["detail"] += "\nFeed at shed: %s · Milk delivered to Dairy Store" % item.feed_stock
+		data["detail"] += "\nFeed at shed: %s · Milk delivered to Storehouse" % item.feed_stock
 		data["detail"] += "\n" + LivestockWater.status(item)
 	elif item is WoodTree:
 		data["progress"] = item.growth_progress * 100
@@ -167,7 +167,7 @@ func readings() -> Dictionary:
 	elif item is FishingPond:
 		data["progress"] = item.fish_progress / FishingPond.FISH_INTERVAL * 100
 		data["status"] = "Fish ready for fisherman" if item.fish_ready() else "Pond fish replenishing"
-		data["detail"] = "2 fish per catch · Home delivery required. Also waters nearby crops."
+		data["detail"] = "2 fish per catch · Delivered to a Storehouse. Also waters nearby crops."
 	elif item is BuilderYard:
 		data["status"] = ui.get_parent().get_node("SoloServices").construction.message
 		data["detail"] = "Builder carries up to 3 materials per trip, then builds the site. Village projects use the same builder."
@@ -175,7 +175,7 @@ func readings() -> Dictionary:
 		var inventory: Node = ui.inventory
 		var kind: String = item.building_data.storage_category
 		data["status"] = "Storage connected" if item.road_access_active() else "Storage needs road"
-		data["detail"] = "50 slots in this store · Village %s: %s/%s · %s slots reserved for deliveries" % [kind, inventory.storage_used(kind), inventory.storage_capacity(kind), inventory.storage_reserved(kind)]
+		data["detail"] = item.building_data.description + "\n50 slots in this store · Village %s: %s/%s · %s slots reserved for deliveries" % [inventory.storage_name(kind), inventory.storage_used(kind), inventory.storage_capacity(kind), inventory.storage_reserved(kind)]
 		if item.get_building_type() == "large_building": data["detail"] += " · Nearby shade slows crops"
 	elif item is FarmerHome:
 		data["status"] = item.worker.state.capitalize() if is_instance_valid(item.worker) else "Preparing worker"

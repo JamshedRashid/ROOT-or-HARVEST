@@ -316,6 +316,13 @@ func ensure_bootstrap() -> void:
 			var preferred := (Vector2i(10, 15) if type == "woodcutter_home" else Vector2i(20, 15)) if world_kind == "friends_valley" else (Vector2i(4, 9) if type == "woodcutter_home" else Vector2i(10, 9))
 			if create_building(data, find_space(preferred, data.footprint), {}) == null:
 				unplaced_entries.append({"building_type": type, "grid_x": preferred.x, "grid_y": preferred.y})
+	if world_kind == "friends_valley":
+		for entry: Array in [["large_building", Vector2i(17, 12)], ["dairy_store", Vector2i(21, 12)]]:
+			var present := false
+			for building: Building in grid_manager.occupied_positions.values(): present = present or building.get_building_type() == entry[0]
+			if not present:
+				var data := get_building_data(entry[0])
+				create_building(data, find_space(entry[1], data.footprint), {})
 	var has_tree := false
 	for building: Building in grid_manager.occupied_positions.values():
 		has_tree = has_tree or building is WoodTree

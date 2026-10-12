@@ -7,4 +7,4 @@ item_id = "jute_fiber"
 display_name = "Jute Fiber"
 sell_price = 25
 icon = ExtResource("icon")
-storage_category = "crops"
+storage_category = "dairy"

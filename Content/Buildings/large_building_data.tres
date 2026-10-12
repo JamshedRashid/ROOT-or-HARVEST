@@ -3,19 +3,19 @@
 [ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="1_5atd4"]
 [ext_resource type="PackedScene" uid="uid://tlp384kdghid" path="res://Scenes/Buildings/LargeBuilding.tscn" id="1_qqcyd"]
 [ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="3_mf25s"]
-[ext_resource type="Texture2D" uid="uid://c4qi710ash6as" path="res://Assets/Icons/shade.svg" id="icon"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/silo.svg" id="icon"]
 
 [resource]
 script = ExtResource("1_5atd4")
 resource_costs = {
 "wood": 8
 }
-description = "Adds 50 crop and dry-goods slots with road access. Nearby shade slows crops."
+description = "Stores harvested raw crops, including wheat, sugarcane and brine, for the Windmill and other workshops. Crafted goods go to a Storehouse. Adds 50 raw-crop slots; needs road access."
 menu_category = "Storage"
 storage_category = "crops"
 storage_slots = 50
 icon = ExtResource("icon")
-display_name = "Crop Storehouse"
+display_name = "Silo"
 building_type = "large_building"
 build_cost = 200
 building_scene = ExtResource("1_qqcyd")

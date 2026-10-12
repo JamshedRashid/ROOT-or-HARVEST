@@ -124,7 +124,7 @@ func run() -> void:
  if crop != null: crop.finish_growing()
  var shared_inventory: Node = room.world.get_node("Inventory")
  var stock_before: Dictionary = shared_inventory.resources.duplicate(true)
- shared_inventory.resources["wheat"] = 50
+ shared_inventory.resources["wheat"] = shared_inventory.storage_capacity("crops")
  client.request_gather.rpc_id(1, Vector2i(14, 18), 101)
  for attempt: int in range(100):
   await create_timer(0.03).timeout
