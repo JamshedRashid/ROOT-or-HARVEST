@@ -45,10 +45,10 @@ func run() -> void:
 		tick(keeper, 1)
 		if cow.feed_stock == 1: break
 	check(cow.feed_stock == 1 and keeper.feed_delivery.carried == 0 and inventory.get_resource_amount("animal_feed") == 1, "physical feeding completes once after reload")
+	until_home(keeper)
 	cow._process(0)
 	cow._process(45)
 	check(cow.milk_ready and cow.feed_stock == 0 and cow.feed_reserved, "served meal produces one milk batch")
-	until_home(keeper)
 	assign(keeper, cow)
 	until_cargo(keeper)
 	check(inventory.get_resource_amount("milk") == 0, "milk is not credited at animal pickup")
@@ -65,6 +65,7 @@ func run() -> void:
 	check(keeper.global_position.is_equal_approx(work.world(keeper.home.door_cell())), "keeper returns home after storage delivery")
 	var goat := add("goat_shed", Vector2i(20, 15)) as MilkCow
 	goat.feed_stock = 0
+	inventory.add_resource("animal_feed", 1)
 	keeper.scan_remaining = 0
 	for i in range(2000):
 		tick(keeper, 1)

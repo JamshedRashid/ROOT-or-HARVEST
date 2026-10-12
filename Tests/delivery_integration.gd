@@ -73,7 +73,7 @@ func until_cargo(node: Node3D) -> void:
 			return
 	check(false, "job completes into cargo within deadline")
 func until_home(node: Node3D) -> void:
-	for i in range(800):
+	for i in range(4000):
 		tick(node, 1)
 		if node.state == "RESTING" and node.cargo.is_empty():
 			return
@@ -220,8 +220,11 @@ func run() -> void:
 	until_cargo(cutter)
 	check(cutter.cargo.get("wood", 0) == 2 and inventory.get_resource_amount("wood") == initial_wood, "woodcutter chops and carries wood before credit")
 	check(not tree.ready_for_wood(), "chopped tree starts renewable growth cycle")
+	for i in range(1200):
+		tick(cutter, 1)
+		if cutter.cargo.is_empty(): break
+	check(inventory.get_resource_amount("wood") == initial_wood + 2, "first wood delivery is credited once before continuing other forestry jobs")
 	until_home(cutter)
-	check(inventory.get_resource_amount("wood") == initial_wood + 2, "wood arrives only at woodcutter home")
 	tree._process(45)
 	check(tree.ready_for_wood(), "bamboo regenerates after configured growth time")
 	add("pond", Vector2i(8, 10))

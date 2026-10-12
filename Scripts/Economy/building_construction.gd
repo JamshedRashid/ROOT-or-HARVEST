@@ -123,10 +123,13 @@ func advance(delta: float) -> void:
 			target = queue[0]
 			route_check_remaining = 0.0
 			supply = null
+			path.clear()
 			phase = "FETCHING" if not cargo.is_empty() else "IDLE"
 	if target == null:
-		message = "Builder resting"
-		services.builder.pose("WALKING" if walk_to([hut.grid_position + Vector2i(0, 2)], delta) == 0 else "IDLE", delta, 0, {})
+		var arrival := walk_to([hut.grid_position + Vector2i(0, 2)], delta)
+		at_home = arrival == 1
+		message = "Builder resting" if at_home else "Builder returning home"
+		services.builder.pose("WALKING" if arrival == 0 else "IDLE", delta, 0, {})
 		return
 	at_home = false
 	if not target.road_access_active():

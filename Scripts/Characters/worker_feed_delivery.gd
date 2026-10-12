@@ -57,7 +57,7 @@ func stop() -> void:
 	source = null
 	path.clear()
 	if is_instance_valid(sack): sack.hide()
-	worker.begin_return()
+	worker.continue_work()
 
 func return_feed() -> void:
 	worker.work().release(worker)

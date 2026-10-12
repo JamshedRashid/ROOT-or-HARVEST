@@ -52,7 +52,7 @@ func stop() -> void:
 	well = null
 	path.clear()
 	if is_instance_valid(bucket): bucket.hide()
-	worker.begin_return()
+	worker.continue_work()
 
 func save_state() -> Dictionary:
 	if not active() or not is_instance_valid(animal): return {}

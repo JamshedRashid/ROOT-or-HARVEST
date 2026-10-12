@@ -149,6 +149,15 @@ func delivery_cells() -> Array[Vector2i]:
 		return work().access_cells(delivery_target) if is_instance_valid(delivery_target) else []
 	return [home.door_cell()]
 
+func continue_work() -> void:
+	# Required goods are unloaded first. Empty workers can start at their current location.
+	release_job()
+	path.clear()
+	if cargo.is_empty() and acquire_job():
+		update_pose(0)
+		return
+	begin_return()
+
 func begin_return() -> void:
 	release_job()
 	path = work().route(global_position, delivery_cells())
@@ -247,6 +256,7 @@ func deliver() -> void:
 	var summary: Array[String] = []
 	for id: Variant in delivered: summary.append("%s %s" % [int(delivered[id]), str(id).replace("_", " ")])
 	get_parent().get_node("UI").notify("Delivered %s at %s" % [", ".join(summary), destination_name])
+	continue_work()
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(home) or home.is_queued_for_deletion():
@@ -281,7 +291,13 @@ func _process(delta: float) -> void:
 			elif state == "DELIVERING":
 				deliver()
 		return
-	if state in ["RESTING", "BLOCKED"] and cargo.is_empty():
+	if state == "RETURNING" and cargo.is_empty():
+		scan_remaining -= delta
+		if scan_remaining <= 0:
+			scan_remaining = 0.8
+			# Failed searches leave the existing path intact, preventing backtracking.
+			acquire_job()
+	elif state in ["RESTING", "BLOCKED"] and cargo.is_empty():
 		scan_remaining -= delta
 		if scan_remaining <= 0.0:
 			scan_remaining = 0.8

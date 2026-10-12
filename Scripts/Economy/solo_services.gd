@@ -92,7 +92,9 @@ func start_project(id: String, valley_task: String = "") -> bool:
   return false
  if id != "repair":
   var home := yard()
-  global_position = work.world(home.grid_position + Vector2i(0, 2))
+  if not construction.positioned or not work.walkable(work.grid.world_to_grid(global_position)):
+   global_position = work.world(home.grid_position + Vector2i(0, 2))
+  construction.positioned = true
   path = work.route(global_position, [destination(id)])
   if path.is_empty():
    ui.notify("Keep a clear route from the builder courtyard to the worksite.")
@@ -190,6 +192,8 @@ func _process(delta: float) -> void:
  ui.refresh()
  ui.notify("Project complete · " + id.capitalize())
  if id != "repair" and yard() != null:
+  construction.positioned = true
+  construction.path.clear()
   path = work.route(global_position, [yard().grid_position + Vector2i(0, 2)])
   returning = not path.is_empty()
 
@@ -231,6 +235,7 @@ func restore(data: Dictionary) -> void:
   if position is Array and position.size() == 2:
    global_position = Vector3(float(position[0]), work.height(), float(position[1]))
   if str(job.id) != "repair" and yard() != null:
+   construction.positioned = true
    if not work.walkable(work.grid.world_to_grid(global_position)):
     global_position = work.world(yard().grid_position + Vector2i(0, 2))
    path = work.route(global_position, [destination(str(job.id))])

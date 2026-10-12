@@ -70,7 +70,7 @@ func run() -> void:
 	check(farm.drinking_water == 0 and keeper.water_delivery.phase == "POURING", "failed save preserves bucket for delivery retry")
 	save.save_path = good_path
 	keeper._process(2.0)
-	check(farm.drinking_water == 1 and not keeper.water_delivery.active(), "retried water delivery credits once")
+	check(farm.drinking_water == 1 and keeper.water_delivery.animal != farm, "retried water delivery credits once")
 	var amount := farm.drinking_water
 	keeper._process(0.1)
 	check(farm.drinking_water == amount, "completed bucket cannot be credited twice")
