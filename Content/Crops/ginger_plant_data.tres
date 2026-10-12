@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/crop_data.gd" id="script"]
+[ext_resource type="PackedScene" path="res://Scenes/Crops/Crop.tscn" id="scene"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/ginger.svg" id="icon"]
+[ext_resource type="Resource" path="res://Content/Items/ginger_item.tres" id="item"]
+[ext_resource type="Resource" path="res://Content/Visuals/Crops/ginger_plant.tres" id="visual"]
+[resource]
+script = ExtResource("script")
+road_required = false
+building_scene = ExtResource("scene")
+icon = ExtResource("icon")
+display_name = "Ginger Plant"
+description = "Produces 1 Ginger per harvest. 180s base growth, affected by water and shade. Farmers deliver to the Silo; regrows after harvesting."
+building_type = "ginger_plant"
+build_cost = 80
+resource_costs = {"wood": 1}
+growth_time = 180.0
+harvest_amount = 1
+preview_size = Vector3(3, 1, 3)
+produced_item = ExtResource("item")
+menu_category = "Fields"
+visual_profile = ExtResource("visual")

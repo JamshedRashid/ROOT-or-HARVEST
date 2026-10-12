@@ -10,6 +10,9 @@ static func build(stages: Array[Node3D], profile: CropVisualProfile) -> void:
 		if profile.stage_scenes.size() == stages.size():
 			stage.add_child(profile.stage_scenes[index].instantiate())
 			continue
+		if profile.plant_kind != "field":
+			build_plant(stage, index, profile.plant_kind)
+			continue
 		if profile.brine_field:
 			FarmVisuals.box(stage, Vector3(0, -0.08, 0), Vector3(3.3, 0.14, 3.3), Color("e4cc76"))
 			FarmVisuals.box(stage, Vector3(0, 0.015, 0), Vector3(2.9, 0.06, 2.9), Color("e9eddb"))
@@ -35,3 +38,35 @@ static func build(stages: Array[Node3D], profile: CropVisualProfile) -> void:
 				elif profile.tall_stalk:
 					for y: int in range(index + 1):
 						FarmVisuals.box(stage, Vector3(location.x, 0.15 + y * 0.45, location.z), Vector3(0.13, 0.035, 0.13), Color("b0bb6b"))
+
+static func build_plant(stage: Node3D, index: int, kind: String) -> void:
+	FarmVisuals.box(stage, Vector3(0, -0.12, 0), Vector3(3.3, 0.16, 3.3), Color("73964b"))
+	FarmVisuals.box(stage, Vector3(0, -0.04, 0), Vector3(2.9, 0.12, 2.9), Color("73543a"))
+	if kind == "lemon":
+		# Keep the trunk and canopy after picking; only the fruit ripens again.
+		FarmVisuals.box(stage, Vector3(0, 0.95, 0), Vector3(0.28, 1.9, 0.28), Color("795437"))
+		for side: float in [-1.0, 1.0]:
+			var branch := FarmVisuals.box(stage, Vector3(side * 0.35, 1.6, 0), Vector3(0.16, 1, 0.16), Color("795437"))
+			branch.rotation.z = side * -0.65
+		for at: Vector3 in [Vector3(-0.6, 2, 0), Vector3(0.6, 2, 0), Vector3(0, 2.55, 0), Vector3(0, 2.05, -0.55), Vector3(0, 2.05, 0.55)]:
+			FarmVisuals.box(stage, at, Vector3(1.15, 0.95, 1.1), Color("448647"))
+		if index > 0:
+			for at: Vector3 in [Vector3(-0.7, 2.05, 0.6), Vector3(0.65, 1.8, 0.6), Vector3(0, 2.65, 0.58), Vector3(0.7, 2.15, -0.6)]:
+				FarmVisuals.box(stage, at, Vector3(0.23, 0.3, 0.22), Color("ebcd42") if index == 3 else Color("8bad4e"))
+		return
+	for x: int in range(3):
+		for z: int in range(3):
+			var at := Vector3(-0.9 + x * 0.9, 0, -0.9 + z * 0.9)
+			if kind == "tea":
+				var height := 0.3 + index * 0.15
+				FarmVisuals.box(stage, at + Vector3(0, height / 2, 0), Vector3(0.1, height, 0.1), Color("795437"))
+				FarmVisuals.box(stage, at + Vector3(0, height, 0), Vector3(0.55 + index * 0.06, 0.3, 0.6), Color("3d7443"))
+				if index == 3:
+					FarmVisuals.box(stage, at + Vector3(0.1, height + 0.18, 0.1), Vector3(0.23, 0.08, 0.2), Color("a9c869"))
+			else:
+				for side: float in [-1.0, 0.0, 1.0]:
+					var height := 0.25 + index * 0.22
+					var leaf := FarmVisuals.box(stage, at + Vector3(side * 0.12, height / 2, 0), Vector3(0.11, height, 0.045), Color("62914e"))
+					leaf.rotation.z = side * -0.3
+				if index == 3:
+					FarmVisuals.box(stage, at + Vector3(0, 0.08, 0.18), Vector3(0.36, 0.14, 0.2), Color("cba575"))
