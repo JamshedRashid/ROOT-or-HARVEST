@@ -128,21 +128,13 @@ func tick(delta: float) -> void:
 		var goal := source if state in ["FETCHING", "OUTPUT_CARRYING"] else factory
 		if path.is_empty() or not work().walkable(path[0]): path = work().route(global_position, work().access_cells(goal))
 		if path.is_empty(): return
-		var destination := work().world(path[0])
-		var direction := destination - global_position
-		if direction.length() < 0.06:
-			global_position = destination
-			path.pop_front()
-			if path.is_empty():
-				if state == "RETURNING":
-					state = "RESTING"
-					hide()
-				else:
-					state = "OUTPUT_UNLOADING" if state == "OUTPUT_CARRYING" else "LOADING" if state == "FETCHING" else "UNLOADING"
-					remaining = 1
-		else:
-			rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), minf(1, delta * 10))
-			global_position = global_position.move_toward(destination, delta * 3.2)
+		if work().advance_path(self, path, 3.2, delta):
+			if state == "RETURNING":
+				state = "RESTING"
+				hide()
+			else:
+				state = "OUTPUT_UNLOADING" if state == "OUTPUT_CARRYING" else "LOADING" if state == "FETCHING" else "UNLOADING"
+				remaining = 1
 		return
 	remaining -= delta
 	if remaining > 0: return

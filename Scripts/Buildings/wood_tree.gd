@@ -36,7 +36,7 @@ func _ready() -> void:
 	update_visual()
 
 func _process(delta: float) -> void:
-	if not placement_confirmed:
+	if not placement_confirmed or growth_progress >= 1.0:
 		return
 	growth_progress = minf(1.0, growth_progress + delta / regrowth_time)
 	update_visual()

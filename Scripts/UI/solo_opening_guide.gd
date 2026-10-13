@@ -151,7 +151,7 @@ func refresh() -> void:
 	if step == 4 and item == null and bool(save.opening_guide.get("dialogue_ack", false)):
 		for site: Building in ui.get_parent().get_node("SoloServices").construction.sites():
 			if site.get_building_type() == "woodcutter_home": detail.text += "\nUnder construction · " + site.construction_status()
-	action.text = "Continue" if dialogue_page() < DIALOGUE.messages[step].size() - 1 else DIALOGUE.actions[step]
+	action.text = "Continue" if dialogue_page() < DIALOGUE.messages[step].size() - 1 else DIALOGUE.action_for_step(step)
 	var viewport_size := get_viewport().get_visible_rect().size
 	var width := minf(560, viewport_size.x - 32)
 	scroll.custom_minimum_size.y = minf(maxf(80, detail.get_minimum_size().y), 140 if viewport_size.y >= 650 else 85)

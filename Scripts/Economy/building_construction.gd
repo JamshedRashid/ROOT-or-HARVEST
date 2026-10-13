@@ -222,14 +222,7 @@ func walk_to(goals: Array[Vector2i], delta: float) -> int:
 	if path.is_empty() or not goals.has(path.back()) or not services.work.walkable(path[0]):
 		path = services.work.route(services.global_position, goals)
 	if path.is_empty(): return -1
-	while not path.is_empty() and services.global_position.distance_to(services.work.world(path[0])) < 0.05:
-		path.pop_front()
-	if path.is_empty(): return 1
-	var next := services.work.world(path[0])
-	var direction := next - services.global_position
-	services.rotation.y = atan2(direction.x, direction.z)
-	services.global_position = services.global_position.move_toward(next, delta * 4)
-	return 0
+	return 1 if services.work.advance_path(services, path, 4.0, delta) else 0
 
 func save_state() -> Dictionary:
 	return {"sequence": sequence, "phase": phase, "cargo": cargo.duplicate(true), "target": [target.grid_position.x, target.grid_position.y] if is_instance_valid(target) else [], "position": [services.global_position.x, services.global_position.z]}

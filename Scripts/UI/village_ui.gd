@@ -149,7 +149,11 @@ func _ready() -> void:
 	inventory.money_changed.connect(func(_amount: int): refresh())
 	inventory.resource_changed.connect(func(_id: String, _amount: int): refresh())
 	resize()
-	refresh()
+	# Hidden shop/legacy market cards do not need periodic rebuilding during play.
+	if (overlay.visible and sheet.visible) or map_inventory.visible:
+		refresh()
+	else:
+		money.text = "$%s" % inventory.money
 	sync_placement()
 	var save := get_parent().get_node("SaveManager")
 	if save.authoritative and save.world_kind == "your_town":

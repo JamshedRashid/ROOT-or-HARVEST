@@ -32,7 +32,8 @@ func refresh_connections() -> void:
 		var at := grid.grid_to_world(grid_position)
 		var work := get_parent().get_node_or_null("FarmWork") as FarmWork
 		at.y = work.height() if work != null else at.y
-		road_visual.global_transform = Transform3D(Basis.IDENTITY, at)
+		var desired := Transform3D(Basis.IDENTITY, at)
+		if not road_visual.global_transform.is_equal_approx(desired): road_visual.global_transform = desired
 	if mask == connection_mask: return
 	connection_mask = mask
 	for child in road_visual.get_children():

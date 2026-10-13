@@ -106,17 +106,9 @@ func step(delta: float) -> void:
 			if path.is_empty():
 				worker.status.text = "Water delivery route blocked"
 				return
-		var at: Vector3 = worker.work().world(path[0])
-		var direction: Vector3 = at - worker.global_position
-		if direction.length() < 0.06:
-			worker.global_position = at
-			path.pop_front()
-			if path.is_empty():
-				phase = "POURING" if carrying else "FILLING"
-				remaining = 1.5
-		else:
-			worker.rotation.y = lerp_angle(worker.rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 10.0))
-			worker.global_position = worker.global_position.move_toward(at, worker.move_speed * delta)
+		if worker.work().advance_path(worker, path, worker.move_speed, delta):
+			phase = "POURING" if carrying else "FILLING"
+			remaining = 1.5
 		return
 	remaining -= delta
 	if remaining > 0: return

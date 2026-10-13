@@ -141,16 +141,7 @@ func dairy_store() -> Building:
 	return storage_for("dairy")
 
 func storage_for(kind: String) -> Building:
-	var nearest: Building
-	var distance := INF
-	for building: Building in work().grid.occupied_positions.values():
-		if building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active(): continue
-		if building.building_data.storage_category != kind: continue
-		var route := work().route(global_position, work().access_cells(building))
-		if not route.is_empty() and route.size() < distance:
-			nearest = building
-			distance = route.size()
-	return nearest
+	return work().nearest_storage(global_position, kind)
 
 func delivery_cells() -> Array[Vector2i]:
 	if not cargo.is_empty() and (role == "dairy" or work().storage_deliveries):
@@ -327,25 +318,12 @@ func _process(delta: float) -> void:
 		update_pose(delta)
 		return
 	if not path.is_empty():
-		# Spend this frame's movement across waypoints rather than pausing at every tile.
-		var distance_remaining := move_speed * delta
-		while not path.is_empty():
-			if not work().walkable(path[0]):
-				begin_return()
-				return
-			var destination := work().world(path[0])
-			var direction := destination - global_position
-			var distance := direction.length()
-			if distance > 0.001:
-				rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 10.0))
-			if distance <= distance_remaining or distance < 0.06:
-				global_position = destination
-				distance_remaining = maxf(0.0, distance_remaining - distance)
-				path.pop_front()
-			else:
-				global_position = global_position.move_toward(destination, distance_remaining)
-				update_pose(delta)
-				return
+		if not work().walkable(path[0]):
+			begin_return()
+			return
+		if not work().advance_path(self, path, move_speed, delta):
+			update_pose(delta)
+			return
 	if state == "WALKING" and work().ready(target):
 		var cell_center := work().world(work().grid.world_to_grid(global_position))
 		var towards := target.global_position - cell_center

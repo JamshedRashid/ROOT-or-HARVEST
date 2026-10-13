@@ -119,17 +119,9 @@ func step(delta: float) -> void:
 		if path.is_empty():
 			worker.status.text = "Feed delivery route blocked"
 			return
-		var destination: Vector3 = worker.work().world(path[0])
-		var direction: Vector3 = destination - worker.global_position
-		if direction.length() < 0.06:
-			worker.global_position = destination
-			path.pop_front()
-			if path.is_empty():
-				phase = "REFUNDING" if phase == "RETURN_FEED" else "SERVING" if carried > 0 else "LOADING"
-				remaining = 1.5
-		else:
-			worker.rotation.y = lerp_angle(worker.rotation.y, atan2(direction.x, direction.z), minf(1, delta * 10))
-			worker.global_position = worker.global_position.move_toward(destination, worker.move_speed * delta)
+		if worker.work().advance_path(worker, path, worker.move_speed, delta):
+			phase = "REFUNDING" if phase == "RETURN_FEED" else "SERVING" if carried > 0 else "LOADING"
+			remaining = 1.5
 		return
 	remaining -= delta
 	if remaining > 0: return

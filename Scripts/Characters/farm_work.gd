@@ -4,6 +4,13 @@ class_name FarmWork
 # A claim lives only for the current job; restored workers reacquire after load.
 var storage_deliveries := true
 var claims: Dictionary = {}
+# A synchronous job scan shares one BFS. Nothing is cached across world changes.
+var search_worker: Node3D
+var search_origin := Vector2i(-1, -1)
+var search_previous: Dictionary = {}
+var search_order: Dictionary = {}
+var search_eligibility: Dictionary = {}
+var search_stores: Dictionary = {}
 const STEPS: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0)]
 @onready var grid: GridManager = $"../GridManager"
 
@@ -47,6 +54,8 @@ func access_cells(building: Building) -> Array[Vector2i]:
 func route(from: Vector3, goals: Array[Vector2i]) -> Array[Vector2i]:
 	var empty: Array[Vector2i] = []
 	var start := grid.world_to_grid(from)
+	if is_instance_valid(search_worker) and start == search_origin:
+		return search_route(goals)
 	if goals.is_empty() or not grid.is_inside_grid(start):
 		return empty
 	var frontier: Array[Vector2i] = [start]
@@ -72,6 +81,79 @@ func route(from: Vector3, goals: Array[Vector2i]) -> Array[Vector2i]:
 		path.push_front(found)
 	return path
 
+func advance_path(actor: Node3D, path: Array[Vector2i], speed: float, delta: float) -> bool:
+	var remaining := speed * delta
+	while not path.is_empty():
+		if not walkable(path[0]): return false
+		var destination := world(path[0])
+		var direction := destination - actor.global_position
+		var distance := direction.length()
+		if distance > 0.001:
+			actor.rotation.y = lerp_angle(actor.rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 10.0))
+		if distance <= remaining or distance < 0.001:
+			actor.global_position = destination
+			remaining = maxf(0.0, remaining - distance)
+			path.pop_front()
+		else:
+			actor.global_position = actor.global_position.move_toward(destination, remaining)
+			return false
+	return true
+
+func search_route(goals: Array[Vector2i]) -> Array[Vector2i]:
+	var path: Array[Vector2i] = []
+	if goals.is_empty() or not grid.is_inside_grid(search_origin): return path
+	if search_previous.is_empty():
+		search_previous[search_origin] = search_origin
+		search_order[search_origin] = 0
+		var frontier: Array[Vector2i] = [search_origin]
+		var index := 0
+		while index < frontier.size():
+			var cell := frontier[index]
+			index += 1
+			for step: Vector2i in STEPS:
+				var next := cell + step
+				if walkable(next) and not search_previous.has(next):
+					search_previous[next] = cell
+					search_order[next] = frontier.size()
+					frontier.append(next)
+	var found := Vector2i(-1, -1)
+	var earliest := 2147483647
+	for goal: Vector2i in goals:
+		if search_order.has(goal) and int(search_order[goal]) < earliest:
+			earliest = int(search_order[goal])
+			found = goal
+	if found.x < 0: return path
+	path.append(found)
+	while found != search_origin:
+		found = search_previous[found]
+		path.push_front(found)
+	return path
+
+func end_search() -> void:
+	search_worker = null
+	search_previous.clear()
+	search_order.clear()
+	search_eligibility.clear()
+	search_stores.clear()
+
+func nearest_storage(from: Vector3, kind: String) -> Building:
+	var scanning := is_instance_valid(search_worker) and grid.world_to_grid(from) == search_origin
+	if scanning and search_stores.has(kind): return search_stores[kind]
+	var nearest: Building
+	var distance := 2147483647
+	var seen: Dictionary = {}
+	for building: Building in grid.occupied_positions.values():
+		if seen.has(building.get_instance_id()): continue
+		seen[building.get_instance_id()] = true
+		if building.building_data.storage_category != kind: continue
+		if building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active(): continue
+		var path := route(from, access_cells(building))
+		if not path.is_empty() and path.size() < distance:
+			nearest = building
+			distance = path.size()
+	if scanning: search_stores[kind] = nearest
+	return nearest
+
 func release(worker: Node) -> void:
 	for id: int in claims.keys():
 		if not is_instance_valid(claims[id]) or claims[id] == worker:
@@ -79,6 +161,9 @@ func release(worker: Node) -> void:
 
 func claim_nearest(worker: Node3D) -> Dictionary:
 	release(worker)
+	end_search()
+	search_worker = worker
+	search_origin = grid.world_to_grid(worker.global_position)
 	var best: Building
 	var best_path: Array[Vector2i] = []
 	var shortest := INF
@@ -90,13 +175,14 @@ func claim_nearest(worker: Node3D) -> Dictionary:
 		checked[id] = true
 		if claims.has(id) and not is_instance_valid(claims[id]):
 			claims.erase(id)
-		if not eligible(worker, building) or not ready(building) or claims.has(id):
+		if not ready(building) or claims.has(id) or not eligible(worker, building):
 			continue
 		var path := route(worker.global_position, access_cells(building))
 		if not path.is_empty() and path.size() < shortest:
 			shortest = path.size()
 			best = building
 			best_path = path
+	end_search()
 	if best == null:
 		return {}
 	claims[best.get_instance_id()] = worker
@@ -137,12 +223,17 @@ func placement_accessible(origin: Vector2i, footprint: Vector2i, type: String) -
 
 func eligible(worker: Node, building: Building) -> bool:
 	var matches: bool = (worker.role == "farmer" and building is Crop) or (worker.role == "woodcutter" and building is WoodTree) or (worker.role == "dairy" and building is MilkCow) or (worker.role == "fisherman" and building is FishingPond)
-	if matches and worker.role == "dairy" and not is_instance_valid(worker.dairy_store()): return false
+	if not matches: return false
 	var inventory := get_parent().get_node("Inventory")
-	if matches and storage_deliveries:
-		var goods: Dictionary = inventory.harvest_goods(building)
-		if not goods.is_empty() and worker.storage_for(inventory.storage_kind(str(goods.keys()[0]))) == null: return false
-	return matches and inventory.can_store(inventory.harvest_goods(building), worker)
+	var goods: Dictionary = inventory.harvest_goods(building)
+	var scanning := search_worker == worker
+	if scanning and search_eligibility.has(goods): return search_eligibility[goods]
+	var result: bool = inventory.can_store(goods, worker)
+	# Full storage cannot accept a job, so avoid route searches until space exists.
+	if result and (storage_deliveries or worker.role == "dairy") and not goods.is_empty():
+		result = worker.storage_for(inventory.storage_kind(str(goods.keys()[0]))) != null
+	if scanning: search_eligibility[goods] = result
+	return result
 
 func claim_specific(worker: Node3D, building: Building) -> Dictionary:
 	if not ready(building) or not eligible(worker, building):

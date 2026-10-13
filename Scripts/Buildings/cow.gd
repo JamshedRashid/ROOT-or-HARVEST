@@ -52,6 +52,8 @@ func _process(delta: float) -> void:
 	if not is_operational():
 		milk_label.text = "Confirm to start"
 		return
+	# Living animals keep moving even while production waits for feed or water.
+	update_animal_motion(delta)
 	if not road_access_active():
 		milk_label.text = "Needs road"
 		return
@@ -76,6 +78,8 @@ func _process(delta: float) -> void:
 		if milk_ready: LivestockWater.consume(self)
 	milk_label.text = "MILK READY • pickup" if milk_ready else "Milk in %ss" % ceili(milk_interval - milk_progress)
 	milk_label.modulate = Color("fbe4a1") if milk_ready else Color.WHITE
+
+func update_animal_motion(delta: float) -> void:
 	production_phase += delta
 	pickup.position.y = 0.2 + (sin(production_phase * 3.0) * 0.05 if milk_ready else 0.0)
 	var walking := false
