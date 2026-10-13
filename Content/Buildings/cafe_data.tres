@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="recipes"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/CafeVisual.tscn" id="visual"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/cup_of_coffee.svg" id="icon"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_cup_of_coffee.tres" id="cup_of_coffee"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_hot_cocoa.tres" id="hot_cocoa"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_mocha_coffee.tres" id="mocha_coffee"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_salmon_panini.tres" id="salmon_panini"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_peppermint_hot_cocoa.tres" id="peppermint_hot_cocoa"]
+[resource]
+script = ExtResource("data")
+building_type = "cafe"
+display_name = "Café"
+description = "A riverside village café with five specialties. Clean water is carried directly from a Well, never a Pond. Coffee Beans, Chocolate Bars, Ceramic Mugs, Marshmallows, Salmon, Baguettes, Cheese and Peppermint are ingredient definitions awaiting future production buildings. Workers deliver finished products to the Storehouse."
+menu_category = "Production"
+build_cost = 850000
+resource_costs = {"wood": 10, "bamboo": 10, "rope": 2}
+footprint = Vector2i(2, 2)
+building_scene = ExtResource("scene")
+visual_scene = ExtResource("visual")
+icon = ExtResource("icon")
+preview_size = Vector3(3.6, 0.2, 3.6)
+shade_size = "tall"
+recipes = Array[ExtResource("recipes")]([ExtResource("cup_of_coffee"), ExtResource("hot_cocoa"), ExtResource("mocha_coffee"), ExtResource("salmon_panini"), ExtResource("peppermint_hot_cocoa")])

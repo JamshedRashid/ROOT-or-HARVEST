@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="script"]
+[resource]
+script = ExtResource("script")
+recipe_id = "mocha_coffee"
+display_name = "Mocha Coffee"
+inputs = {"coffee_beans": 5, "hot_cocoa": 1, "chocolate_bar": 1, "well_water": 1}
+outputs = {"mocha_coffee": 1}
+duration = 7200.0

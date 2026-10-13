@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/item_data.gd" id="script"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/mocha_coffee.svg" id="icon"]
+[resource]
+script = ExtResource("script")
+item_id = "mocha_coffee"
+display_name = "Mocha Coffee"
+sell_price = 260
+storage_category = "dairy"
+icon = ExtResource("icon")

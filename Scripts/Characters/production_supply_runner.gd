@@ -29,9 +29,16 @@ func inventory() -> Node:
 func source_for(id: String) -> Building:
 	var nearest: Building
 	var distance := INF
+	var seen: Dictionary = {}
 	for building: Building in work().grid.occupied_positions.values():
-		if not building is StorageBuilding or building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active(): continue
-		if building.building_data.storage_category != inventory().storage_kind(id): continue
+		if seen.has(building): continue
+		seen[building] = true
+		if id == "well_water":
+			if building.get_building_type() != "drinking_well" or not building.building_data.drinking_water_source: continue
+		else:
+			if not building is StorageBuilding: continue
+			if building.building_data.storage_category != inventory().storage_kind(id): continue
+		if building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active(): continue
 		var route := work().route(global_position, work().access_cells(building))
 		if not route.is_empty() and route.size() < distance:
 			nearest = building
@@ -44,11 +51,11 @@ func choose_supply() -> bool:
 	var recipe := factory.supply_recipe()
 	for id: String in factory.inventory_inputs(recipe):
 		var needed := int(recipe.inputs[id]) - int(factory.supplies.get(id, 0))
-		if needed <= 0 or inventory().get_resource_amount(id) <= 0: continue
+		if needed <= 0 or (id != "well_water" and inventory().get_resource_amount(id) <= 0): continue
 		var store := source_for(id)
 		if store == null: continue
 		item_id = id
-		amount = mini(3, mini(needed, inventory().get_resource_amount(id)))
+		amount = mini(3, needed) if id == "well_water" else mini(3, mini(needed, inventory().get_resource_amount(id)))
 		source = store
 		path = work().route(global_position, work().access_cells(source))
 		state = "FETCHING"
@@ -157,13 +164,13 @@ func tick(delta: float) -> void:
 		if factory.enabled: choose_supply()
 		return
 	if state == "LOADING":
-		amount = mini(amount, inventory().get_resource_amount(item_id))
+		if item_id != "well_water": amount = mini(amount, inventory().get_resource_amount(item_id))
 		if amount <= 0: return_to_factory(); return
-		inventory().remove_resource(item_id, amount)
+		if item_id != "well_water": inventory().remove_resource(item_id, amount)
 		cargo = {item_id: amount}
 		return_to_factory()
 		if not save.save_game():
-			inventory().add_resource(item_id, amount)
+			if item_id != "well_water": inventory().add_resource(item_id, amount)
 			cargo.clear()
 			state = "LOADING"
 			remaining = 1

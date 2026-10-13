@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="script"]
+[resource]
+script = ExtResource("script")
+recipe_id = "salmon_panini"
+display_name = "Salmon Panini"
+inputs = {"salmon": 1, "baguette": 1, "cheese": 1, "tomatoes": 2}
+outputs = {"salmon_panini": 1}
+duration = 1620.0

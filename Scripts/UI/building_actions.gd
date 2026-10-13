@@ -218,4 +218,7 @@ func _process(delta: float) -> void:
 	refresh()
 	if recipe_panel.is_visible_in_tree():
 		resize_recipe()
-		if is_instance_valid(factory): recipe_status.text = factory.production_status()
+		if is_instance_valid(factory) and factory.is_inside_tree() and not factory.is_queued_for_deletion():
+			recipe_status.text = factory.production_status()
+		else:
+			close_recipes()

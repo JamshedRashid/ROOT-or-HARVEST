@@ -299,19 +299,25 @@ func has_supplies(inputs: Dictionary) -> bool:
 		if int(supplies.get(id, 0)) < int(inputs[id]): return false
 	return true
 
+func refund_stored_inputs(goods: Dictionary) -> void:
+	# Water carried from the Well is discarded on cancellation, never deposited in a Silo.
+	var stored := goods.duplicate(true)
+	stored.erase("well_water")
+	get_parent().get_node("Inventory").refund_resources(stored)
+
 func cancel_batch() -> void:
 	var inventory: Node = get_parent().get_node("Inventory")
 	inventory.refund_resources(pending_outputs)
 	pending_outputs.clear()
-	inventory.refund_resources(supplies)
+	refund_stored_inputs(supplies)
 	supplies.clear()
 	collecting_recipe.clear()
 	if is_instance_valid(supply_runner):
-		inventory.refund_resources(supply_runner.cargo)
+		refund_stored_inputs(supply_runner.cargo)
 		supply_runner.cargo.clear()
 		supply_runner.state = "RESTING"
 	if not batch.is_empty():
-		get_parent().get_node("Inventory").refund_resources(batch.inputs)
+		refund_stored_inputs(batch.inputs)
 		batch.clear()
 
 func production_save() -> Dictionary:
