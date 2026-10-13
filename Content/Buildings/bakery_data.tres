@@ -8,18 +8,22 @@
 [ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="recipe_script"]
 [ext_resource type="PackedScene" path="res://Scenes/Buildings/Bakery.tscn" id="scene"]
 
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_dough.tres" id="dough"]
+
 [resource]
 script = ExtResource("data")
-recipes = Array[ExtResource("recipe_script")]([ExtResource("bread"), ExtResource("butter_bread"), ExtResource("egg_buns")])
+recipes = Array[ExtResource("recipe_script")]([ExtResource("dough"), ExtResource("bread"), ExtResource("butter_bread"), ExtResource("egg_buns")])
 recipe_inputs = {
-"flour": 2
+"flour": 4,
+"eggs": 2,
+"mustard_oil": 1
 }
-recipe_output = "bread"
-production_seconds = 30.0
+recipe_output = "dough"
+production_seconds = 60.0
 resource_costs = {
 "wood": 16
 }
-description = "Bread, butter bread and egg buns. Select a recipe at the bakery."
+description = "Makes Dough, Bread, Butter Bun and Egg Buns. Dough uses flour, eggs and Mustard Oil from the Oil Mill. Workers deliver finished products to the Storehouse."
 menu_category = "Production"
 icon = ExtResource("icon")
 display_name = "Village Bakery"

@@ -41,7 +41,7 @@ func run() -> void:
 	boat = main.get_node("TradeBoat")
 	freeze()
 	boat.set_process(false)
-	check(placement.catalog.buildings.size() == 44 and placement.catalog.produce.size() == 49, "all concrete crops/buildings/goods exist")
+	check(placement.catalog.buildings.size() == 44 and placement.catalog.produce.size() == 50, "all concrete crops/buildings/goods exist")
 	for id: String in ["paddy", "jute", "mustard", "potatoes", "corn", "lentils", "tomatoes", "cucumbers", "crop", "sugarcane"]:
 		var crop := place(id, Vector2i(7, 12)) as Crop
 		check(placement.finish_placement(), id + " actual crop purchase confirms")
@@ -144,6 +144,10 @@ func run() -> void:
 	await produce("mill", "default")
 	inventory.add_resource("wheat", 2)
 	await produce("mill", "default")
+	inventory.add_resource("flour", 2)
+	inventory.add_resource("eggs", 4)
+	inventory.add_resource("mustard_oil", 1)
+	await produce("bakery", "dough")
 	await produce("bakery", "butter_bread")
 	inventory.add_resource("flour", 2)
 	await produce("bakery", "egg_buns")
@@ -172,7 +176,7 @@ func run() -> void:
 	check(save.save_game(), "expanded town final save")
 	await boat_reload()
 	ui.open_menu("market")
-	check(ui.produce_cards.size() == 49, "expanded goods all accessible in market")
+	check(ui.produce_cards.size() == 50, "expanded goods all accessible in market")
 	print("FULL PLAN RESULT: ", failures, " failures")
 	main.queue_free()
 	await process_frame

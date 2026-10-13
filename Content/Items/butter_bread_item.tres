@@ -1,10 +1,12 @@
-[gd_resource type="Resource" script_class="ItemData" format=3]
-[ext_resource type="Script" path="res://Scripts/Data/item_data.gd" id="data"]
-[ext_resource type="Texture2D" path="res://Assets/Icons/butter_bread.svg" id="icon"]
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://dbn1kj8w01atg"]
+
+[ext_resource type="Script" uid="uid://txok1qpryy7f" path="res://Scripts/Data/item_data.gd" id="data"]
+[ext_resource type="Texture2D" uid="uid://b4t1h8ao52u4v" path="res://Assets/Icons/butter_bread.svg" id="icon"]
+
 [resource]
 script = ExtResource("data")
 item_id = "butter_bread"
-display_name = "Butter Bread"
+display_name = "Butter Bun"
 sell_price = 125
 icon = ExtResource("icon")
 storage_category = "dairy"
