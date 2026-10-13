@@ -1,14 +1,25 @@
 extends RefCounted
 class_name FarmVisuals
 
+# Share immutable geometry and materials so repeated village parts can batch together.
+static var _box_meshes: Dictionary = {}
+static var _materials: Dictionary = {}
+
 static func box(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.9
-	mesh.material = material
+	var key := [size, color]
+	var mesh: BoxMesh = _box_meshes.get(key)
+	if mesh == null:
+		mesh = BoxMesh.new()
+		mesh.size = size
+		var material: StandardMaterial3D = _materials.get(color)
+		if material == null:
+			material = StandardMaterial3D.new()
+			material.albedo_color = color
+			material.roughness = 0.9
+			_materials[color] = material
+		mesh.material = material
+		_box_meshes[key] = mesh
 	node.mesh = mesh
 	node.position = at
 	parent.add_child(node)

@@ -48,4 +48,4 @@ func refresh_storage_label() -> void:
 	else: storage_label.text += "\nConnected to village storage"
 
 func _process(_delta: float) -> void:
-	refresh_storage_label()
+	if storage_label.visible: refresh_storage_label()

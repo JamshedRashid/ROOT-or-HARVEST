@@ -3,6 +3,8 @@ class_name GameCatalog
 
 @export var buildings: Array[BuildingData] = []
 @export var produce: Array[ItemData] = []
+var _items_by_id: Dictionary = {}
+var _indexed_produce_size := -1
 
 func building_for(type: String) -> BuildingData:
 	var normalized := "cow_shed" if type == "cow" else type.replace("_", "-") if type == "mud_road" else type
@@ -12,12 +14,18 @@ func building_for(type: String) -> BuildingData:
 	return null
 
 func item_for(id: String) -> ItemData:
-	for item: ItemData in produce:
-		if item.item_id == id:
-			return item
+	# Catalog data is shared by many storage checks; rebuild when content is extended.
+	if _indexed_produce_size != produce.size():
+		_items_by_id.clear()
+		for item: ItemData in produce:
+			if item != null: _items_by_id[item.item_id] = item
+		_indexed_produce_size = produce.size()
+	var item: ItemData = _items_by_id.get(id)
+	if item != null and item.item_id == id: return item
 	return null
 
 func validate() -> Array[String]:
+	_indexed_produce_size = -1
 	var errors: Array[String] = []
 	var item_ids: Dictionary = {}
 	var building_ids: Dictionary = {}

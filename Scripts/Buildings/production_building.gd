@@ -12,6 +12,7 @@ var restored_runner: Dictionary = {}
 var batch: Dictionary = {}
 var rotor: Node3D
 var production_label: Label3D
+var label_refresh_remaining := 0.0
 
 func _ready() -> void:
 	if building_data.visual_scene != null:
@@ -167,7 +168,10 @@ func recipe_text() -> String:
 func _process(delta: float) -> void:
 	if is_instance_valid(rotor):
 		rotor.rotation.z += delta * (0.8 if not batch.is_empty() and context().is_empty() else 0.15)
-	production_label.text = production_status()
+	label_refresh_remaining -= delta
+	if production_label.visible and label_refresh_remaining <= 0.0:
+		label_refresh_remaining = 0.2
+		production_label.text = production_status()
 	if supply_logistics and not restored_runner.is_empty(): ensure_runner()
 	var output_ticked := false
 	if supply_logistics and (not pending_outputs.is_empty() or (is_instance_valid(supply_runner) and supply_runner.state != "RESTING")) and is_operational() and road_access_active() and not get_parent().get_node("SaveManager").loading and get_parent().get_node("BuildingPlacement").session_buildings.is_empty():

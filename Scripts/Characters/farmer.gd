@@ -17,6 +17,8 @@ var status: Label3D
 var water_delivery: WorkerWaterDelivery
 var feed_delivery: WorkerFeedDelivery
 var delivery_target: Building
+var text_refresh_remaining := 0.0
+var text_state := ""
 const DURATIONS := {"HARVESTING": 2.4, "CHOPPING": 2.8, "MILKING": 2.0, "FISHING": 4.0, "STANDING": 0.65, "DELIVERING": 1.2}
 
 func _ready() -> void:
@@ -110,6 +112,10 @@ func restore(data: Dictionary) -> void:
 func update_pose(delta: float) -> void:
 	var progress: float = 1.0 - action_remaining / float(DURATIONS.get(state, 1.0)) if DURATIONS.has(state) else 0.0
 	avatar.pose(state, delta, clampf(progress, 0.0, 1.0), cargo)
+	text_refresh_remaining -= delta
+	if delta > 0.0 and state == text_state and text_refresh_remaining > 0.0: return
+	text_state = state
+	text_refresh_remaining = 0.2
 	match state:
 		"RESTING":
 			var inventory := get_parent().get_node("Inventory")
@@ -321,19 +327,25 @@ func _process(delta: float) -> void:
 		update_pose(delta)
 		return
 	if not path.is_empty():
-		if not work().walkable(path[0]):
-			begin_return()
-			return
-		var destination := work().world(path[0])
-		var direction := destination - global_position
-		if direction.length() < 0.06:
-			global_position = destination
-			path.pop_front()
-		else:
-			rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 10.0))
-			global_position = global_position.move_toward(destination, move_speed * delta)
-			update_pose(delta)
-		return
+		# Spend this frame's movement across waypoints rather than pausing at every tile.
+		var distance_remaining := move_speed * delta
+		while not path.is_empty():
+			if not work().walkable(path[0]):
+				begin_return()
+				return
+			var destination := work().world(path[0])
+			var direction := destination - global_position
+			var distance := direction.length()
+			if distance > 0.001:
+				rotation.y = lerp_angle(rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 10.0))
+			if distance <= distance_remaining or distance < 0.06:
+				global_position = destination
+				distance_remaining = maxf(0.0, distance_remaining - distance)
+				path.pop_front()
+			else:
+				global_position = global_position.move_toward(destination, distance_remaining)
+				update_pose(delta)
+				return
 	if state == "WALKING" and work().ready(target):
 		var cell_center := work().world(work().grid.world_to_grid(global_position))
 		var towards := target.global_position - cell_center
