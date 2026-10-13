@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/crop_data.gd" id="script"]
+[ext_resource type="PackedScene" path="res://Scenes/Crops/Crop.tscn" id="scene"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/peppermint.svg" id="icon"]
+[ext_resource type="Resource" path="res://Content/Items/peppermint_item.tres" id="item"]
+[ext_resource type="Resource" path="res://Content/Visuals/Crops/peppermint_field.tres" id="visual"]
+[resource]
+script = ExtResource("script")
+road_required = false
+building_scene = ExtResource("scene")
+icon = ExtResource("icon")
+display_name = "Peppermint Field"
+description = "Farmers harvest 1 Peppermint into the Silo. 6480s base growth, affected by water and shade. Regrows after picking."
+building_type = "peppermint_field"
+build_cost = 2500
+resource_costs = {"wood": 3}
+growth_time = 6480.0
+harvest_amount = 1
+preview_size = Vector3(3.3, 3.5, 3.3)
+produced_item = ExtResource("item")
+menu_category = "Fields"
+visual_profile = ExtResource("visual")
