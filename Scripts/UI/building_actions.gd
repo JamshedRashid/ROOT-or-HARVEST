@@ -133,7 +133,7 @@ func open_recipes(item: Building) -> void:
 	if is_instance_valid(ui.gameplay_settings): ui.gameplay_settings.gear.hide()
 	for child: Node in recipes_row.get_children(): recipes_row.remove_child(child); child.queue_free()
 	var recipes: Array[Dictionary] = []
-	for recipe: RecipeData in factory.building_data.recipes: recipes.append({"id": recipe.recipe_id, "inputs": recipe.inputs, "outputs": recipe.outputs, "duration": recipe.duration})
+	for recipe: RecipeData in factory.building_data.recipes: recipes.append({"id": recipe.recipe_id, "inputs": recipe.inputs, "outputs": recipe.outputs, "duration": recipe.duration, "alternatives": recipe.input_alternatives})
 	if recipes.is_empty(): recipes.append(factory.active_recipe())
 	for recipe: Dictionary in recipes:
 		var card := PanelContainer.new()
@@ -148,6 +148,7 @@ func open_recipes(item: Building) -> void:
 		var product := ui.catalog.item_for(item_id)
 		var title := ui.label(product.display_name if product != null else item_id.capitalize(), 25, Color("b56d42"))
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if windmill:
 			var header := PanelContainer.new()
 			header.add_theme_stylebox_override("panel", ui.style(Color("f1e375"), 14))
@@ -181,6 +182,8 @@ func open_recipes(item: Building) -> void:
 			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			row.add_child(picture)
 			var amount := ui.label("%s %s" % [recipe.inputs[id], source.display_name if source != null else id], 22 if windmill else 18)
+			if recipe.get("alternatives", {}).has(id):
+				amount.text = "%s Cotton Yarn or Wool Yarn" % recipe.inputs[id]
 			amount.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			amount.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(amount)

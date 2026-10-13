@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="script"]
+[resource]
+script = ExtResource("script")
+recipe_id = "candy_canes"
+display_name = "Candy Canes"
+inputs = {"peppermint": 5, "sugar": 3, "energy": 5}
+outputs = {"candy_canes": 1}
+duration = 4320.0

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="recipes"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/CandyShopVisual.tscn" id="visual"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/candy_shop.png" id="icon"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_candy_canes.tres" id="candy_canes"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_chocolate_covered_strawberries.tres" id="chocolate_covered_strawberries"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_candy_corn.tres" id="candy_corn"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_trick_or_treat_bag.tres" id="trick_or_treat_bag"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_marshmallow.tres" id="marshmallow"]
+[resource]
+script = ExtResource("data")
+building_type = "candy_shop"
+display_name = "Candy Shop"
+description = "A village confectionery making five sweets. Workers collect ingredients and deliver finished goods to the Storehouse. Marshmallows use clean Well Water. Bags accept Cotton Yarn or Wool Yarn. Energy, Corn Starch, Strawberries and yarn producers will be added later."
+menu_category = "Production"
+build_cost = 0
+resource_costs = {"wood": 10}
+footprint = Vector2i(2, 2)
+building_scene = ExtResource("scene")
+visual_scene = ExtResource("visual")
+icon = ExtResource("icon")
+preview_size = Vector3(3.6, 0.2, 3.6)
+shade_size = "tall"
+recipes = Array[ExtResource("recipes")]([ExtResource("candy_canes"), ExtResource("chocolate_covered_strawberries"), ExtResource("candy_corn"), ExtResource("trick_or_treat_bag"), ExtResource("marshmallow")])

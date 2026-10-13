@@ -66,10 +66,10 @@ func context() -> String:
 func active_recipe() -> Dictionary:
 	for recipe: RecipeData in building_data.recipes:
 		if recipe.recipe_id == selected_recipe:
-			return {"id": recipe.recipe_id, "inputs": recipe.inputs, "outputs": recipe.outputs, "duration": recipe.duration}
+			return {"id": recipe.recipe_id, "inputs": recipe.inputs, "outputs": recipe.outputs, "duration": recipe.duration, "alternatives": recipe.input_alternatives}
 	if not building_data.recipes.is_empty():
 		var recipe: RecipeData = building_data.recipes[0]
-		return {"id": recipe.recipe_id, "inputs": recipe.inputs, "outputs": recipe.outputs, "duration": recipe.duration}
+		return {"id": recipe.recipe_id, "inputs": recipe.inputs, "outputs": recipe.outputs, "duration": recipe.duration, "alternatives": recipe.input_alternatives}
 	return {"id": "default", "inputs": building_data.recipe_inputs, "outputs": {building_data.recipe_output: building_data.recipe_quantity}, "duration": building_data.production_seconds}
 
 func choose_recipe(id: String) -> bool:
@@ -113,6 +113,26 @@ func _exit_tree() -> void:
 
 func supply_recipe() -> Dictionary:
 	if collecting_recipe.is_empty(): collecting_recipe = active_recipe().duplicate(true)
+	var inventory: Node = get_parent().get_node("Inventory")
+	for slot: String in collecting_recipe.get("alternatives", {}):
+		var options: Array = collecting_recipe.alternatives[slot]
+		var held := false
+		var chosen: String = slot
+		for option: String in options:
+			if int(supplies.get(option, 0)) > 0 or (is_instance_valid(supply_runner) and int(supply_runner.cargo.get(option, 0)) > 0):
+				held = true
+				chosen = option
+				break
+		if not held:
+			for option: String in options:
+				if inventory.get_resource_amount(option) > 0:
+					chosen = option
+					break
+		var quantity := 1
+		for option: String in options:
+			quantity = maxi(quantity, int(collecting_recipe.inputs.get(option, 0)))
+			collecting_recipe.inputs.erase(option)
+		collecting_recipe.inputs[chosen] = quantity
 	return collecting_recipe
 
 func start_recipe(id: String) -> bool:
