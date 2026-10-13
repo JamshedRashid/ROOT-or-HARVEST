@@ -236,12 +236,16 @@ func deliver() -> void:
 	var old_task := valley_task
 	var save: Node = get_parent().get_node("SaveManager")
 	var old_guide: Dictionary = save.opening_guide.duplicate(true)
+	var old_cargo := cargo.duplicate(true)
 	var delivered := cargo.duplicate(true)
+	if work().storage_deliveries and is_instance_valid(delivery_target):
+		for id: String in delivered.keys():
+			if inventory.storage_kind(id) != delivery_target.building_data.storage_category: delivered.erase(id)
 	if role == "farmer" and int(delivered.get("wheat", 0)) > 0 and not save.opening_guide.is_empty():
 		save.opening_guide["wheat_delivered"] = true
-	cargo.clear()
+	for id: String in delivered: cargo.erase(id)
 	for id: Variant in delivered: inventory.add_resource(str(id), int(delivered[id]))
-	if economy != null and not valley_task.is_empty():
+	if economy != null and not valley_task.is_empty() and cargo.is_empty():
 		economy.complete(valley_task)
 		valley_task = ""
 	state = "RETURNING" if role == "dairy" or work().storage_deliveries else "RESTING"
@@ -252,7 +256,7 @@ func deliver() -> void:
 	if not get_parent().get_node("SaveManager").save_game():
 		inventory.resources = old_resources
 		save.opening_guide = old_guide
-		cargo = delivered
+		cargo = old_cargo
 		valley_task = old_task
 		if economy != null: economy.save.room_metadata.economy = old_economy
 		state = "DELIVERING"

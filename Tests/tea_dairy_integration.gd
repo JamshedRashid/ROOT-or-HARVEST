@@ -18,14 +18,35 @@ func run() -> void:
  var silo := add("large_building", Vector2i(15, 13))
  var woodshed := add("woodshed", Vector2i(19, 13))
  var store := add("dairy_store", Vector2i(21, 13))
- var cutter := worker("woodcutter")
+ var farmer := worker("farmer")
  inventory.resources = {}
- var grove := by_type("bamboo") as WoodTree
- assign(cutter, grove)
- until_cargo(cutter)
- check(int(cutter.cargo.get("bamboo", 0)) == 2 and int(cutter.cargo.get("wood", 0)) == 2, "existing bamboo grove provides separate bamboo while preserving wood")
- until_home(cutter)
- check(inventory.get_resource_amount("bamboo") == 2 and inventory.storage_kind("bamboo") == "wood", "woodcutter delivers bamboo to Woodshed")
+ var grove := by_type("bamboo") as Crop
+ grove.finish_growing()
+ assign(farmer, grove)
+ until_cargo(farmer)
+ check(int(farmer.cargo.get("bamboo", 0)) == 1 and not farmer.cargo.has("wood"), "farmer harvests exactly one bamboo")
+ until_home(farmer)
+ check(inventory.get_resource_amount("bamboo") == 1 and inventory.storage_kind("bamboo") == "crops", "farmer delivers bamboo to Silo")
+ var legacy_grove := add("bamboo", Vector2i(12, 20), {"growth_progress": 0.7}) as Crop
+ check(is_equal_approx(legacy_grove.growth_progress, 0.7), "existing bamboo grove progress migrates into crop without reset")
+ check(not work.eligible(worker("woodcutter"), legacy_grove), "woodcutters no longer harvest bamboo crops")
+ inventory.resources = {}
+ var cutter := worker("woodcutter")
+ cutter.release_job()
+ cutter.cargo = {"wood": 2, "bamboo": 2}
+ cutter.begin_return()
+ for step in range(4000):
+  tick(cutter, 1)
+  if inventory.get_resource_amount("wood") == 2: break
+ check(inventory.get_resource_amount("bamboo") == 0 and int(cutter.cargo.get("bamboo", 0)) == 2 and work.grid.world_to_grid(cutter.global_position) in work.access_cells(woodshed), "old mixed cargo unloads wood only at Woodshed")
+ check(save.save_game(), "old bamboo cargo saves between storage stops")
+ await reload()
+ cutter = worker("woodcutter")
+ silo = work.grid.get_building(Vector2i(15, 13))
+ for step in range(4000):
+  tick(cutter, 1)
+  if inventory.get_resource_amount("bamboo") == 2: break
+ check(inventory.get_resource_amount("wood") == 2 and inventory.get_resource_amount("bamboo") == 2 and work.grid.world_to_grid(cutter.global_position) in work.access_cells(silo), "old carried bamboo safely reaches Silo after reload without duplicating wood")
  inventory.money = 10000
  inventory.resources = {"wood": 6, "bamboo": 4, "rope": 2}
  add("builder_yard", Vector2i(13, 3))

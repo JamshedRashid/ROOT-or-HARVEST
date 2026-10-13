@@ -1,15 +1,20 @@
-[gd_resource type="Resource" script_class="BuildingData" format=3 uid="uid://cl1c5jf17vp2h"]
+[gd_resource type="Resource" script_class="CropData" format=3 uid="uid://cyf4wd1muhnoj"]
 
 [ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="3_b217b"]
-[ext_resource type="Texture2D" uid="uid://c4qi710ash6as" path="res://Assets/Icons/shade.svg" id="icon"]
-[ext_resource type="PackedScene" path="res://Scenes/Buildings/WoodTree.tscn" id="scene"]
-[ext_resource type="Script" uid="uid://bb2jc6t00nctj" path="res://Scripts/Data/building_data.gd" id="script"]
+[ext_resource type="Texture2D" uid="uid://kvek1qmb75bi" path="res://Assets/Icons/bamboo.svg" id="icon"]
+[ext_resource type="Resource" path="res://Content/Items/bamboo_item.tres" id="item"]
+[ext_resource type="PackedScene" uid="uid://dxoaujptd6wsc" path="res://Scenes/Crops/Crop.tscn" id="scene"]
+[ext_resource type="Script" uid="uid://cvexxrsrttivu" path="res://Scripts/Data/crop_data.gd" id="script"]
+[ext_resource type="Resource" path="res://Content/Visuals/Crops/bamboo.tres" id="visual"]
 
 [resource]
 script = ExtResource("script")
+growth_time = 45.0
+produced_item = ExtResource("item")
+visual_profile = ExtResource("visual")
 road_required = false
-description = "2 wood + 2 bamboo / 45s regrowth. Woodcutters deliver both to the Woodshed. Bamboo is used to build the Tea Stall."
-menu_category = "Trees"
+description = "1 bamboo per harvest. 45s base regrowth. Farmers deliver bamboo to the Silo. Used to build the Tea Stall."
+menu_category = "Fields"
 icon = ExtResource("icon")
 display_name = "Bamboo grove"
 building_type = "bamboo"

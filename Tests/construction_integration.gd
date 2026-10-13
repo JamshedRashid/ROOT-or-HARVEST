@@ -124,6 +124,7 @@ func run() -> void:
 	step(20)
 	check(not blocked.is_operational() and services.construction.message.contains("unreachable") and services.construction.cargo.is_empty(), "unreachable sites pause without consuming reserved goods")
 	for barrier: Building in barriers:
+		if barrier is Crop: placement.remove_crop_reference(barrier)
 		work.grid.remove_building(barrier.grid_position)
 		barrier.queue_free()
 	await process_frame

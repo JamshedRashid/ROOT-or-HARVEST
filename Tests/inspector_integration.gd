@@ -70,7 +70,7 @@ func run() -> void:
 	goat.milk_progress = 10
 	inspect(goat, goat.grid_position)
 	check(ui.inspector.progress.value == 20, "goat has its own 50-second milk progress")
-	var tree: WoodTree = by_type("bamboo")
+	var tree: WoodTree = by_type("rain_tree")
 	tree.growth_progress = 0.4
 	inspect(tree, tree.grid_position)
 	check(ui.inspector.progress.value == 40, "tree regrowth bar reflects actual renewable state")

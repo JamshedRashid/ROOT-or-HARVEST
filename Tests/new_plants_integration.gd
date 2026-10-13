@@ -16,8 +16,8 @@ func run() -> void:
  freeze()
  var silo := add("large_building", Vector2i(15, 13))
  inventory.resources = {}
- var definitions := [["tea_plant", "tea_leaves", 60.0], ["lemon_tree", "lemon", 120.0], ["ginger_plant", "ginger", 180.0]]
- var cells: Array[Vector2i] = [Vector2i(16, 20), Vector2i(18, 20), Vector2i(20, 20)]
+ var definitions := [["tea_plant", "tea_leaves", 60.0], ["lemon_tree", "lemon", 120.0], ["ginger_plant", "ginger", 180.0], ["bamboo", "bamboo", 45.0]]
+ var cells: Array[Vector2i] = [Vector2i(16, 20), Vector2i(18, 20), Vector2i(20, 20), Vector2i(22, 20)]
  var farmer := worker("farmer")
  for index in range(definitions.size()):
   var definition: Array = definitions[index]

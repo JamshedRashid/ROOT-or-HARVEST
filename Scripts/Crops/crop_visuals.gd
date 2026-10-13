@@ -42,6 +42,17 @@ static func build(stages: Array[Node3D], profile: CropVisualProfile) -> void:
 static func build_plant(stage: Node3D, index: int, kind: String) -> void:
 	FarmVisuals.box(stage, Vector3(0, -0.12, 0), Vector3(3.3, 0.16, 3.3), Color("73964b"))
 	FarmVisuals.box(stage, Vector3(0, -0.04, 0), Vector3(2.9, 0.12, 2.9), Color("73543a"))
+	if kind == "bamboo":
+		for stalk: int in range(7):
+			var x := -0.9 + (stalk % 3) * 0.9
+			var z := -0.9 + (stalk / 3) * 0.9
+			var height := 0.35 + index * 0.7
+			FarmVisuals.box(stage, Vector3(x, height / 2, z), Vector3(0.12, height, 0.12), Color("667b3c"))
+			for y: int in range(index + 1):
+				FarmVisuals.box(stage, Vector3(x, 0.25 + y * 0.65, z), Vector3(0.17, 0.04, 0.17), Color("bac471"))
+			if index > 0:
+				FarmVisuals.box(stage, Vector3(x, height * 0.8, z), Vector3(0.65, 0.09, 0.4), Color("4c7743"))
+		return
 	if kind == "lemon":
 		# Keep the trunk and canopy after picking; only the fruit ripens again.
 		FarmVisuals.box(stage, Vector3(0, 0.95, 0), Vector3(0.28, 1.9, 0.28), Color("795437"))

@@ -1,7 +1,7 @@
 extends Resource
 class_name CropVisualProfile
 
-@export_enum("field", "tea", "lemon", "ginger") var plant_kind := "field"
+@export_enum("field", "tea", "lemon", "ginger", "bamboo") var plant_kind := "field"
 @export var brine_field := false
 @export var soil_color := Color("73543a")
 @export var stem_color := Color("628343")

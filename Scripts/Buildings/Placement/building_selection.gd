@@ -26,7 +26,7 @@ func selection_description() -> String:
 	if not item.placement_confirmed:
 		return title + " · Pending: confirm placement to activate"
 	if item is Crop:
-		return title + (" · Ready: farmer harvest and home delivery" if item.is_finished else " · Growing %s%%" % roundi(item.growth_progress * 100))
+		return title + (" · Ready: farmer harvest and Silo delivery" if item.is_finished else " · Growing %s%%" % roundi(item.growth_progress * 100))
 	if item is MilkCow:
 		return title + (" · Milk ready for dairy keeper" if item.milk_ready else " · Next milk in %ss" % ceili(item.milk_interval - item.milk_progress))
 	if item is FarmerHome:

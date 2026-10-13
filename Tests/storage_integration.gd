@@ -24,7 +24,7 @@ func run() -> void:
 	crop.finish_growing()
 	var cow := by_type("cow_shed") as MilkCow
 	cow.milk_ready = true
-	var tree := by_type("bamboo") as WoodTree
+	var tree := by_type("rain_tree") as WoodTree
 	tree.growth_progress = 1
 	check(inventory.storage_used("crops") == 50 and inventory.storage_used("dairy") == 50 and inventory.storage_used("wood") == 50, "different goods share their own fifty-unit category, never other stores")
 	for role: String in ["farmer", "dairy", "woodcutter"]:
@@ -54,8 +54,8 @@ func run() -> void:
 	until_cargo(worker("dairy"))
 	until_home(worker("dairy"))
 	check(inventory.storage_used("dairy") == 50, "dairy resumes independently while crop storage remains full")
-	tree = by_type("bamboo") as WoodTree
-	inventory.remove_resource("wood", tree.wood_yield + 2)
+	tree = by_type("rain_tree") as WoodTree
+	inventory.remove_resource("wood", tree.wood_yield)
 	assign(worker("woodcutter"), tree)
 	until_cargo(worker("woodcutter"))
 	until_home(worker("woodcutter"))

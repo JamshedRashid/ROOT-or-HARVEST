@@ -54,7 +54,7 @@ func run() -> void:
 	ui.overlay.hide()
 	placement.clear_selection()
 	ui.inspector.refresh()
-	var tree: WoodTree = by_type("bamboo")
+	var tree: WoodTree = by_type("rain_tree")
 	await click(camera.unproject_position(tree.global_position + Vector3(0, 1, 0)))
 	check(placement.inspected_building == tree, "natural trees are selectable")
 	var cow: MilkCow = by_type("cow_shed")

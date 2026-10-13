@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="ItemData" format=3]
-[ext_resource type="Script" path="res://Scripts/Data/item_data.gd" id="script"]
-[ext_resource type="Texture2D" path="res://Assets/Icons/bamboo.svg" id="icon"]
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://d0glpi77uprg0"]
+
+[ext_resource type="Texture2D" uid="uid://kvek1qmb75bi" path="res://Assets/Icons/bamboo.svg" id="icon"]
+[ext_resource type="Script" uid="uid://txok1qpryy7f" path="res://Scripts/Data/item_data.gd" id="script"]
+
 [resource]
 script = ExtResource("script")
 item_id = "bamboo"
 display_name = "Bamboo"
 sell_price = 3
-storage_category = "wood"
 icon = ExtResource("icon")

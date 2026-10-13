@@ -66,5 +66,4 @@ func reset_cut_visual() -> void:
 
 func harvest_goods() -> Dictionary:
 	var goods := {"wood": wood_yield}
-	if get_building_type() == "bamboo": goods["bamboo"] = 2
 	return goods

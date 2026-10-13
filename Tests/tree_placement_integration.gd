@@ -65,7 +65,7 @@ func run() -> void:
 						check(placement.placement_reason.to_lower().contains("entrance") or placement.placement_reason.to_lower().contains("pickup"), "preview explains the reserved access tile")
 					else:
 						valid_checks += 1
-						check(placed is WoodTree and placement.session_buildings.size() == 1, "tree placed on clear perimeter: %s %s %s yaw%s" % [type, tree_type, cell, angle])
+						check((placed is WoodTree or placed is Crop) and placement.session_buildings.size() == 1, "tree placed on clear perimeter: %s %s %s yaw%s" % [type, tree_type, cell, angle])
 					placement.cancel_placement_session()
 					check(inventory.money == before_money, "tree session refund remains exact")
 		work.grid.remove_building(origin)
