@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="recipes"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/ChocolateShopVisual.tscn" id="visual"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/chocolate_shop.png" id="icon"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_chocolate_bar.tres" id="chocolate_bar"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_fancy_cake.tres" id="fancy_cake"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_decorated_cake.tres" id="decorated_cake"]
+[resource]
+script = ExtResource("data")
+building_type = "chocolate_shop"
+display_name = "Chocolate Shop"
+description = "A brick-and-copper village chocolate atelier. Three specialties, collected ingredients and finished goods delivered by existing workers. Strawberries await a future grower."
+menu_category = "Production"
+build_cost = 0
+resource_costs = {"wood": 20}
+footprint = Vector2i(2, 2)
+building_scene = ExtResource("scene")
+visual_scene = ExtResource("visual")
+icon = ExtResource("icon")
+preview_size = Vector3(3.6, 0.2, 3.6)
+shade_size = "tall"
+recipes = Array[ExtResource("recipes")]([ExtResource("chocolate_bar"), ExtResource("fancy_cake"), ExtResource("decorated_cake")])

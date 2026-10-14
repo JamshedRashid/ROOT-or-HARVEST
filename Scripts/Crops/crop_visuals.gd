@@ -4,6 +4,7 @@ class_name CropVisuals
 static func build(stages: Array[Node3D], profile: CropVisualProfile) -> void:
 	for index: int in range(stages.size()):
 		var stage := stages[index]
+		stage.position = profile.stage_offset
 		for child: Node in stage.get_children():
 			stage.remove_child(child)
 			child.queue_free()

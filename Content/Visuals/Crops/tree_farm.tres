@@ -7,3 +7,4 @@
 [resource]
 script = ExtResource("script")
 stage_scenes = Array[PackedScene]([ExtResource("s0"), ExtResource("s1"), ExtResource("s2"), ExtResource("s3")])
+stage_offset = Vector3(0, -1.7, 0)

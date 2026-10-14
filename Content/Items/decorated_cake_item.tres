@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/item_data.gd" id="script"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/decorated_cake.png" id="icon"]
+[resource]
+script = ExtResource("script")
+item_id = "decorated_cake"
+display_name = "Decorated Cake"
+sell_price = 100
+storage_category = "dairy"
+icon = ExtResource("icon")

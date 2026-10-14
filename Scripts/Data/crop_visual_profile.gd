@@ -14,3 +14,6 @@ class_name CropVisualProfile
 @export var show_fruit := true
 # Optional model-only assets replace procedural stages without changing crop rules.
 @export var stage_scenes: Array[PackedScene] = []
+
+# Local model origin correction; does not alter placement, collisions or saved coordinates.
+@export var stage_offset := Vector3.ZERO

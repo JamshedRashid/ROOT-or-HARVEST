@@ -28,6 +28,7 @@ func run() -> void:
  for i in range(3):
   var crop := add(definitions[i][0],Vector2i(12+i*4,20)) as Crop
   farms.append(crop)
+  check(is_equal_approx(crop.stage_1.global_position.y,work.height()),"tree farm soil origin sits on ground")
   check(crop.crop_data.growth_time==definitions[i][2] and crop.crop_data.build_cost==definitions[i][3],"exact farm price and base timer "+str(definitions[i][0]))
   check(is_equal_approx(crop.growth_speed,1.0),"neutral requirements preserve optimal timer")
   crop._process(definitions[i][2]-0.01)
