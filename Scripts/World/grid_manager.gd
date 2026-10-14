@@ -297,6 +297,8 @@ func remove_building(
 	for cell: Vector2i in cells_to_remove:
 		occupied_positions.erase(cell)
 
+	var work := get_parent().get_node_or_null("FarmWork")
+	if work != null and building is Building: work.forget_building(building)
 	occupancy_changed.emit(cells_to_remove)
 	return building
 

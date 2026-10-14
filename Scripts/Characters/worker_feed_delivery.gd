@@ -16,12 +16,12 @@ func _init(owner: Node3D) -> void:
 func active() -> bool:
 	return not phase.is_empty()
 
-func needs_feed(farm: Building) -> bool:
+func needs_feed(farm: Variant) -> bool:
 	if not is_instance_valid(farm) or farm.is_queued_for_deletion() or not farm.is_operational() or not farm.road_access_active() or farm.feed_stock > 0: return false
 	if farm is MilkCow: return not farm.milk_ready and not farm.feed_reserved and not farm.feed_exempt
 	return farm is ProductionBuilding and farm.get_building_type() == "chicken_coop" and farm.enabled and farm.batch.is_empty()
 
-func valid_source(building: Building) -> bool:
+func valid_source(building: Variant) -> bool:
 	if not is_instance_valid(building) or building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active(): return false
 	return building is StorageBuilding and building.building_data.storage_category == "dairy" if worker.work().storage_deliveries else building.get_building_type() == "feed_mill"
 

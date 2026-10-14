@@ -31,16 +31,17 @@ func walkable(cell: Vector2i) -> bool:
 	var building := grid.get_building(cell)
 	return building == null or building.is_queued_for_deletion() or building.get_building_type() in ["mud-road", "mud_road"]
 
-func ready(building: Building) -> bool:
+func ready(building: Variant) -> bool:
 	if not is_instance_valid(building) or building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active():
 		return false
 	return (building is Crop and building.is_finished) or (building is MilkCow and building.milk_ready) or (building is WoodTree and building.ready_for_wood()) or (building is FishingPond and building.fish_ready())
 
-func access_cells(building: Building) -> Array[Vector2i]:
+func access_cells(building: Variant) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
+	if not is_instance_valid(building) or building.is_queued_for_deletion(): return cells
 	if building is MilkCow:
 		# Milk stays at a fixed roadside pickup beside the shed, never on the cow.
-		var pickup := building.entrance_cell()
+		var pickup: Vector2i = building.entrance_cell()
 		if walkable(pickup):
 			cells.append(pickup)
 		return cells
@@ -265,3 +266,29 @@ func offer_crop(crop: Crop) -> String:
 			worker.scan_remaining = 0.0
 			return "Harvest requested · A farmer will cut this crop and deliver it home"
 	return "Farmers busy or path blocked · Crop remains ready" if has_farmer else "Build a farmer home to harvest this crop"
+
+func forget_building(building: Building) -> void:
+	# Called after grid removal but before destruction, while references are still valid.
+	claims.erase(building.get_instance_id())
+	end_search()
+	for worker: Node in get_tree().get_nodes_in_group("farmers"):
+		if worker.get_parent()!=get_parent() or worker.is_queued_for_deletion(): continue
+		if worker.preferred_job==building: worker.preferred_job=null
+		if worker.target==building:
+			worker.release_job()
+			worker.path.clear()
+			worker.action_remaining=0
+			worker.state="CARRYING" if not worker.cargo.is_empty() else "RETURNING"
+			worker.scan_remaining=0
+		if worker.delivery_target==building:
+			worker.delivery_target=null
+			worker.path.clear()
+			worker.state="BLOCKED"
+			worker.scan_remaining=0
+		if worker.water_delivery.animal==building: worker.water_delivery.animal=null
+		if worker.water_delivery.well==building: worker.water_delivery.well=null
+		if worker.feed_delivery.animal==building: worker.feed_delivery.animal=null
+		if worker.feed_delivery.source==building: worker.feed_delivery.source=null
+	for runner: Node in get_tree().get_nodes_in_group("production_runners"):
+		if runner.get_parent()!=get_parent() or runner.is_queued_for_deletion(): continue
+		if runner.source==building: runner.source=null

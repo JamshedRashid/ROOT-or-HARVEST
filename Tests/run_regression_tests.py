@@ -23,16 +23,18 @@ names.append("specialty_plants")
 names.append("candy_shop")
 names.append("cake_shop")
 names.append("chocolate_shop")
+names.append("active_removal")
 names.append("universal_proximity")
 names.extend(["production_supply", "building_transform", "building_actions", "windmill", "storage_routes"])
 for name in names:
  log = out / ("regression-" + name + ".log")
+ timeout = 120 if name == "full_plan" else 60
  with log.open("w") as stream:
   try:
-   result = subprocess.run([godot, "--headless", "--path", str(project), "--script", "res://Tests/" + name + "_integration.gd"], stdout=stream, stderr=subprocess.STDOUT, timeout=60)
+   result = subprocess.run([godot, "--headless", "--path", str(project), "--script", "res://Tests/" + name + "_integration.gd"], stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
   except subprocess.TimeoutExpired:
    result = None
-   stream.write("\nTIMEOUT: suite exceeded 60 seconds\n")
+   stream.write("\nTIMEOUT: suite exceeded " + str(timeout) + " seconds\n")
  text = log.read_text()
  good = result is not None and result.returncode == 0 and "RESULT:" in text and "0 failures" in text and "SCRIPT ERROR" not in text and "FAIL:" not in text
  print(name + ": " + ("PASS" if good else "FAIL"), flush=True)

@@ -60,7 +60,7 @@ func storage_reserved(kind: String, except_owner: Node = null) -> int:
 		if node.is_in_group("farmers"):
 			goods = node.cargo
 			if goods.is_empty():
-				var source: Building = node.target if is_instance_valid(node.target) else node.preferred_job
+				var source: Building = node.target if is_instance_valid(node.target) else node.preferred_job if is_instance_valid(node.preferred_job) else null
 				if is_instance_valid(source): goods = harvest_goods(source)
 		elif node is TradeBoat and node.state != "IDLE" and node.trade_mode == "buy": goods = {node.item_id: node.quantity}
 		if node is ProductionBuilding:

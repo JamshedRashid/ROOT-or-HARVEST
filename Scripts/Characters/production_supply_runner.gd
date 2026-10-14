@@ -117,6 +117,7 @@ func restore(data: Dictionary) -> void:
 	visible = state != "RESTING"
 
 func tick(delta: float) -> void:
+	if not is_instance_valid(factory) or factory.is_queued_for_deletion(): return
 	if not factory.is_operational() or not factory.road_access_active(): hide(); return
 	if state == "RESTING":
 		scan_remaining -= delta

@@ -65,12 +65,12 @@ func restore(data: Dictionary) -> void:
 	if farm.size() != 2: return
 	animal = worker.work().grid.get_building(Vector2i(int(farm[0]), int(farm[1]))) as Building
 	if source.size() == 2: well = worker.work().grid.get_building(Vector2i(int(source[0]), int(source[1]))) as Building
-	if not LivestockWater.needs_delivery(animal):
+	if not is_instance_valid(animal) or not LivestockWater.needs_delivery(animal):
 		animal = null
 		return
 	phase = str(data.get("phase", ""))
 	if phase not in ["TO_WELL", "FILLING", "TO_ANIMALS", "POURING"]: phase = ""
-	if phase in ["TO_WELL", "FILLING"] and not LivestockWater.valid_well(well): phase = ""
+	if phase in ["TO_WELL", "FILLING"] and (not is_instance_valid(well) or not LivestockWater.valid_well(well)): phase = ""
 	if not active(): return
 	var holder: Variant = worker.work().claims.get(animal.get_instance_id())
 	if is_instance_valid(holder) and holder != worker:
@@ -86,10 +86,10 @@ func restore(data: Dictionary) -> void:
 		phase = "TO_WELL" if destination == well else "TO_ANIMALS"
 
 func step(delta: float) -> void:
-	if not LivestockWater.needs_delivery(animal):
+	if not is_instance_valid(animal) or not LivestockWater.needs_delivery(animal):
 		stop()
 		return
-	if phase in ["TO_WELL", "FILLING"] and not LivestockWater.valid_well(well):
+	if phase in ["TO_WELL", "FILLING"] and (not is_instance_valid(well) or not LivestockWater.valid_well(well)):
 		stop()
 		return
 	var carrying := phase in ["TO_ANIMALS", "POURING"]

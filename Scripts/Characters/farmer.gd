@@ -186,6 +186,9 @@ func acquire_job() -> bool:
 	return true
 
 func collect_into_cargo() -> void:
+	if not is_instance_valid(target) or target.is_queued_for_deletion():
+		begin_return()
+		return
 	var inventory := get_parent().get_node("Inventory")
 	if is_instance_valid(target) and not inventory.can_store(inventory.harvest_goods(target), self):
 		begin_return()
@@ -266,6 +269,10 @@ func deliver() -> void:
 	continue_work()
 
 func _process(delta: float) -> void:
+	# Also tolerate external deletion paths that bypass the removal tool.
+	if not is_instance_valid(target): target = null
+	if not is_instance_valid(preferred_job): preferred_job = null
+	if not is_instance_valid(delivery_target): delivery_target = null
 	if not is_instance_valid(home) or home.is_queued_for_deletion():
 		# Home removal is blocked while carrying; a deleted empty worker can retire safely.
 		release_job()
