@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="recipes"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/CakeShopVisual.tscn" id="visual"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/cake_shop.png" id="icon"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_batter.tres" id="batter"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_cake.tres" id="cake"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_pumpkin_pie.tres" id="pumpkin_pie"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_chocolate_pie.tres" id="chocolate_pie"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_apple_pie.tres" id="apple_pie"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_fruit_pie.tres" id="fruit_pie"]
+[ext_resource type="Resource" path="res://Content/Recipes/recipe_cheesecake.tres" id="cheesecake"]
+[resource]
+script = ExtResource("data")
+building_type = "cake_shop"
+display_name = "Cake Shop"
+description = "A curved village patisserie making seven cakes and pies. Workers collect ingredients and deliver finished goods to the Storehouse. Pumpkin, Apple and Energy producers are planned for later."
+menu_category = "Production"
+build_cost = 0
+resource_costs = {"wood": 10}
+footprint = Vector2i(2, 2)
+building_scene = ExtResource("scene")
+visual_scene = ExtResource("visual")
+icon = ExtResource("icon")
+preview_size = Vector3(3.6, 0.2, 3.6)
+shade_size = "tall"
+recipes = Array[ExtResource("recipes")]([ExtResource("batter"), ExtResource("cake"), ExtResource("pumpkin_pie"), ExtResource("chocolate_pie"), ExtResource("apple_pie"), ExtResource("fruit_pie"), ExtResource("cheesecake")])

@@ -1,0 +1,5 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://Scripts/Buildings/cake_product_visual.gd" id="visual"]
+[node name="CakeProduct" type="Node3D"]
+script = ExtResource("visual")
+product = "apple_pie"
