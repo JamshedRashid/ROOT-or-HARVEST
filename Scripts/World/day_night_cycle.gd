@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 	refresh_remaining -= delta
 	if refresh_remaining <= 0:
 		refresh_remaining = 0.5
-		get_parent().get_node("BuildingPlacement").update_all_crop_speeds()
+		get_parent().get_node("BuildingPlacement").crop_influence.refresh_sun()
 
 func shade_multiplier(cell: Vector2i, building: Building, profile: Array[float]) -> float:
 	if profile.is_empty() or sunlight() <= 0.04: return 1.0

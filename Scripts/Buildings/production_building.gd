@@ -168,7 +168,7 @@ func production_status() -> String:
 	if is_instance_valid(supply_runner) and supply_runner.output_delivery: return "Delivering " + goods_text(supply_runner.cargo) + " to Storehouse"
 	var blocked := context()
 	if not blocked.is_empty(): return blocked
-	if not batch.is_empty(): return "Producing %s · %ss remaining" % [goods_text(batch.outputs), ceili(maxf(0, float(batch.duration) - float(batch.elapsed)))]
+	if not batch.is_empty(): return "Producing %s · %ss remaining" % [goods_text(batch.outputs), ceili(maxf(0, float(batch.duration) - float(batch.elapsed))/maxf(0.001,environment_efficiency))]
 	var inventory: Node = get_parent().get_node("Inventory")
 	var recipe := supply_recipe() if supply_logistics else active_recipe()
 	if not inventory.can_store(recipe.outputs, self, {} if supply_logistics else recipe.inputs): return "Storage full · Sell goods to make space"
@@ -203,6 +203,7 @@ func _process(delta: float) -> void:
 	if supply_logistics:
 		ensure_runner()
 		if is_instance_valid(supply_runner) and not output_ticked: supply_runner.tick(delta)
+	if environment_paused: return
 	if batch.is_empty():
 		if not pending_outputs.is_empty() or (is_instance_valid(supply_runner) and supply_runner.output_delivery): return
 		var recipe := supply_recipe() if supply_logistics else active_recipe()
@@ -226,7 +227,7 @@ func _process(delta: float) -> void:
 			batch.clear()
 			get_parent().get_node("UI").notify("Production could not be saved · Ingredients returned")
 		return
-	batch.elapsed = minf(float(batch.duration), float(batch.elapsed) + delta)
+	batch.elapsed = minf(float(batch.duration), float(batch.elapsed) + environmental_delta(delta))
 	if float(batch.elapsed) >= float(batch.duration):
 		if not inventory.can_store(batch.outputs, self): return
 		var completed := batch.duplicate(true)

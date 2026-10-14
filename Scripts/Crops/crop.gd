@@ -40,7 +40,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not placement_confirmed or is_finished:
+	if not placement_confirmed or is_finished or environment_paused:
 		return
 
 	if crop_data == null:

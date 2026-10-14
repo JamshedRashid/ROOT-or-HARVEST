@@ -273,7 +273,9 @@ func create_building(data: BuildingData, cell: Vector2i, entry: Dictionary) -> B
 	building.set_meta("building_data", data)
 	building.legacy_road_exempt = bool(entry.get("legacy_road_exempt", false))
 	building.construction = entry.get("construction", {}).duplicate(true)
-	building.drinking_water = clampi(int(entry.get("drinking_water", 0)), 0, 1)
+	var bucket_limit := 1
+	if data.environment_profile != null and is_finite(data.environment_profile.required_water): bucket_limit = maxi(1,ceili(data.environment_profile.required_water))
+	building.drinking_water = clampi(int(entry.get("drinking_water", 0)), 0, bucket_limit)
 	building.feed_stock = clampi(int(entry.get("feed_stock", 0)), 0, 1)
 	get_parent().add_child(building)
 	var base := grid_manager.grid_to_world(cell)

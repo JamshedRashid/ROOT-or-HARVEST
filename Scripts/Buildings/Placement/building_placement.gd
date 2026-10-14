@@ -465,3 +465,6 @@ func get_nearest_influence_multiplier(
 
 func get_ground_position(mouse_position: Vector2) -> Dictionary:
 	return building_selection.get_ground_position(mouse_position)
+
+func _exit_tree() -> void:
+	crop_influence.proximity.shutdown()

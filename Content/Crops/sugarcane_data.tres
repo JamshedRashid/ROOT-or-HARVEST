@@ -4,6 +4,8 @@
 [ext_resource type="Texture2D" path="res://Assets/Icons/sugarcane.svg" id="icon"]
 [ext_resource type="Resource" path="res://Content/Items/sugarcane_item.tres" id="produce"]
 [ext_resource type="Resource" path="res://Content/Visuals/Crops/sugarcane.tres" id="visual_profile"]
+[ext_resource type="Resource" path="res://Content/Environment/legacy_crop_environment.tres" id="environment_compatibility"]
+
 [resource]
 script = ExtResource("script")
 road_required = false
@@ -20,3 +22,4 @@ preview_size = Vector3(3, 0.6, 3)
 produced_item = ExtResource("produce")
 menu_category = "Fields"
 visual_profile = ExtResource("visual_profile")
+environment_profile = ExtResource("environment_compatibility")

@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 			feed_reserved = false
 		return
 	if not milk_ready:
-		milk_progress = minf(milk_progress + delta, milk_interval)
+		milk_progress = minf(milk_progress + environmental_delta(delta), milk_interval)
 		milk_ready = milk_progress >= milk_interval
 		if milk_ready: LivestockWater.consume(self)
 	milk_label.text = "MILK READY • pickup" if milk_ready else "Milk in %ss" % ceili(milk_interval - milk_progress)

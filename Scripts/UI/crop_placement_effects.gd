@@ -40,14 +40,14 @@ func _process(_delta: float) -> void:
 	visible = placement.placement_mode_active and placement.selected_building_data is CropData and placement.mouse_is_on_ground and not ui.overlay.visible and not placement.removal_mode
 	if not visible: return
 	var cell := placement.current_grid_position
-	var water_level: float = placement.get_nearest_influence_multiplier(cell, BuildingData.InfluenceType.WATER)
-	var shade_level: float = placement.get_nearest_influence_multiplier(cell, BuildingData.InfluenceType.SHADE)
 	var crop: CropData = placement.selected_building_data
 	title.text = crop.display_name + " · $%s" % crop.build_cost
-	water.text = "Water · %.2f×" % water_level
+	var reading := placement.crop_influence.proximity.evaluate(cell,crop,crop.growth_time)
+	var shade_level: float = 1.0-reading.shade
+	water.text = "Passive water · %s · Need %s more" % [reading.water,reading.remaining_water]
 	shade.text = "Shade · %s%%" % roundi((1 - shade_level) * 100)
 	shade.add_theme_color_override("font_color", BuildingEffects.shade_color(shade_level))
-	time.text = "Growth · " + BuildingEffects.timer(crop.growth_time / (water_level * shade_level))
+	time.text = "Growth · " + ("Waiting for water" if reading.paused else BuildingEffects.timer(reading.final_time))
 	var viewport_size := get_viewport().get_visible_rect().size
 	var camera: Camera3D = ui.get_parent().get_node("CameraPivot/MainCamera")
 	var point := camera.unproject_position(placement.current_world_position)

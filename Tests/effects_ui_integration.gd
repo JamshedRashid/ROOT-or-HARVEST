@@ -67,7 +67,7 @@ func run() -> void:
 	for child: Node in ui.root_control.get_children():
 		if child is CropPlacementEffects: proximity = child
 	proximity._process(0)
-	check(proximity.visible and proximity.water.text.contains("1.00") and proximity.time.text.contains("1m 00s"), "crop placement previews actual water and base growth time")
+	check(proximity.visible and proximity.water.text.contains("Passive water") and proximity.time.text.contains("1m 00s"), "crop placement previews actual water and base growth time")
 	add("large_building", Vector2i(23, 18))
 	proximity._process(0)
 	check(proximity.shade.text.contains("50%") and proximity.time.text.contains("2m 00s"), "moving near heavy shade doubles projected growth time")

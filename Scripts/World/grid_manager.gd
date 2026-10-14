@@ -1,5 +1,6 @@
 extends Node
 class_name GridManager
+signal occupancy_changed(cells: Array)
 
 
 # Drag the visible ground MeshInstance3D here in the Inspector.
@@ -271,6 +272,7 @@ func add_building_footprint(
 
 	building.set_meta("grid_origin", origin)
 	building.set_meta("grid_footprint", footprint)
+	occupancy_changed.emit(required_cells)
 
 	return true
 
@@ -295,6 +297,7 @@ func remove_building(
 	for cell: Vector2i in cells_to_remove:
 		occupied_positions.erase(cell)
 
+	occupancy_changed.emit(cells_to_remove)
 	return building
 
 

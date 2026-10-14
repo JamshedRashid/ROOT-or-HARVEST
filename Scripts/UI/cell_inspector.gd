@@ -152,7 +152,7 @@ func readings() -> Dictionary:
 		data["progress"] = item.growth_progress * 100
 		data["speed"] = item.growth_speed
 		data["status"] = "Ready for farmer" if item.is_finished else "Growing"
-		data["detail"] = "Harvest is carried home before inventory credit." if item.is_finished else "%.2f× growth · %ss remaining" % [item.growth_speed, ceili((1 - item.growth_progress) * item.crop_data.growth_time / item.growth_speed)]
+		data["detail"] = "Harvest is delivered to matching storage before inventory credit." if item.is_finished else "%.2f× growth · %ss remaining" % [item.growth_speed, ceili((1 - item.growth_progress) * item.crop_data.growth_time / maxf(0.001,item.growth_speed))]
 	elif item is MilkCow:
 		data["progress"] = 100.0 if item.milk_ready else item.milk_progress / item.milk_interval * 100
 		data["status"] = "Milk ready for dairy keeper" if item.milk_ready else "Waiting for animal feed" if not item.feed_exempt and not item.feed_reserved and item.feed_stock == 0 else "Producing milk"
@@ -213,11 +213,11 @@ func refresh() -> void:
 	timer_label.text = "Ready!" if progress.value >= 100 else "%s%%" % roundi(progress.value)
 	var inspected: Building = ui.placement.inspected_building
 	if inspected is Crop and not inspected.is_finished:
-		timer_label.text = BuildingEffects.timer((1 - inspected.growth_progress) * inspected.crop_data.growth_time / inspected.growth_speed)
+		timer_label.text = BuildingEffects.timer((1 - inspected.growth_progress) * inspected.crop_data.growth_time / maxf(0.001,inspected.growth_speed))
 	water_value.text = "Water level · %.2f× growth" % float(data.water)
-	if inspected.building_data.needs_drinking_water:
+	if is_instance_valid(inspected) and inspected.building_data.needs_drinking_water:
 		water_value.text = "Drinking water · " + ("Adjacent well" if LivestockWater.adjacent_well(inspected) != null else "Bucket delivered" if inspected.drinking_water > 0 else "Needs delivery")
-	elif inspected.building_data.drinking_water_source:
+	elif is_instance_valid(inspected) and inspected.building_data.drinking_water_source:
 		water_value.text = "Fresh drinking water · Ready"
 	var clock := ui.get_parent().get_node("DayNightCycle") as DayNightCycle
 	var shade_note := "Night" if clock.enabled and clock.sunlight() <= 0.04 else "Clear sunlight" if shade >= 1 else "Moderate" if shade > 0.5 else "Heavy"
@@ -239,7 +239,14 @@ func refresh() -> void:
 		progress.value = minf(100, 100.0 * used / maxi(1, capacity))
 		timer_label.text = "%s / %s · %s" % [used, capacity, "Full!" if used >= capacity else "Stored"]
 		progress.add_theme_stylebox_override("fill", ui.style(BuildingEffects.RED if used >= capacity else BuildingEffects.GREEN, 8))
-	environment_label.text = "WATER +%s%% · SHADE %s%%" % [roundi((float(data["water"]) - 1) * 100), roundi((1 - float(data["shade"])) * 100)]
+	var base: float = inspected.crop_data.growth_time if inspected is Crop else float(inspected.active_recipe().duration) if inspected is ProductionBuilding else inspected.regrowth_time if inspected is WoodTree else inspected.milk_interval if inspected is MilkCow else 1.0
+	var info_data: BuildingData = inspected.building_data if is_instance_valid(inspected) else BuildingData.new()
+	var reading: Dictionary = ui.placement.crop_influence.proximity.evaluate(ui.placement.inspected_cell,info_data,base,inspected,inspected.drinking_water if is_instance_valid(inspected) else 0)
+	environment_label.text = "Passive water %s · Shade %s%% · Wind blocking %s%% · Pollution %s" % [reading.water,roundi(reading.shade*100),roundi(reading.wind*100),reading.pollution]
+	if inspected is Crop or inspected is ProductionBuilding or inspected is WoodTree or inspected is MilkCow:
+		environment_label.text += "\nEfficiency %s%% · %s · Water needed %s" % [roundi(reading.efficiency*100),"Waiting for water" if reading.paused else "Final time "+BuildingEffects.timer(reading.final_time),reading.remaining_water]
+	if reading.legacy: environment_label.text += "\nExisting crop balance · Water %.2f× · Sun shade penalty %s%%" % [reading.water_rate,roundi(reading.shade_penalty*100)]
+	water_value.text = "Passive water · %s" % reading.water if not info_data.needs_drinking_water else water_value.text
 	detail.text = data["detail"]
 	road_label.text = data.get("road", "")
 	road_label.visible = not road_label.text.is_empty()
@@ -256,7 +263,7 @@ func refresh() -> void:
 			var amount := int(int(selected.building_data.resource_costs[id]) * 0.5)
 			if amount > 0: refund.append("%s %s" % [amount, id.replace("_", " ")])
 		sell_button.tooltip_text = "Returns every reserved, carried and delivered material, plus the construction price. Confirmation required." if not selected.construction.is_empty() else "Returns half the construction price" + (" and " + ", ".join(refund) if not refund.is_empty() else "") + ". Confirm or cancel before selling."
-	environment_label.hide()
+	environment_label.show()
 	production_button.visible = selected is ProductionBuilding and selected.is_operational()
 	recipe_picker.visible = selected is ProductionBuilding and selected.is_operational() and selected.building_data.recipes.size() > 1
 	if recipe_picker.visible:
@@ -316,6 +323,10 @@ func update_anchor() -> void:
 	var point := camera.unproject_position(world_point)
 	# Keep the card attached to the world object, including near screen edges.
 	position = point - Vector2(size.x / 2, size.y + 18)
+	var viewport_size := get_viewport().get_visible_rect().size
+	if viewport_size.x <= 600:
+		position.x = clampf(position.x, 16, maxf(16, viewport_size.x-size.x-16))
+		position.y = clampf(position.y, 96, maxf(96, viewport_size.y-size.y-110))
 	if not get_viewport().get_visible_rect().has_point(point):
 		hide()
 		glass.hide()

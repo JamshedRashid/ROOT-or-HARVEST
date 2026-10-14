@@ -14,14 +14,15 @@ static func timer(seconds: float) -> String:
 
 static func casts(data: BuildingData) -> String:
 	if data.drinking_water_source: return "Fresh drinking water · Adjacent livestock; dairy keeper delivers farther away"
-	if data.shade_size != "none":
-		return "%s shade · Moves with sun · Up to %s tiles" % [data.shade_size.capitalize(), data.shade_multipliers().size() * 2]
-	if data.influence_type == BuildingData.InfluenceType.NONE: return "No area effects"
-	var rings: Array[String] = []
-	for i: int in range(data.influence_multipliers.size()):
-		var amount := data.influence_multipliers[i]
-		rings.append("%s%% at %s tile%s" % [roundi((amount - 1) * 100) if data.influence_type == BuildingData.InfluenceType.WATER else roundi((1 - amount) * 100), i + 1, "" if i == 0 else "s"])
-	return ("Water boost: " if data.influence_type == BuildingData.InfluenceType.WATER else "Shade: ") + " · ".join(rings)
+	var effects := data.environmental_rings()
+	var descriptions: Array[String] = []
+	for effect: String in effects:
+		var rings: Array[String] = []
+		for i in range(effects[effect].size()):
+			var value: float = effects[effect][i]
+			rings.append("%s at ring %s" % [("%s%%" % roundi(value*100)) if effect in ["shade","wind"] else str(value),i+1])
+		descriptions.append(effect.replace("_"," ").capitalize()+": "+" · ".join(rings))
+	return "No area effects" if descriptions.is_empty() else "\n".join(descriptions)
 
 static func labor(world: Node, role: String) -> String:
 	var save: Node = world.get_node("SaveManager")

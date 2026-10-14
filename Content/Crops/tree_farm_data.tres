@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/crop_data.gd" id="script"]
+[ext_resource type="PackedScene" path="res://Scenes/Crops/Crop.tscn" id="scene"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/wood.svg" id="icon"]
+[ext_resource type="Resource" path="res://Content/Items/wood_item.tres" id="item"]
+[ext_resource type="Resource" path="res://Content/Visuals/Crops/tree_farm.tres" id="visual"]
+[ext_resource type="Resource" path="res://Content/Environment/tree_farm_environment.tres" id="environment"]
+[resource]
+script = ExtResource("script")
+building_type = "tree_farm"
+display_name = "Tree Farm"
+build_cost = 500
+resource_costs = {}
+road_required = false
+menu_category = "Trees"
+building_scene = ExtResource("scene")
+icon = ExtResource("icon")
+growth_time = 20.0
+harvest_amount = 1
+produced_item = ExtResource("item")
+visual_profile = ExtResource("visual")
+environment_profile = ExtResource("environment")
+height_class = "medium"
+preview_size = Vector3(3.3, 3.4, 3.3)
+description = "Farm-grown timber, separate from natural groves. Farmers harvest 1 Wood into the Woodshed. Optimal regrowth: 20s. Water requirements and sensitivities await balancing approval."

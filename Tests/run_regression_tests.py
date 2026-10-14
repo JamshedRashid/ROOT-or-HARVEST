@@ -22,6 +22,7 @@ names.append("cafe")
 names.append("specialty_plants")
 names.append("candy_shop")
 names.append("cake_shop")
+names.append("universal_proximity")
 names.extend(["production_supply", "building_transform", "building_actions", "windmill", "storage_routes"])
 for name in names:
  log = out / ("regression-" + name + ".log")

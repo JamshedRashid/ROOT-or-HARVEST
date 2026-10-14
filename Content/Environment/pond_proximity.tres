@@ -1,0 +1,5 @@
+[gd_resource type="Resource" script_class="ProximityProfile" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/proximity_profile.gd" id="script"]
+[resource]
+script = ExtResource("script")
+effect_rings = {"water": [2.0, 1.0]}

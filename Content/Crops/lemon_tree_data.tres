@@ -4,6 +4,8 @@
 [ext_resource type="Texture2D" path="res://Assets/Icons/lemon.svg" id="icon"]
 [ext_resource type="Resource" path="res://Content/Items/lemon_item.tres" id="item"]
 [ext_resource type="Resource" path="res://Content/Visuals/Crops/lemon_tree.tres" id="visual"]
+[ext_resource type="Resource" path="res://Content/Environment/legacy_crop_environment.tres" id="environment_compatibility"]
+
 [resource]
 script = ExtResource("script")
 road_required = false
@@ -20,3 +22,4 @@ preview_size = Vector3(3, 3, 3)
 produced_item = ExtResource("item")
 menu_category = "Fields"
 visual_profile = ExtResource("visual")
+environment_profile = ExtResource("environment_compatibility")

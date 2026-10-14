@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="EnvironmentProfile" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/environment_profile.gd" id="script"]
+[resource]
+script = ExtResource("script")
+maximum_efficiency = 2.0
+legacy_water_boost = true
+legacy_shade = true

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/crop_data.gd" id="script"]
+[ext_resource type="PackedScene" path="res://Scenes/Crops/Crop.tscn" id="scene"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/red_oak_wood.svg" id="icon"]
+[ext_resource type="Resource" path="res://Content/Items/red_oak_wood_item.tres" id="item"]
+[ext_resource type="Resource" path="res://Content/Visuals/Crops/red_oak_tree_farm.tres" id="visual"]
+[ext_resource type="Resource" path="res://Content/Environment/red_oak_tree_farm_environment.tres" id="environment"]
+[resource]
+script = ExtResource("script")
+building_type = "red_oak_tree_farm"
+display_name = "Red Oak Tree Farm"
+build_cost = 1000
+resource_costs = {}
+road_required = false
+menu_category = "Trees"
+building_scene = ExtResource("scene")
+icon = ExtResource("icon")
+growth_time = 90.0
+harvest_amount = 1
+produced_item = ExtResource("item")
+visual_profile = ExtResource("visual")
+environment_profile = ExtResource("environment")
+height_class = "tall"
+preview_size = Vector3(3.3, 3.4, 3.3)
+description = "Farm-grown timber, separate from natural groves. Farmers harvest 1 Red Oak Wood into the Woodshed. Optimal regrowth: 90s. Water requirements and sensitivities await balancing approval."

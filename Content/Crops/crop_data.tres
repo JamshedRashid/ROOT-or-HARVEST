@@ -7,6 +7,8 @@
 [ext_resource type="Texture2D" path="res://Assets/Icons/crop.svg" id="icon"]
 
 [ext_resource type="Resource" path="res://Content/Visuals/Crops/crop.tres" id="visual_profile"]
+[ext_resource type="Resource" path="res://Content/Environment/legacy_crop_environment.tres" id="environment_compatibility"]
+
 [resource]
 resource_name = "wheat"
 script = ExtResource("1_uh6j2")
@@ -26,3 +28,4 @@ preview_color = Color(0.2, 0.8, 0.2, 1)
 metadata/_custom_type_script = "uid://cvexxrsrttivu"
 menu_category = "Fields"
 visual_profile = ExtResource("visual_profile")
+environment_profile = ExtResource("environment_compatibility")

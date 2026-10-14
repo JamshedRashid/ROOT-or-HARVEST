@@ -7,6 +7,8 @@
 [ext_resource type="Script" uid="uid://cvexxrsrttivu" path="res://Scripts/Data/crop_data.gd" id="script"]
 [ext_resource type="Resource" path="res://Content/Visuals/Crops/bamboo.tres" id="visual"]
 
+[ext_resource type="Resource" path="res://Content/Environment/legacy_crop_environment.tres" id="environment_compatibility"]
+
 [resource]
 script = ExtResource("script")
 growth_time = 45.0
@@ -22,3 +24,4 @@ build_cost = 15
 building_scene = ExtResource("scene")
 preview_size = Vector3(3.2, 0.2, 3.2)
 shade_size = "small"
+environment_profile = ExtResource("environment_compatibility")

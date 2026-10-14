@@ -14,7 +14,7 @@ func align_water() -> void:
 
 func _process(delta: float) -> void:
  if not placement_confirmed or $"../SaveManager".loading or not $"../BuildingPlacement".session_buildings.is_empty(): return
- fish_progress = minf(FISH_INTERVAL, fish_progress + delta)
+ fish_progress = minf(FISH_INTERVAL, fish_progress + environmental_delta(delta))
 func fish_ready() -> bool:
  return fish_progress >= FISH_INTERVAL
 func catch_fish() -> int:

@@ -1,5 +1,12 @@
 extends Node3D
 class_name Building
+var environment_state: Dictionary = {}
+var environment_efficiency := 1.0
+var environment_paused := false
+
+func environmental_delta(delta: float) -> float:
+	return 0.0 if environment_paused else delta * environment_efficiency
+
 
 @export var building_data: BuildingData
 
@@ -8,7 +15,13 @@ var construction_visual: Node3D
 
 var placement_confirmed: bool = true
 var legacy_road_exempt: bool = false
-var drinking_water: int = 0
+var drinking_water: int = 0:
+	set(value):
+		drinking_water=value
+		if is_inside_tree():
+			var placement := get_parent().get_node_or_null("BuildingPlacement") as VillagePlacement
+			if placement != null and placement.crop_influence.proximity.initialized and building_data != null:
+				placement.crop_influence.proximity.apply(self)
 var feed_stock: int = 0
 var orientation := 0
 var base_footprint := Vector2i.ONE
@@ -86,6 +99,9 @@ func set_construction(data: Dictionary) -> void:
 		if not child.has_meta("construction_visible"): child.set_meta("construction_visible", child.visible)
 		child.visible = bool(child.get_meta("construction_visible")) if construction.is_empty() else false
 	refresh_construction_visual()
+	if is_inside_tree():
+		var grid := get_parent().get_node_or_null("GridManager") as GridManager
+		if grid != null: grid.occupancy_changed.emit(grid.get_footprint_cells(grid_position,building_data.footprint))
 
 func refresh_construction_visual() -> void:
 	if is_instance_valid(construction_visual):

@@ -5,9 +5,12 @@
 
 [ext_resource type="Texture2D" path="res://Assets/Icons/pond.svg" id="icon"]
 
+[ext_resource type="Resource" path="res://Content/Environment/pond_proximity.tres" id="proximity"]
+
 [resource]
 script = ExtResource("1_v0n4a")
 road_required = false
+proximity_profile = ExtResource("proximity")
 resource_costs = {"wood": 4}
 icon = ExtResource("icon")
 description = "Water for nearby fields. Keep a walking lane around it."

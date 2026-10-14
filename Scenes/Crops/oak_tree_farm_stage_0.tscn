@@ -1,0 +1,6 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://Scripts/Crops/tree_farm_visual.gd" id="visual"]
+[node name="FarmTrees" type="Node3D"]
+script = ExtResource("visual")
+plant_kind = "oak_tree_farm"
+ripeness = 0

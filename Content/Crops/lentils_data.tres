@@ -4,6 +4,8 @@
 [ext_resource type="Resource" path="res://Content/Items/lentils_item.tres" id="item"]
 [ext_resource type="Texture2D" path="res://Assets/Icons/lentils.svg" id="icon"]
 [ext_resource type="Resource" path="res://Content/Visuals/Crops/lentils.tres" id="visual_profile"]
+[ext_resource type="Resource" path="res://Content/Environment/legacy_crop_environment.tres" id="environment_compatibility"]
+
 [resource]
 script = ExtResource("data")
 road_required = false
@@ -21,3 +23,4 @@ preview_size = Vector3(3, 0.6, 3)
 preview_color = Color(0.3, 0.7, 0.3, 1)
 menu_category = "Fields"
 visual_profile = ExtResource("visual_profile")
+environment_profile = ExtResource("environment_compatibility")

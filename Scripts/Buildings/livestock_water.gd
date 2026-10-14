@@ -14,8 +14,16 @@ static func adjacent_well(animal: Building) -> Building:
 static func valid_well(source: Building) -> bool:
 	return is_instance_valid(source) and not source.is_queued_for_deletion() and source.is_operational() and source.building_data != null and source.building_data.drinking_water_source
 
+static func remaining_requirement(animal: Building) -> int:
+	if not animal.building_data.needs_drinking_water: return 0
+	var profile := animal.building_data.environment_profile
+	var required := maxf(1.0,profile.required_water) if profile != null else 1.0
+	var placement := animal.get_parent().get_node("BuildingPlacement") as VillagePlacement
+	var passive: float = placement.crop_influence.proximity.sample(animal.grid_position,animal).drinking_water
+	return maxi(0,ceili(required-passive))
+
 static func supplied(animal: Building) -> bool:
-	return not animal.building_data.needs_drinking_water or animal.drinking_water > 0 or adjacent_well(animal) != null
+	return animal.drinking_water >= remaining_requirement(animal)
 
 static func needs_delivery(animal: Building) -> bool:
 	if not is_instance_valid(animal) or animal.is_queued_for_deletion() or not animal.is_operational() or not animal.road_access_active(): return false
@@ -25,7 +33,7 @@ static func needs_delivery(animal: Building) -> bool:
 
 static func consume(animal: Building) -> void:
 	if not animal.building_data.needs_drinking_water: return
-	if adjacent_well(animal) == null: animal.drinking_water = maxi(0, animal.drinking_water - 1)
+	animal.drinking_water = maxi(0,animal.drinking_water-remaining_requirement(animal))
 
 static func status(animal: Building) -> String:
 	if adjacent_well(animal) != null: return "Drinking water · Adjacent well"
