@@ -17,15 +17,19 @@ var resources: Dictionary = {
 
 const STORAGE_LIMIT := 50
 var storage_limit := STORAGE_LIMIT
+var feed_storage_slots := 0
 
 func storage_name(kind: String) -> String:
 	return "Silo" if kind == "crops" else "Storehouse" if kind == "dairy" else "Woodshed"
 
 func storage_capacity(kind: String) -> int:
 	var capacity := storage_limit
+	var feed_slots := 0
 	for node: Node in get_parent().get_children():
 		if node is Building and not node.is_queued_for_deletion() and node.is_operational() and node.road_access_active() and node.building_data.storage_category == kind:
 			capacity += node.building_data.storage_slots
+			if kind=="dairy" and node.building_data.storage_allowed_items==PackedStringArray(["animal_feed"]): feed_slots+=node.building_data.storage_slots
+	if kind=="dairy": feed_storage_slots=feed_slots
 	return capacity
 
 func storage_kind(id: String) -> String:
@@ -36,10 +40,11 @@ func storage_kind(id: String) -> String:
 func storage_used(kind: String) -> int:
 	var used: int = get_parent().get_node("SoloServices").construction.reserved_storage(kind)
 	for id: String in resources:
-		if storage_kind(id) == kind: used += int(resources[id])
+		if id!="nectar" and storage_kind(id) == kind: used += int(resources[id])
 	return used
 
 func harvest_goods(source: Building) -> Dictionary:
+	if source is ProductionBuilding and not source.building_data.harvest_worker_role.is_empty(): return source.pending_outputs.duplicate(true)
 	if source is Crop:
 		var data: CropData = source.get_crop_data()
 		if data != null and data.produced_item != null: return {data.produced_item.item_id: data.harvest_amount}
@@ -50,30 +55,30 @@ func harvest_goods(source: Building) -> Dictionary:
 
 # Reservations derive from saved cargo, targets, batches and incoming boat orders.
 # This prevents two workers from claiming the same last storage slots after reload.
-func storage_reserved(kind: String, except_owner: Node = null) -> int:
-	var count: int = get_parent().get_node("SoloServices").construction.refund_storage_reservation(kind)
+func storage_reserved(kind: String, except_owner: Node = null, only_item: String = "") -> int:
+	var count: int = get_parent().get_node("SoloServices").construction.refund_storage_reservation(kind) if only_item.is_empty() else 0
 	for node: Node in get_parent().get_children():
 		if node == except_owner or node.is_queued_for_deletion(): continue
 		var goods: Dictionary = {}
-		if kind == "dairy" and node is Building: count += node.feed_stock
-		if kind == "dairy" and node.is_in_group("farmers") and node.feed_delivery != null: count += node.feed_delivery.carried
+		if kind == "dairy" and only_item in ["","animal_feed"] and node is Building: count += node.feed_stock
+		if kind == "dairy" and only_item in ["","animal_feed"] and node.is_in_group("farmers") and node.feed_delivery != null: count += node.feed_delivery.carried
 		if node.is_in_group("farmers"):
 			goods = node.cargo
 			if goods.is_empty():
 				var source: Building = node.target if is_instance_valid(node.target) else node.preferred_job if is_instance_valid(node.preferred_job) else null
-				if is_instance_valid(source): goods = harvest_goods(source)
+				if is_instance_valid(source) and not source is ProductionBuilding: goods = harvest_goods(source)
 		elif node is TradeBoat and node.state != "IDLE" and node.trade_mode == "buy": goods = {node.item_id: node.quantity}
 		if node is ProductionBuilding:
 			for id: String in node.pending_outputs:
-				if storage_kind(id) == kind: count += int(node.pending_outputs[id])
+				if id!="nectar" and storage_kind(id) == kind and (only_item.is_empty() or only_item==id): count += int(node.pending_outputs[id])
 			for id: String in node.supplies:
-				if storage_kind(id) == kind: count += int(node.supplies[id])
+				if id!="nectar" and storage_kind(id) == kind and (only_item.is_empty() or only_item==id): count += int(node.supplies[id])
 			if is_instance_valid(node.supply_runner):
 				for id: String in node.supply_runner.cargo:
-					if storage_kind(id) == kind: count += int(node.supply_runner.cargo[id])
+					if id!="nectar" and storage_kind(id) == kind and (only_item.is_empty() or only_item==id): count += int(node.supply_runner.cargo[id])
 			if not node.batch.is_empty(): goods = node.batch.outputs
 		for id: String in goods:
-			if storage_kind(id) == kind: count += int(goods[id])
+			if id!="nectar" and storage_kind(id) == kind and (only_item.is_empty() or only_item==id): count += int(goods[id])
 	# Workshops are children of the world, as are restored workers.
 	return count
 
@@ -87,7 +92,15 @@ func can_store(goods: Dictionary, except_owner: Node = null, consumed: Dictionar
 		var kind := storage_kind(id)
 		released[kind] = int(released.get(kind, 0)) + int(consumed[id])
 	for kind: String in incoming:
-		if storage_used(kind) + storage_reserved(kind, except_owner) - int(released.get(kind, 0)) + int(incoming[kind]) > storage_capacity(kind): return false
+		var total := storage_used(kind) + storage_reserved(kind, except_owner) - int(released.get(kind, 0)) + int(incoming[kind])
+		var capacity := storage_capacity(kind)
+		if total>capacity: return false
+		# A trough adds feed-only capacity; crafted food cannot occupy those slots.
+		if kind=="dairy":
+			var feed_slots := feed_storage_slots
+			if feed_slots>0:
+				var feed := get_resource_amount("animal_feed")+storage_reserved(kind,except_owner,"animal_feed")+int(goods.get("animal_feed",0))-int(consumed.get("animal_feed",0))
+				if total-mini(feed_slots,maxi(0,feed))>capacity-feed_slots: return false
 	return true
 
 func storage_summary() -> String:

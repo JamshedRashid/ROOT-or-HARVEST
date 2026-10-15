@@ -1,0 +1,514 @@
+{
+  "crops": [
+    [
+      "cotton_field",
+      "Cotton Field",
+      "cotton",
+      "Cotton",
+      720,
+      250,
+      0,
+      "field"
+    ],
+    [
+      "pumpkin_patch",
+      "Pumpkin Patch",
+      "pumpkins",
+      "Pumpkins",
+      5400,
+      250,
+      3,
+      "field"
+    ],
+    [
+      "banana_tree",
+      "Banana Tree",
+      "bananas",
+      "Bananas",
+      1440,
+      750,
+      1,
+      "tree"
+    ],
+    [
+      "blueberry_field",
+      "Blueberry Field",
+      "blueberries",
+      "Blueberries",
+      2160,
+      900,
+      0,
+      "field"
+    ],
+    [
+      "mushroom_farm",
+      "Mushroom Farm",
+      "mushrooms",
+      "Mushrooms",
+      1080,
+      1000,
+      0,
+      "field"
+    ],
+    [
+      "strawberry_field",
+      "Strawberry Field",
+      "strawberries",
+      "Strawberries",
+      1080,
+      1000,
+      3,
+      "field"
+    ],
+    [
+      "garlic_farm",
+      "Garlic Farm",
+      "garlic",
+      "Garlic",
+      1440,
+      1200,
+      0,
+      "field"
+    ],
+    [
+      "soybeans_farm",
+      "Soybeans Farm",
+      "soybeans",
+      "Soybeans",
+      1440,
+      1200,
+      0,
+      "field"
+    ],
+    [
+      "vanilla_field",
+      "Vanilla Bean Field",
+      "vanilla_beans",
+      "Vanilla Beans",
+      1080,
+      1250,
+      0,
+      "vine"
+    ],
+    [
+      "apple_tree",
+      "Apple Tree",
+      "apples",
+      "Apples",
+      12960,
+      1500,
+      0,
+      "tree"
+    ],
+    [
+      "lettuce_field",
+      "Lettuce Field",
+      "lettuce",
+      "Lettuce",
+      15120,
+      1500,
+      0,
+      "field"
+    ],
+    [
+      "chardonnay_vines",
+      "Chardonnay Vines",
+      "chardonnay_grapes",
+      "Chardonnay Grapes",
+      12960,
+      1500,
+      0,
+      "vine"
+    ],
+    [
+      "cabernet_vines",
+      "Cabernet Vines",
+      "cabernet_grapes",
+      "Cabernet Grapes",
+      15120,
+      3500,
+      0,
+      "vine"
+    ],
+    [
+      "pinot_noir_vines",
+      "Pinot Noir Vines",
+      "pinot_noir_grapes",
+      "Pinot Noir Grapes",
+      16200,
+      5000,
+      0,
+      "vine"
+    ],
+    [
+      "meadow",
+      "Meadow",
+      "animal_feed",
+      "Animal Feed",
+      1620,
+      500,
+      0,
+      "field"
+    ],
+    [
+      "clover_field",
+      "Clover Field",
+      "nectar",
+      "Nectar",
+      1800,
+      3500,
+      0,
+      "field"
+    ],
+    [
+      "clay_field",
+      "Clay Field",
+      "clay_lump",
+      "Clay Lump",
+      720,
+      10000,
+      0,
+      "field"
+    ],
+    [
+      "bamboo_shoot_patch",
+      "Bamboo Shoot Patch",
+      "bamboo_shoots",
+      "Bamboo Shoots",
+      8640,
+      1500,
+      0,
+      "field"
+    ]
+  ],
+  "buildings": [
+    [
+      "turkey_ranch",
+      "Turkey Ranch",
+      "Livestock",
+      15000,
+      5,
+      [
+        "turkey_meat"
+      ],
+      "none",
+      0,
+      "dairy",
+      ""
+    ],
+    [
+      "sheep_pen",
+      "Sheep Pen",
+      "Livestock",
+      20000,
+      3,
+      [
+        "wool"
+      ],
+      "none",
+      0,
+      "dairy",
+      ""
+    ],
+    [
+      "beehive",
+      "Beehive",
+      "Livestock",
+      25000,
+      1,
+      [
+        "honey",
+        "honeycomb",
+        "wax"
+      ],
+      "none",
+      0,
+      "beekeeper",
+      ""
+    ],
+    [
+      "beekeeper_house",
+      "Beekeeper House",
+      "Workers",
+      7500,
+      5,
+      [],
+      "none",
+      0,
+      "",
+      ""
+    ],
+    [
+      "trough",
+      "Trough",
+      "Storage",
+      5000,
+      1,
+      [],
+      "dairy",
+      5,
+      "",
+      ""
+    ],
+    [
+      "wind_pump",
+      "Wind Pump",
+      "Production",
+      12500,
+      3,
+      [
+        "irrigation_water"
+      ],
+      "none",
+      0,
+      "",
+      ""
+    ],
+    [
+      "lumber_yard",
+      "Lumber Yard",
+      "Storage",
+      20000,
+      5,
+      [],
+      "wood",
+      20,
+      "",
+      ""
+    ],
+    [
+      "pantry",
+      "Pantry",
+      "Storage",
+      20000,
+      5,
+      [],
+      "dairy",
+      20,
+      "",
+      ""
+    ],
+    [
+      "farm_tractor",
+      "Farm Tractor",
+      "Workers",
+      75000,
+      5,
+      [],
+      "none",
+      0,
+      "farmer",
+      "tractor"
+    ],
+    [
+      "logger_house",
+      "Logger House",
+      "Workers",
+      75000,
+      5,
+      [],
+      "none",
+      0,
+      "woodcutter",
+      ""
+    ],
+    [
+      "atv",
+      "ATV",
+      "Workers",
+      75000,
+      5,
+      [],
+      "none",
+      0,
+      "dairy",
+      "atv"
+    ],
+    [
+      "artisan_bakery",
+      "Artisan Bakery",
+      "Production",
+      10000,
+      10,
+      [
+        "baguette"
+      ],
+      "none",
+      0,
+      "",
+      ""
+    ],
+    [
+      "lumber_mill",
+      "Lumber Mill",
+      "Production",
+      5000,
+      5,
+      [
+        "lumber"
+      ],
+      "none",
+      0,
+      "",
+      ""
+    ],
+    [
+      "pottery_shop",
+      "Pottery Shop",
+      "Production",
+      5000,
+      5,
+      [
+        "ceramic_bowl"
+      ],
+      "none",
+      0,
+      "",
+      ""
+    ],
+    [
+      "compost_yard",
+      "Cowpost Yard",
+      "Production",
+      3000,
+      3,
+      [
+        "cowpost"
+      ],
+      "none",
+      0,
+      "",
+      ""
+    ]
+  ],
+  "recipes": {
+    "turkey_meat": [
+      {
+        "animal_feed": 8,
+        "wood": 1,
+        "well_water": 1
+      },
+      {
+        "turkey_meat": 1
+      },
+      3240
+    ],
+    "wool": [
+      {
+        "animal_feed": 8,
+        "wood": 1,
+        "well_water": 1
+      },
+      {
+        "wool": 1
+      },
+      2160
+    ],
+    "honey": [
+      {
+        "nectar": 3,
+        "ceramic_bowl": 1,
+        "lumber": 1
+      },
+      {
+        "honey": 1
+      },
+      2160
+    ],
+    "honeycomb": [
+      {
+        "nectar": 3,
+        "ceramic_bowl": 1,
+        "lumber": 1
+      },
+      {
+        "honeycomb": 1
+      },
+      4320
+    ],
+    "wax": [
+      {
+        "nectar": 3,
+        "ceramic_bowl": 1,
+        "lumber": 1
+      },
+      {
+        "wax": 1
+      },
+      2160
+    ],
+    "baguette": [
+      {
+        "dough": 2,
+        "butter": 2,
+        "wood": 2
+      },
+      {
+        "baguette": 1
+      },
+      2160
+    ],
+    "lumber": [
+      {
+        "wood": 5
+      },
+      {
+        "lumber": 1
+      },
+      10
+    ],
+    "ceramic_bowl": [
+      {
+        "clay_lump": 2,
+        "well_water": 1,
+        "wood": 1
+      },
+      {
+        "ceramic_bowl": 1
+      },
+      60
+    ],
+    "irrigation_water": [
+      {},
+      {
+        "irrigation_water": 1
+      },
+      540
+    ],
+    "cowpost": [
+      {
+        "animal_feed": 4,
+        "irrigation_water": 1
+      },
+      {
+        "cowpost": 1
+      },
+      4320
+    ]
+  },
+  "items": [
+    "cotton",
+    "bananas",
+    "blueberries",
+    "mushrooms",
+    "garlic",
+    "soybeans",
+    "vanilla_beans",
+    "lettuce",
+    "chardonnay_grapes",
+    "cabernet_grapes",
+    "pinot_noir_grapes",
+    "nectar",
+    "clay_lump",
+    "bamboo_shoots",
+    "turkey_meat",
+    "wool",
+    "honey",
+    "honeycomb",
+    "wax",
+    "lumber",
+    "ceramic_bowl",
+    "cowpost",
+    "irrigation_water"
+  ]
+}

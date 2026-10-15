@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CropVisualProfile" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/crop_visual_profile.gd" id="data"]
+[ext_resource type="PackedScene" path="res://Scenes/Crops/Expansion/pinot_noir_vines_0.tscn" id="s0"]
+[ext_resource type="PackedScene" path="res://Scenes/Crops/Expansion/pinot_noir_vines_1.tscn" id="s1"]
+[ext_resource type="PackedScene" path="res://Scenes/Crops/Expansion/pinot_noir_vines_2.tscn" id="s2"]
+[ext_resource type="PackedScene" path="res://Scenes/Crops/Expansion/pinot_noir_vines_3.tscn" id="s3"]
+[resource]
+script = ExtResource("data")
+stage_offset = Vector3(0,-0.1,0)
+stage_scenes = Array[PackedScene]([ExtResource("s0"),ExtResource("s1"),ExtResource("s2"),ExtResource("s3")])

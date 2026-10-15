@@ -1,0 +1,6 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://Scripts/Crops/village_crop_visual.gd" id="script"]
+[node name="Plant" type="Node3D"]
+script = ExtResource("script")
+kind = "apple_tree"
+stage = 0

@@ -87,6 +87,18 @@ func run() -> void:
  await process_frame
  farmer._process(0.1)
  check(farmer.target==null,"worker tolerates externally freed targets")
+ var ranch := add("turkey_ranch",Vector2i(17,17)) as ProductionBuilding
+ ranch.pending_outputs={"turkey_meat":1}
+ var previous_meat: int=inventory.get_resource_amount("turkey_meat")
+ dairy.target=ranch
+ dairy.state="MILKING"
+ dairy.action_remaining=0.01
+ placement.current_grid_position=ranch.grid_position
+ placement.remove_building()
+ await process_frame
+ dairy._process(0.1)
+ check(dairy.target==null and dairy.cargo.is_empty(),"ranch pickup target is cleared before deletion")
+ check(inventory.get_resource_amount("turkey_meat")==previous_meat+1,"demolished ranch refunds ready product exactly once")
  main.queue_free()
  await process_frame
  print("ACTIVE REMOVAL RESULT: ",failures," failures")

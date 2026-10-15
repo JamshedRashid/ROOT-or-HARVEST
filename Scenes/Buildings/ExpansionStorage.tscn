@@ -1,0 +1,4 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://Scripts/Buildings/expansion_storage.gd" id="script"]
+[node name="ExpansionStorage" type="Node3D"]
+script = ExtResource("script")

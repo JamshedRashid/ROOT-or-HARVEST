@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="data"]
+[resource]
+script = ExtResource("data")
+recipe_id = "lumber"
+display_name = "Lumber"
+inputs = {"wood": 5}
+outputs = {"lumber": 1}
+duration = 10.0

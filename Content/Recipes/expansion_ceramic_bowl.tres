@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="data"]
+[resource]
+script = ExtResource("data")
+recipe_id = "ceramic_bowl"
+display_name = "Ceramic Bowl"
+inputs = {"clay_lump": 2, "well_water": 1, "wood": 1}
+outputs = {"ceramic_bowl": 1}
+duration = 60.0

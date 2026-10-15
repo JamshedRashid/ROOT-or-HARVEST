@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/crop_data.gd" id="data"]
+[ext_resource type="PackedScene" path="res://Scenes/Crops/Crop.tscn" id="scene"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/cotton_field.png" id="icon"]
+[ext_resource type="Resource" path="res://Content/Items/cotton_item.tres" id="item"]
+[ext_resource type="Resource" path="res://Content/Visuals/Crops/cotton_field.tres" id="visual"]
+[resource]
+script = ExtResource("data")
+building_type = "cotton_field"
+display_name = "Cotton Field"
+description = "One Cotton per harvest, followed by automatic regrowth. Uses existing farmer harvesting and item-category storage."
+menu_category = "Fields"
+build_cost = 250
+resource_costs = {}
+road_required = false
+building_scene = ExtResource("scene")
+icon = ExtResource("icon")
+produced_item = ExtResource("item")
+visual_profile = ExtResource("visual")
+growth_time = 720.0
+harvest_amount = 1
+harvest_by_farmer = true
+preview_size = Vector3(3.6,0.2,3.6)
+height_class = "very_low"

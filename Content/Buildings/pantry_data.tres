@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="recipe"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/ExpansionStorage.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Expansion/pantry_visual.tscn" id="visual"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/pantry.png" id="icon"]
+[resource]
+script = ExtResource("data")
+building_type = "pantry"
+display_name = "Pantry"
+menu_category = "Storage"
+description = "Pantry: original Bangladeshi village design. Adds 20 slots using existing pooled storage."
+build_cost = 20000
+resource_costs = {"wood": 5}
+footprint = Vector2i(1,1)
+building_scene = ExtResource("scene")
+visual_scene = ExtResource("visual")
+icon = ExtResource("icon")
+preview_size = Vector3(3.6,0.2,3.6)
+storage_category = "dairy"
+storage_slots = 20
+height_class = "medium"

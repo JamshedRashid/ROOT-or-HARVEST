@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/crop_data.gd" id="data"]
+[ext_resource type="PackedScene" path="res://Scenes/Crops/Crop.tscn" id="scene"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/garlic_farm.png" id="icon"]
+[ext_resource type="Resource" path="res://Content/Items/garlic_item.tres" id="item"]
+[ext_resource type="Resource" path="res://Content/Visuals/Crops/garlic_farm.tres" id="visual"]
+[resource]
+script = ExtResource("data")
+building_type = "garlic_farm"
+display_name = "Garlic Farm"
+description = "One Garlic per harvest, followed by automatic regrowth. Uses existing farmer harvesting and item-category storage."
+menu_category = "Fields"
+build_cost = 1200
+resource_costs = {}
+road_required = false
+building_scene = ExtResource("scene")
+icon = ExtResource("icon")
+produced_item = ExtResource("item")
+visual_profile = ExtResource("visual")
+growth_time = 1440.0
+harvest_amount = 1
+harvest_by_farmer = true
+preview_size = Vector3(3.6,0.2,3.6)
+height_class = "very_low"

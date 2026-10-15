@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="data"]
+[resource]
+script = ExtResource("data")
+recipe_id = "baguette"
+display_name = "Baguette"
+inputs = {"dough": 2, "butter": 2, "wood": 2}
+outputs = {"baguette": 1}
+duration = 2160.0

@@ -5,3 +5,5 @@ class_name CropData
 @export var harvest_amount: int = 1
 @export var produced_item: ItemData
 @export var visual_profile: CropVisualProfile
+
+@export var harvest_by_farmer := true

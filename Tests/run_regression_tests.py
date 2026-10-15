@@ -24,6 +24,7 @@ names.append("candy_shop")
 names.append("cake_shop")
 names.append("chocolate_shop")
 names.append("active_removal")
+names.append("village_expansion")
 names.append("universal_proximity")
 names.extend(["production_supply", "building_transform", "building_actions", "windmill", "storage_routes"])
 for name in names:

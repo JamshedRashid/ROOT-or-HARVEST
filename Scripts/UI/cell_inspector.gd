@@ -175,7 +175,7 @@ func readings() -> Dictionary:
 		var inventory: Node = ui.inventory
 		var kind: String = item.building_data.storage_category
 		data["status"] = "Storage connected" if item.road_access_active() else "Storage needs road"
-		data["detail"] = item.building_data.description + "\n50 slots in this store · Village %s: %s/%s · %s slots reserved for deliveries" % [inventory.storage_name(kind), inventory.storage_used(kind), inventory.storage_capacity(kind), inventory.storage_reserved(kind)]
+		data["detail"] = item.building_data.description + "\n%s slots in this store · Village %s: %s/%s · %s slots reserved for deliveries" % [item.building_data.storage_slots, inventory.storage_name(kind), inventory.storage_used(kind), inventory.storage_capacity(kind), inventory.storage_reserved(kind)]
 		if item.get_building_type() == "large_building": data["detail"] += " · Nearby shade slows crops"
 	elif item is FarmerHome:
 		data["status"] = item.worker.state.capitalize() if is_instance_valid(item.worker) else "Preparing worker"
@@ -184,7 +184,7 @@ func readings() -> Dictionary:
 			data["detail"] += " · Carrying " + str(item.worker.cargo)
 	else:
 		data["status"] = "Active"
-		data["detail"] = "Water: 2× at 1 step, 1.5× at 2" if item.get_building_type() == "pond" else "Shade: 0.5× at 1 step, 0.75× at 2" if item.get_building_type() == "large_building" else "Walkable road · Same current worker speed"
+		data["detail"] = "Water: 2× at 1 step, 1.5× at 2" if item.get_building_type() == "pond" else "Shade: 0.5× at 1 step, 0.75× at 2" if item.get_building_type() == "large_building" else item.building_data.description if not item.building_data.description.is_empty() else "Walkable road · Same current worker speed"
 	data["road"] = item.road_status()
 	return data
 

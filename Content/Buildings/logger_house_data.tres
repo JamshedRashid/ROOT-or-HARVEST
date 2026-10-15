@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="recipe"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/FarmerHome.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Expansion/logger_house_visual.tscn" id="visual"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/logger_house.png" id="icon"]
+[resource]
+script = ExtResource("data")
+building_type = "logger_house"
+display_name = "Logger House"
+menu_category = "Workers"
+description = "Logger House: original Bangladeshi village design. Uses existing workers, road access and production systems."
+build_cost = 75000
+resource_costs = {"wood": 5}
+footprint = Vector2i(1,1)
+building_scene = ExtResource("scene")
+visual_scene = ExtResource("visual")
+icon = ExtResource("icon")
+preview_size = Vector3(3.6,0.2,3.6)
+storage_category = "none"
+storage_slots = 0
+height_class = "medium"
+worker_role = "woodcutter"
+worker_move_speed = 4.5
+worker_action_multiplier = 0.5
+worker_vehicle = ""

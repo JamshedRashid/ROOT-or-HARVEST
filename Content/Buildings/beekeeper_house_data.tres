@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="recipe"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/ExpansionService.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Expansion/beekeeper_house_visual.tscn" id="visual"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/beekeeper_house.png" id="icon"]
+[resource]
+script = ExtResource("data")
+building_type = "beekeeper_house"
+display_name = "Beekeeper House"
+menu_category = "Workers"
+description = "Beekeeper House: original Bangladeshi village design. Uses existing workers, road access and production systems."
+build_cost = 7500
+resource_costs = {"wood": 5}
+footprint = Vector2i(1,1)
+building_scene = ExtResource("scene")
+visual_scene = ExtResource("visual")
+icon = ExtResource("icon")
+preview_size = Vector3(3.6,0.2,3.6)
+storage_category = "none"
+storage_slots = 0
+height_class = "medium"

@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="EnvironmentProfile" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/environment_profile.gd" id="data"]
+[resource]
+script = ExtResource("data")
+wind_sensitivity = 1.0
+minimum_efficiency = 0.1
+maximum_efficiency = 1.0

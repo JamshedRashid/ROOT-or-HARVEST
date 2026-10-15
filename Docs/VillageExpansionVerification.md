@@ -1,0 +1,55 @@
+# Verification
+
+50 existing suites passed in the broad regression run. The new expansion test was corrected and rerun independently; it passes. Delivery, construction, active removal, motion, storage and storage routes were also rerun after the final changes. Combined coverage: 51 passing suites. Godot editor imports and desktop/phone recipe renders are clean. The final doorway fix was followed by passing expansion, six-role, dairy-logistics, building-transform and active-removal reruns. The expansion suite physically exercises ATV turkey collection; active removal covers deleting a ranch during collection.
+
+- delivery: PASS
+- boat_shop: PASS
+- inspector: PASS
+- map_camera: PASS
+- desktop_controls: PASS
+- selection: PASS
+- continuous_world: PASS
+- production_roads: PASS
+- tree_placement: PASS
+- full_plan: PASS
+- recipe_safety: PASS
+- condiments: PASS
+- solo_player: PASS
+- six_role: PASS
+- world_isolation: PASS
+- valley_economy: PASS
+- valley_solo_test: PASS
+- storage: PASS
+- removal: PASS
+- content_extension: PASS
+- effects_ui: PASS
+- shade_height: PASS
+- road_connections: PASS
+- livestock_water: PASS
+- settings: PASS
+- starter_village: PASS
+- selection_cards: PASS
+- main_menu: PASS
+- construction: PASS
+- opening_guide: PASS
+- road_construction: PASS
+- dairy_logistics: PASS
+- continuous_jobs: PASS
+- day_night: PASS
+- new_plants: PASS
+- tea_dairy: PASS
+- performance_motion: PASS
+- bakery_menu: PASS
+- cafe: PASS
+- specialty_plants: PASS
+- candy_shop: PASS
+- cake_shop: PASS
+- chocolate_shop: PASS
+- active_removal: PASS
+- universal_proximity: PASS
+- production_supply: PASS
+- building_transform: PASS
+- building_actions: PASS
+- windmill: PASS
+- storage_routes: PASS
+- village_expansion: PASS

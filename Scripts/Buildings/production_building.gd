@@ -59,6 +59,12 @@ func context() -> String:
 	if not road_access_active(): return "Needs road"
 	if get_parent().get_node("SaveManager").loading: return "Loading farm"
 	if not get_parent().get_node("BuildingPlacement").session_buildings.is_empty(): return "Confirm or cancel placement to continue"
+	if not building_data.required_service.is_empty() or not building_data.required_worker_role.is_empty():
+		var supplied_service := false
+		for service: Node in get_parent().get_children():
+			if not service is Building or service.is_queued_for_deletion() or not service.is_operational() or not service.road_access_active(): continue
+			if (not building_data.required_service.is_empty() and service.get_building_type()==building_data.required_service) or (not building_data.required_worker_role.is_empty() and service is FarmerHome and service.building_data.worker_role==building_data.required_worker_role): supplied_service=true; break
+		if not supplied_service: return "Needs "+(building_data.required_service.replace("_"," ") if not building_data.required_service.is_empty() else building_data.required_worker_role+" worker home")
 	if not enabled: return "Paused"
 	if not LivestockWater.supplied(self): return LivestockWater.status(self)
 	return ""
@@ -209,7 +215,7 @@ func _process(delta: float) -> void:
 		var recipe := supply_recipe() if supply_logistics else active_recipe()
 		var inputs := inventory_inputs(recipe)
 		var meal := int(recipe.inputs.get("animal_feed", 0)) if get_building_type() == "chicken_coop" else 0
-		if recipe.inputs.is_empty() or feed_stock < meal or not (has_supplies(inputs) if supply_logistics else inventory.has_resources(inputs)) or not inventory.can_store(recipe.outputs, self, {} if supply_logistics else inputs): return
+		if (recipe.inputs.is_empty() and not building_data.renewable_output) or feed_stock < meal or not (has_supplies(inputs) if supply_logistics else inventory.has_resources(inputs)) or not inventory.can_store(recipe.outputs, self, {} if supply_logistics else inputs): return
 		batch = recipe.duplicate(true)
 		batch["elapsed"] = 0.0
 		# Preserve the original save keys for old saves and integrations.
@@ -324,6 +330,7 @@ func refund_stored_inputs(goods: Dictionary) -> void:
 	# Water carried from the Well is discarded on cancellation, never deposited in a Silo.
 	var stored := goods.duplicate(true)
 	stored.erase("well_water")
+	stored.erase("nectar")
 	get_parent().get_node("Inventory").refund_resources(stored)
 
 func cancel_batch() -> void:
@@ -373,3 +380,9 @@ func restore_production(data: Dictionary) -> void:
 	if get_building_type() == "gur_workshop" and not batch.is_empty() and batch.outputs.has("sugar"):
 		get_parent().get_node("Inventory").refund_resources(batch.inputs)
 		batch.clear()
+
+func collect_worker_output() -> Dictionary:
+	if building_data.harvest_worker_role.is_empty() or not is_operational(): return {}
+	var goods := pending_outputs.duplicate(true)
+	pending_outputs.clear()
+	return goods

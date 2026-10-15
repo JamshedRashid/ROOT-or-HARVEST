@@ -119,3 +119,16 @@ func environmental_rings() -> Dictionary:
 		effects["wind"]=rings
 	if drinking_water_source and not effects.has("drinking_water"): effects["drinking_water"]=[1.0]
 	return effects
+
+# Optional extensions default to existing behavior.
+@export var worker_move_speed := 0.0
+@export var worker_action_multiplier := 1.0
+@export var worker_vehicle := ""
+@export var required_service := ""
+@export var required_worker_role := ""
+@export var storage_allowed_items := PackedStringArray()
+
+@export var renewable_output := false
+
+# Optional harvest pickup by an existing home worker (e.g. ranch products).
+@export var harvest_worker_role := ""

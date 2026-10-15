@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/item_data.gd" id="data"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/expansion_mushrooms.png" id="icon"]
+[resource]
+script = ExtResource("data")
+item_id = "mushrooms"
+display_name = "Mushrooms"
+sell_price = 8
+storage_category = "crops"
+icon = ExtResource("icon")

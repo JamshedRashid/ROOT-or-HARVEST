@@ -63,7 +63,7 @@ func stop() -> void:
 func refund_goals() -> Array[Vector2i]:
 	var goals: Array[Vector2i] = []
 	if worker.work().storage_deliveries:
-		source = worker.storage_for("dairy")
+		source = worker.storage_for("dairy","animal_feed")
 		if is_instance_valid(source): goals.assign(worker.work().access_cells(source))
 	else: goals.append(worker.home.door_cell())
 	return goals

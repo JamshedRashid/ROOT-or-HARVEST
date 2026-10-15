@@ -2,7 +2,7 @@ extends Node3D
 class_name VillagePlacement
 
 
-var catalog: GameCatalog = preload("res://Content/game_catalog.tres")
+var catalog: GameCatalog = load("res://Content/game_catalog.tres")
 var removal_mode: bool = false
 var pending_removals: Array[Building] = []
 var removal_markers: Node3D

@@ -30,6 +30,12 @@ func _ready() -> void:
 	avatar = VoxelFarmer.new()
 	avatar.role = role
 	add_child(avatar)
+	if not home.building_data.worker_vehicle.is_empty():
+		var transport := Node3D.new()
+		transport.set_script(load("res://Scripts/Visuals/village_worker_vehicle.gd"))
+		transport.kind = home.building_data.worker_vehicle
+		add_child(transport)
+		avatar.hide()
 	status = Label3D.new()
 	status.visible = false
 	status.position.y = 3.15
@@ -110,7 +116,7 @@ func restore(data: Dictionary) -> void:
 	if feed_delivery.active(): feed_delivery.update_visual(0)
 
 func update_pose(delta: float) -> void:
-	var progress: float = 1.0 - action_remaining / float(DURATIONS.get(state, 1.0)) if DURATIONS.has(state) else 0.0
+	var progress: float = 1.0 - action_remaining / (float(DURATIONS.get(state, 1.0))*maxf(0.05,home.building_data.worker_action_multiplier)) if DURATIONS.has(state) else 0.0
 	avatar.pose(state, delta, clampf(progress, 0.0, 1.0), cargo)
 	text_refresh_remaining -= delta
 	if delta > 0.0 and state == text_state and text_refresh_remaining > 0.0: return
@@ -124,7 +130,7 @@ func update_pose(delta: float) -> void:
 		"WALKING": status.text = "To ripe crop" if target is Crop else "To tree" if target is WoodTree else "To pond" if target is FishingPond else "To milk pickup"
 		"CHOPPING": status.text = "Chopping wood"
 		"HARVESTING": status.text = "Cutting crop"
-		"MILKING": status.text = "Collecting milk"
+		"MILKING": status.text = "Collecting ranch products" if is_instance_valid(target) and target is ProductionBuilding else "Collecting milk"
 		"FISHING": status.text = "Casting the pond net"
 		"STANDING": status.text = "Packing harvest"
 		"CARRYING": status.text = "Carrying %s to Storehouse" % str(cargo.keys()[0]).replace("_", " ") if role == "dairy" and not cargo.is_empty() else "Carrying %s to storage" % str(cargo.keys()[0]).replace("_", " ") if not cargo.is_empty() else "Returning home"
@@ -138,14 +144,14 @@ func update_pose(delta: float) -> void:
 	home.home_label.text += "\n%s %s/%s" % [title, inventory.storage_used(kind), inventory.storage_capacity(kind)]
 
 func dairy_store() -> Building:
-	return storage_for("dairy")
+	return storage_for("dairy", "milk")
 
-func storage_for(kind: String) -> Building:
-	return work().nearest_storage(global_position, kind)
+func storage_for(kind: String, item_id: String = "") -> Building:
+	return work().nearest_storage(global_position, kind, item_id)
 
 func delivery_cells() -> Array[Vector2i]:
 	if not cargo.is_empty() and (role == "dairy" or work().storage_deliveries):
-		delivery_target = storage_for(get_parent().get_node("Inventory").storage_kind(str(cargo.keys()[0])))
+		delivery_target = storage_for(get_parent().get_node("Inventory").storage_kind(str(cargo.keys()[0])),str(cargo.keys()[0]))
 		var cells: Array[Vector2i] = []
 		if is_instance_valid(delivery_target): cells.assign(work().access_cells(delivery_target))
 		return cells
@@ -190,7 +196,7 @@ func collect_into_cargo() -> void:
 		begin_return()
 		return
 	var inventory := get_parent().get_node("Inventory")
-	if is_instance_valid(target) and not inventory.can_store(inventory.harvest_goods(target), self):
+	if is_instance_valid(target) and not inventory.can_store(inventory.harvest_goods(target), self, inventory.harvest_goods(target) if target is ProductionBuilding else {}):
 		begin_return()
 		return
 	if target is MilkCow and not is_instance_valid(dairy_store()):
@@ -199,7 +205,9 @@ func collect_into_cargo() -> void:
 	if not work().ready(target):
 		begin_return()
 		return
-	if target is Crop:
+	if target is ProductionBuilding:
+		cargo.merge(target.collect_worker_output(),true)
+	elif target is Crop:
 		var data: CropData = target.get_crop_data()
 		if data != null and data.produced_item != null and target.try_harvest():
 			cargo[data.produced_item.item_id] = data.harvest_amount
@@ -296,7 +304,7 @@ func _process(delta: float) -> void:
 		action_remaining -= delta
 		update_pose(delta)
 		if state in ["HARVESTING", "CHOPPING"] and is_instance_valid(target):
-			target.show_cut_progress(1.0 - action_remaining / DURATIONS[state])
+			target.show_cut_progress(1.0 - action_remaining / (DURATIONS[state]*maxf(0.05,home.building_data.worker_action_multiplier)))
 		if action_remaining <= 0.0:
 			if state in ["HARVESTING", "MILKING", "CHOPPING", "FISHING"]:
 				collect_into_cargo()
@@ -345,7 +353,7 @@ func _process(delta: float) -> void:
 		rotation.y = atan2(direction.x, direction.z)
 		state = "HARVESTING" if target is Crop else "CHOPPING" if target is WoodTree else "FISHING" if target is FishingPond else "MILKING"
 		var economy := get_parent().get_node_or_null("ValleyEconomy")
-		action_remaining = economy.action_duration(role, float(DURATIONS[state])) if economy != null else float(DURATIONS[state])
+		action_remaining = (economy.action_duration(role, float(DURATIONS[state])) if economy != null else float(DURATIONS[state])) * maxf(0.05,home.building_data.worker_action_multiplier)
 	elif state in ["CARRYING", "RETURNING"]:
 		if work().grid.world_to_grid(global_position) not in delivery_cells():
 			begin_return()

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="Script" path="res://Scripts/Data/recipe_data.gd" id="recipe"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/Expansion/lumber_mill_visual.tscn" id="visual"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/lumber_mill.png" id="icon"]
+[ext_resource type="Resource" path="res://Content/Recipes/expansion_lumber.tres" id="r0"]
+[resource]
+script = ExtResource("data")
+building_type = "lumber_mill"
+display_name = "Lumber Mill"
+menu_category = "Production"
+description = "Lumber Mill: original Bangladeshi village design. Uses existing workers, road access and production systems."
+build_cost = 5000
+resource_costs = {"wood": 5}
+footprint = Vector2i(2,2)
+building_scene = ExtResource("scene")
+visual_scene = ExtResource("visual")
+icon = ExtResource("icon")
+preview_size = Vector3(3.6,0.2,3.6)
+storage_category = "none"
+storage_slots = 0
+height_class = "medium"
+recipes = Array[ExtResource("recipe")]([ExtResource("r0")])

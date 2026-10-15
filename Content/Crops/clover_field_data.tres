@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/crop_data.gd" id="data"]
+[ext_resource type="PackedScene" path="res://Scenes/Crops/Crop.tscn" id="scene"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/clover_field.png" id="icon"]
+[ext_resource type="Resource" path="res://Content/Items/nectar_item.tres" id="item"]
+[ext_resource type="Resource" path="res://Content/Visuals/Crops/clover_field.tres" id="visual"]
+[resource]
+script = ExtResource("data")
+building_type = "clover_field"
+display_name = "Clover Field"
+description = "One Nectar per harvest, followed by automatic regrowth. Bees collect nectar directly for the Beehive; no Silo stock."
+menu_category = "Fields"
+build_cost = 3500
+resource_costs = {}
+road_required = false
+building_scene = ExtResource("scene")
+icon = ExtResource("icon")
+produced_item = ExtResource("item")
+visual_profile = ExtResource("visual")
+growth_time = 1800.0
+harvest_amount = 1
+harvest_by_farmer = false
+preview_size = Vector3(3.6,0.2,3.6)
+height_class = "very_low"

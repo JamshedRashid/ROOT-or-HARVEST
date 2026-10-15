@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/item_data.gd" id="data"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/expansion_ceramic_bowl.png" id="icon"]
+[resource]
+script = ExtResource("data")
+item_id = "ceramic_bowl"
+display_name = "Ceramic Bowl"
+sell_price = 30
+storage_category = "dairy"
+icon = ExtResource("icon")

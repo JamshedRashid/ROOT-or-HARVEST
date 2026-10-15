@@ -34,7 +34,7 @@ func walkable(cell: Vector2i) -> bool:
 func ready(building: Variant) -> bool:
 	if not is_instance_valid(building) or building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active():
 		return false
-	return (building is Crop and building.is_finished) or (building is MilkCow and building.milk_ready) or (building is WoodTree and building.ready_for_wood()) or (building is FishingPond and building.fish_ready())
+	return (building is ProductionBuilding and not building.building_data.harvest_worker_role.is_empty() and not building.pending_outputs.is_empty()) or (building is Crop and building.is_finished) or (building is MilkCow and building.milk_ready) or (building is WoodTree and building.ready_for_wood()) or (building is FishingPond and building.fish_ready())
 
 func access_cells(building: Variant) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
@@ -137,9 +137,10 @@ func end_search() -> void:
 	search_eligibility.clear()
 	search_stores.clear()
 
-func nearest_storage(from: Vector3, kind: String) -> Building:
+func nearest_storage(from: Vector3, kind: String, item_id: String = "") -> Building:
+	var store_key := kind+":"+item_id
 	var scanning := is_instance_valid(search_worker) and grid.world_to_grid(from) == search_origin
-	if scanning and search_stores.has(kind): return search_stores[kind]
+	if scanning and search_stores.has(store_key): return search_stores[store_key]
 	var nearest: Building
 	var distance := 2147483647
 	var seen: Dictionary = {}
@@ -147,12 +148,13 @@ func nearest_storage(from: Vector3, kind: String) -> Building:
 		if seen.has(building.get_instance_id()): continue
 		seen[building.get_instance_id()] = true
 		if building.building_data.storage_category != kind: continue
+		if not building.building_data.storage_allowed_items.is_empty() and item_id not in building.building_data.storage_allowed_items: continue
 		if building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active(): continue
 		var path := route(from, access_cells(building))
 		if not path.is_empty() and path.size() < distance:
 			nearest = building
 			distance = path.size()
-	if scanning: search_stores[kind] = nearest
+	if scanning: search_stores[store_key] = nearest
 	return nearest
 
 func release(worker: Node) -> void:
@@ -223,16 +225,16 @@ func placement_accessible(origin: Vector2i, footprint: Vector2i, type: String) -
 	return placement_problem(origin, footprint, type).is_empty()
 
 func eligible(worker: Node, building: Building) -> bool:
-	var matches: bool = (worker.role == "farmer" and building is Crop) or (worker.role == "woodcutter" and building is WoodTree) or (worker.role == "dairy" and building is MilkCow) or (worker.role == "fisherman" and building is FishingPond)
+	var matches: bool = (building is ProductionBuilding and building.building_data.harvest_worker_role==worker.role) or (worker.role == "farmer" and building is Crop and building.crop_data.harvest_by_farmer) or (worker.role == "woodcutter" and building is WoodTree) or (worker.role == "dairy" and building is MilkCow) or (worker.role == "fisherman" and building is FishingPond)
 	if not matches: return false
 	var inventory := get_parent().get_node("Inventory")
 	var goods: Dictionary = inventory.harvest_goods(building)
 	var scanning := search_worker == worker
 	if scanning and search_eligibility.has(goods): return search_eligibility[goods]
-	var result: bool = inventory.can_store(goods, worker)
+	var result: bool = inventory.can_store(goods, worker, goods if building is ProductionBuilding else {})
 	# Full storage cannot accept a job, so avoid route searches until space exists.
 	if result and (storage_deliveries or worker.role == "dairy") and not goods.is_empty():
-		result = worker.storage_for(inventory.storage_kind(str(goods.keys()[0]))) != null
+		result = worker.storage_for(inventory.storage_kind(str(goods.keys()[0])),str(goods.keys()[0])) != null
 	if scanning: search_eligibility[goods] = result
 	return result
 

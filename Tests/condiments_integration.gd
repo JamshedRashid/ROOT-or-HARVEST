@@ -61,7 +61,7 @@ func run() -> void:
 	boat = main.get_node("TradeBoat")
 	freeze()
 	boat.set_process(false)
-	check(placement.catalog.buildings.size() == 54 and placement.catalog.produce.size() == 87, "condiment catalog has workshop and six new goods")
+	check(placement.catalog.buildings.size() == 87 and placement.catalog.produce.size() == 110, "condiment catalog has workshop and six new goods")
 	await harvest("sugarcane", 12)
 	await harvest("tomatoes", 2)
 	await harvest("cucumbers", 2)
