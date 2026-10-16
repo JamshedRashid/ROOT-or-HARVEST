@@ -1,0 +1,51 @@
+extends RefCounted
+
+# Reuse Solo Village's card renderer and assets without changing its menu state.
+static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog, role: String) -> void:
+	var categories := OptionButton.new()
+	categories.custom_minimum_size.y = 44
+	categories.add_theme_font_size_override("font_size", 18)
+	categories.add_item("All")
+	for category: String in ["Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape"]:
+		for data: BuildingData in catalog.buildings:
+			if ValleyPersonalRules.allowed(data, role) and ui.category_for(data) == category:
+				categories.add_item(category)
+				break
+	client.actions_body.add_child(categories)
+	var grid := GridContainer.new()
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	client.actions_body.add_child(grid)
+	var resize := func(): grid.columns = 1 if client.actions_panel.size.x < 620 else 3
+	client.actions_panel.resized.connect(resize)
+	grid.tree_exiting.connect(func():
+		if client.actions_panel.resized.is_connected(resize): client.actions_panel.resized.disconnect(resize))
+	resize.call()
+	var render := func(_index: int = 0):
+		for child: Node in grid.get_children(): child.free()
+		var solo_grid := ui.grid
+		ui.grid = grid
+		for data: BuildingData in catalog.buildings:
+			if not ValleyPersonalRules.allowed(data, role): continue
+			if categories.selected > 0 and ui.category_for(data) != categories.get_item_text(categories.selected): continue
+			var detail := "\n%s×%s footprint · Road beside it required" % [data.footprint.x, data.footprint.y] if data.road_required else "\nNo adjacent road required"
+			var body := ui.card(data.display_name, detail, ui.building_previews.get(data.building_type, data.icon), true)
+			ContentCardDetails.attach(body, ui, data)
+			var footer := VBoxContainer.new()
+			body.add_child(footer)
+			var price := ui.label(ui.cost_text(data), 19, ui.EARTH)
+			price.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			footer.add_child(price)
+			var buy := ui.button("Place · $%s" % data.build_cost, func():
+				client.world.get_node("BuildingPlacement").select_building(data)
+				client.actions_panel.hide()
+				client.get_viewport().gui_release_focus(), true)
+			buy.icon = load("res://Assets/Icons/coin.svg")
+			buy.tooltip_text = "Carry preview · Your wallet and materials are charged when the host accepts placement."
+			footer.add_child(buy)
+		ui.grid = solo_grid
+		if grid.get_child_count() == 0:
+			grid.add_child(ui.label("Choose a profession to see your store.", 14))
+	categories.item_selected.connect(render)
+	render.call()

@@ -191,7 +191,7 @@ func layout() -> void:
 	if movement_row != null and movement_row.get_parent() == root_control:
 		movement_row.position = Vector2(16, size.y - 76)
 	if actions_panel != null:
-		actions_panel.size = Vector2(minf(520, size.x - 32), maxf(220, size.y - 96))
+		actions_panel.size = Vector2(minf(960 if bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)) else 520, size.x - 32), maxf(220, size.y - 96))
 		actions_panel.position = Vector2((size.x - actions_panel.size.x) / 2, 48)
 
 func connect_room(create: bool) -> void:
@@ -498,20 +498,7 @@ func open_personal_actions() -> void:
 	actions_body.add_child(helper.label("YOUR INVENTORY · " + str(account.get("inventory", {})), 14))
 	actions_body.add_child(helper.label("%s STORE" % ("Dairy Farmer" if role == "dairy" else role.capitalize()), 18))
 	var catalog: GameCatalog = world.get_node("BuildingPlacement").catalog
-	var choice := OptionButton.new()
-	choice.fit_to_longest_item = false
-	for data: BuildingData in catalog.buildings:
-		if not ValleyPersonalRules.allowed(data, role): continue
-		choice.add_item("%s · $%s · %s" % [data.display_name, data.build_cost, str(data.resource_costs)])
-		choice.set_item_metadata(choice.item_count - 1, data.building_type)
-	actions_body.add_child(choice)
-	var carry: Button = helper.button("Carry preview · Pay when placed", func():
-		if choice.selected < 0: return
-		world.get_node("BuildingPlacement").select_building(catalog.building_for(str(choice.get_item_metadata(choice.selected))))
-		actions_panel.hide()
-		get_viewport().gui_release_focus())
-	carry.disabled = choice.item_count == 0
-	actions_body.add_child(carry)
+	preload("res://Scripts/Multiplayer/Client/valley_store.gd").populate(self, helper, catalog, role)
 	actions_body.add_child(helper.label("Walk with your preview; use Place or left-click to confirm. Right-click cancels. Most buildings need a road. Builder construction uses the existing Builder Hut.", 14))
 	var goods_choice := OptionButton.new()
 	goods_choice.fit_to_longest_item = false
