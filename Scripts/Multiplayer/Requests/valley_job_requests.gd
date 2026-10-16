@@ -17,6 +17,10 @@ func request_gather(cell: Vector2i, request_id: int) -> void:
 	if request_id <= int(person.last_request): return
 	person.last_request = request_id
 	var world: Node3D = room.world
+	if ValleyPersonalRules.enabled(world):
+		ctx.action_reply.rpc_id(sender, ValleyPersonalRules.gather(world, person, cell))
+		ctx.publish_world(code)
+		return
 	var work: FarmWork = world.get_node("FarmWork")
 	var economy: ValleyEconomy = world.get_node("ValleyEconomy")
 	var role: String = economy.data().accounts[person.identity].role
@@ -61,6 +65,9 @@ func commission(project: String, request_id: int) -> void:
 	if not ctx.membership.has(sender): return
 	var code: String = ctx.membership[sender]
 	var room: Dictionary = ctx.rooms[code]
+	if ValleyPersonalRules.enabled(room.world):
+		ctx.action_reply.rpc_id(sender, "Use your profession store and personal inventory in this Wi-Fi village.")
+		return
 	var person: Dictionary = room.players[sender]
 	if request_id <= int(person.last_request): return
 	person.last_request = request_id
@@ -87,6 +94,9 @@ func trade(item_id: String, amount: int, offer: String, buying: bool, request_id
 	if not ctx.membership.has(sender): return
 	var code: String = ctx.membership[sender]
 	var room: Dictionary = ctx.rooms[code]
+	if ValleyPersonalRules.enabled(room.world):
+		ctx.action_reply.rpc_id(sender, "Use your profession store and personal inventory in this Wi-Fi village.")
+		return
 	var person: Dictionary = room.players[sender]
 	if request_id <= int(person.last_request): return
 	person.last_request = request_id
@@ -119,6 +129,10 @@ func build(type: String, cell: Vector2i, request_id: int) -> void:
 	if request_id <= int(person.last_request): return
 	person.last_request = request_id
 	var world: Node3D = room.world
+	if ValleyPersonalRules.enabled(world):
+		ctx.action_reply.rpc_id(sender, ValleyPersonalRules.build(world, person, type, cell))
+		ctx.publish_world(code)
+		return
 	var economy: ValleyEconomy = world.get_node("ValleyEconomy")
 	var save: Node = world.get_node("SaveManager")
 	var grid: GridManager = world.get_node("GridManager")
@@ -185,6 +199,9 @@ func investigate(role: String) -> void:
 	if not ctx.membership.has(sender): return
 	var code: String = ctx.membership[sender]
 	var room: Dictionary = ctx.rooms[code]
+	if ValleyPersonalRules.enabled(room.world):
+		ctx.action_reply.rpc_id(sender, "Use your profession store and personal inventory in this Wi-Fi village.")
+		return
 	var accepted: bool = room.world.get_node("ValleyEconomy").investigate(room.players[sender].identity, role)
 	ctx.action_reply.rpc_id(sender, "Village expert is investigating · Check shared notes in 15 seconds." if accepted else "This clue is already known, being investigated, or belongs to a connected profession.")
 	ctx.publish_world(code)
@@ -199,6 +216,12 @@ func recipe(cell: Vector2i, id: String, request_id: int) -> void:
 	if request_id <= int(person.last_request): return
 	person.last_request = request_id
 	var building: Building = room.world.get_node("GridManager").get_building(cell)
+	if ValleyPersonalRules.enabled(room.world):
+		var wallet := ValleyPersonalRules.account(room.world, person.identity)
+		var owner: String = room.world.get_node("SaveManager").room_metadata.get("owners", {}).get("%s,%s" % [building.grid_position.x, building.grid_position.y], "") if building != null else ""
+		if (not owner.is_empty() and owner != str(person.identity)) or building == null or not ValleyPersonalRules.allowed(building.building_data, str(wallet.role)) or not ValleyPersonalRules.near(room.world, person, building.grid_position, building.building_data.footprint):
+			ctx.action_reply.rpc_id(sender, "Approach a workshop belonging to your profession.")
+			return
 	if building is ProductionBuilding:
 		ctx.action_reply.rpc_id(sender, "Production recipe selected." if building.start_recipe(id) else "Recipe unavailable or could not be saved.")
 		ctx.publish_world(code)
@@ -243,6 +266,9 @@ func personal_payment(recipient: String, amount: int, request_id: int) -> void:
 	if not ctx.membership.has(sender): return
 	var code: String = ctx.membership[sender]
 	var room: Dictionary = ctx.rooms[code]
+	if ValleyPersonalRules.enabled(room.world):
+		ctx.action_reply.rpc_id(sender, "Use your profession store and personal inventory in this Wi-Fi village.")
+		return
 	var person: Dictionary = room.players[sender]
 	if request_id <= int(person.last_request): return
 	person.last_request = request_id

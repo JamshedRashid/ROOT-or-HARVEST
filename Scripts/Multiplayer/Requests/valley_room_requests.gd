@@ -38,6 +38,9 @@ func request_room(player_name: String, code: String, create: bool, capacity: int
 			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(save.save_path))
 			if data is Dictionary: capacity = clampi(int(data.get("room", {}).get("capacity", 6)), 2, 6)
 		save.room_metadata = {"capacity": capacity}
+		if ctx.lan_host_mode and not persisted:
+			save.room_metadata["personal_mode"] = true
+			save.room_metadata["mission_goals"] = {"farmer": 10, "woodcutter": 10, "dairy": 10, "builder": 1}
 		ctx.rooms[code] = {"world": world, "capacity": capacity, "players": {}, "ready": false}
 		ctx.add_child(world)
 		world.hide()
@@ -89,6 +92,7 @@ func movement(direction: Vector2) -> void:
 	if not ctx.membership.has(sender) or not direction.is_finite(): return
 	var room: Dictionary = ctx.rooms[ctx.membership[sender]]
 	direction = direction.limit_length()
+	room.players[sender]["last_movement"] = Time.get_ticks_msec()
 	room.players[sender].direction = [direction.x, direction.y]
 
 func select_profession(role: String) -> void:

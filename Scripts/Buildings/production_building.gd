@@ -382,7 +382,7 @@ func restore_production(data: Dictionary) -> void:
 		batch.clear()
 
 func collect_worker_output() -> Dictionary:
-	if building_data.harvest_worker_role.is_empty() or not is_operational(): return {}
+	if (building_data.harvest_worker_role.is_empty() and not ValleyPersonalRules.enabled(get_parent())) or not is_operational(): return {}
 	var goods := pending_outputs.duplicate(true)
 	pending_outputs.clear()
 	return goods

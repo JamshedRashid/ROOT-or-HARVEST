@@ -78,6 +78,7 @@ func choose_supply() -> bool:
 	return false
 
 func begin_output_delivery() -> bool:
+	if ValleyPersonalRules.enabled(factory.get_parent()): return false
 	if not factory.building_data.harvest_worker_role.is_empty(): return false
 	if factory.pending_outputs.is_empty(): return false
 	var store := source_for(str(factory.pending_outputs.keys()[0]))

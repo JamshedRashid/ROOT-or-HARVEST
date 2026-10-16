@@ -1,0 +1,158 @@
+extends RefCounted
+class_name ValleyPersonalRules
+
+const ROLES := ["farmer", "woodcutter", "builder", "dairy"]
+
+static func enabled(world: Node) -> bool:
+	return bool(world.get_node("SaveManager").room_metadata.get("personal_mode", false))
+
+static func store_role(data: BuildingData) -> String:
+	if data.menu_category == "Trees": return "woodcutter"
+	if data is CropData: return "farmer"
+	if data.menu_category == "Livestock": return "dairy"
+	return "builder"
+
+static func allowed(data: BuildingData, role: String) -> bool:
+	return data != null and role in ROLES and store_role(data) == role
+
+static func account(world: Node, identity: String) -> Dictionary:
+	var person: Dictionary = world.get_node("ValleyEconomy").data().accounts[identity]
+	if not person.has("inventory"): person["inventory"] = {}
+	return person
+
+static func near(world: Node, person: Dictionary, cell: Vector2i, footprint: Vector2i = Vector2i.ONE) -> bool:
+	var grid: GridManager = world.get_node("GridManager")
+	var position := Vector3(float(person.position[0]), 0, float(person.position[1]))
+	for occupied: Vector2i in grid.get_footprint_cells(cell, footprint):
+		var target := grid.grid_to_world(occupied)
+		target.y = 0
+		if target.distance_to(position) <= 10.0: return true
+	return false
+
+static func commit(world: Node, previous: Dictionary) -> bool:
+	var save: Node = world.get_node("SaveManager")
+	if save.save_game(): return true
+	save.load_data(previous)
+	return false
+
+static func build(world: Node, person: Dictionary, type: String, cell: Vector2i) -> String:
+	var save: Node = world.get_node("SaveManager")
+	var data: BuildingData = save.get_building_data(type)
+	var wallet := account(world, person.identity)
+	if not allowed(data, str(wallet.role)): return "Your profession cannot buy this item."
+	var grid: GridManager = world.get_node("GridManager")
+	var work: FarmWork = world.get_node("FarmWork")
+	if not near(world, person, cell, data.footprint): return "Walk closer to the placement location."
+	if not grid.can_place_footprint(cell, data.footprint) or not work.placement_accessible(cell, data.footprint, type): return "Choose clear land and keep entrances safe."
+	if data.road_required and not grid.has_adjacent_road(cell, data.footprint): return "Build an adjacent road first."
+	if int(wallet.money) < data.build_cost: return "Your personal wallet needs $%s." % data.build_cost
+	for id: String in data.resource_costs:
+		if int(wallet.inventory.get(id, 0)) < int(data.resource_costs[id]): return "Your inventory needs the displayed building materials."
+	for other: Dictionary in world.get_parent().rooms[save.room_id].players.values():
+		if grid.get_footprint_cells(cell, data.footprint).has(grid.world_to_grid(Vector3(other.position[0], 0, other.position[1]))): return "A villager is standing here."
+	var candidate := data.building_scene.instantiate() as Building
+	candidate.building_data = data
+	var services: SoloServices = world.get_node("SoloServices")
+	var needs_builder := services.construction.needs_builder(candidate)
+	candidate.free()
+	if needs_builder and services.yard() == null: return "Build a roadside Builder Hut first."
+	var previous: Dictionary = save.capture_state()
+	wallet.money = int(wallet.money) - data.build_cost
+	for id: String in data.resource_costs: wallet.inventory[id] = int(wallet.inventory.get(id, 0)) - int(data.resource_costs[id])
+	var building: Building = save.create_building(data, cell, {})
+	if building == null:
+		save.load_data(previous)
+		return "Placement failed; your wallet and materials were restored."
+	if not save.room_metadata.has("owners"): save.room_metadata["owners"] = {}
+	save.room_metadata.owners["%s,%s" % [cell.x, cell.y]] = person.identity
+	services.construction.enqueue(building, "")
+	wallet.missions["placed:" + str(wallet.role)] = int(wallet.missions.get("placed:" + str(wallet.role), 0)) + 1
+	if not commit(world, previous): return "Could not save placement; all costs were restored."
+	return "Placed " + data.display_name + " using your personal wallet and materials."
+
+static func gather(world: Node, person: Dictionary, cell: Vector2i) -> String:
+	var grid: GridManager = world.get_node("GridManager")
+	var building: Building = grid.get_building(cell)
+	var wallet := account(world, person.identity)
+	var work: FarmWork = world.get_node("FarmWork")
+	if building == null or not work.ready(building) or not near(world, person, building.grid_position, building.building_data.footprint): return "Approach a ready crop, tree, animal or workshop."
+	var required := store_role(building.building_data)
+	if str(wallet.role) != required: return "Your profession cannot collect this product."
+	var save: Node = world.get_node("SaveManager")
+	var owner: String = save.room_metadata.get("owners", {}).get("%s,%s" % [building.grid_position.x, building.grid_position.y], "")
+	if not owner.is_empty() and owner != str(person.identity): return "This production belongs to another player."
+	if work.claims.has(building.get_instance_id()): return "This resource is already reserved."
+	var goods: Dictionary = building.pending_outputs.duplicate(true) if building is ProductionBuilding else world.get_node("Inventory").harvest_goods(building)
+	if goods.is_empty(): return "No products are ready."
+	var previous: Dictionary = save.capture_state()
+	var collected := false
+	if building is Crop: collected = building.try_harvest()
+	elif building is WoodTree: collected = building.try_chop() > 0
+	elif building is MilkCow: collected = building.try_collect_milk()
+	elif building is ProductionBuilding:
+		goods = building.collect_worker_output()
+		collected = not goods.is_empty()
+	if not collected: return "This product has already been collected."
+	wallet.missions["collected-role:" + str(wallet.role)] = int(wallet.missions.get("collected-role:" + str(wallet.role), 0)) + int(goods.values().reduce(func(total: int, value: Variant): return total + int(value), 0))
+	for id: String in goods:
+		wallet.inventory[id] = int(wallet.inventory.get(id, 0)) + int(goods[id])
+		wallet.missions["collected:" + id] = int(wallet.missions.get("collected:" + id, 0)) + int(goods[id])
+	if not commit(world, previous): return "Collection could not be saved; products were restored."
+	return "Collected into your inventory: " + str(goods)
+
+static func transact(world: Node, person: Dictionary, action: String, item_id: String, amount: int, recipient: String = "") -> String:
+	if amount <= 0 or amount > 100000: return "Enter a positive amount up to 100000."
+	var save: Node = world.get_node("SaveManager")
+	var wallet := account(world, person.identity)
+	var bank: Node = world.get_node("Inventory")
+	var catalog: GameCatalog = world.get_node("BuildingPlacement").catalog
+	var item: ItemData = catalog.item_for(item_id)
+	var previous: Dictionary = save.capture_state()
+	match action:
+		"deposit":
+			if int(wallet.money) < amount: return "Your wallet does not have enough money."
+			wallet.money = int(wallet.money) - amount
+			bank.add_money(amount)
+		"withdraw":
+			if str(person.identity) != str(save.room_metadata.get("owner", "")): return "Only the village creator may withdraw bank funds."
+			if not bank.has_enough_money(amount): return "The village bank does not have enough money."
+			bank.spend_money(amount)
+			wallet.money = int(wallet.money) + amount
+		"allocate_money", "allocate_goods":
+			if str(person.identity) != str(save.room_metadata.get("owner", "")): return "Only the village creator may allocate shared supplies."
+			var accounts: Dictionary = world.get_node("ValleyEconomy").data().accounts
+			if not accounts.has(recipient) or recipient.begins_with("npc:"): return "Choose a player account."
+			var target := account(world, recipient)
+			if action == "allocate_money":
+				if not bank.has_enough_money(amount): return "The village bank does not have enough money."
+				bank.spend_money(amount)
+				target.money = int(target.money) + amount
+			else:
+				if item == null or bank.get_resource_amount(item_id) < amount: return "The village does not have enough of that supply."
+				bank.remove_resource(item_id, amount)
+				target.inventory[item_id] = int(target.inventory.get(item_id, 0)) + amount
+		"sell", "supply":
+			if item == null or int(wallet.inventory.get(item_id, 0)) < amount: return "Your inventory does not have those goods."
+			if action == "sell":
+				if not item_allowed(catalog, str(wallet.role), item_id): return "Your profession cannot sell these goods."
+				if item.sell_price <= 0: return "This product cannot be sold."
+				wallet.money = int(wallet.money) + item.sell_price * amount
+			else:
+				if not bank.can_store({item_id: amount}): return "Village storage is full."
+				bank.add_resource(item_id, amount)
+				wallet.missions["supplied:" + item_id] = int(wallet.missions.get("supplied:" + item_id, 0)) + amount
+			wallet.inventory[item_id] = int(wallet.inventory[item_id]) - amount
+		_:
+			return "Unknown inventory or banking action."
+	if not commit(world, previous): return "Could not save transaction; balances and goods were restored."
+	return "Transaction saved."
+
+static func item_allowed(catalog: GameCatalog, role: String, id: String) -> bool:
+	for data: BuildingData in catalog.buildings:
+		if not allowed(data, role): continue
+		if data is CropData and data.produced_item != null and data.produced_item.item_id == id: return true
+		if role == "woodcutter" and id == "wood": return true
+		if role == "dairy" and id in ["milk", "eggs", "goat_milk", "wool"]: return true
+		for recipe: RecipeData in data.recipes:
+			if recipe.outputs.has(id): return true
+	return false

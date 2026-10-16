@@ -21,7 +21,7 @@ func register(identity: String, nickname: String) -> void:
   state.accounts[identity] = {"name": nickname, "money": 0, "role": "", "missions": {}}
  state.accounts[identity].name = nickname
  var role: String = state.accounts[identity].role
- if not role.is_empty() and not holder(role).is_empty() and holder(role) != identity: state.accounts[identity].role = ""
+ if not ValleyPersonalRules.enabled(get_parent()) and not role.is_empty() and not holder(role).is_empty() and holder(role) != identity: state.accounts[identity].role = ""
  active[identity] = true
 
 func disconnect_player(identity: String) -> void:
@@ -39,9 +39,10 @@ func busy(identity: String) -> bool:
 
 func choose_role(identity: String, role: String) -> String:
  if not enabled() or not active.has(identity) or role not in ROLES: return "Choose one of the six professions."
+ if ValleyPersonalRules.enabled(get_parent()) and role not in ValleyPersonalRules.ROLES: return "Choose Farmer, Woodcutter, Builder or Dairy Farmer."
  if busy(identity): return "Finish your current task before switching profession."
  var owner := holder(role)
- if not owner.is_empty() and owner != identity: return "That profession is occupied."
+ if not ValleyPersonalRules.enabled(get_parent()) and not owner.is_empty() and owner != identity: return "That profession is occupied."
  var previous: Dictionary = data().duplicate(true)
  data().accounts[identity].role = role
  if not save.save_game():
@@ -87,8 +88,8 @@ func public_state(include_test_accounts: bool = false) -> Dictionary:
  for identity: String in data().accounts:
   if not active.has(identity) and not (include_test_accounts and identity.contains(":test:")): continue
   var person: Dictionary = data().accounts[identity]
-  accounts[identity] = {"name": person.name, "money": person.money, "role": person.role, "busy": busy(identity), "missions": person.missions.duplicate(true), "upgrades": person.get("upgrades", {}).duplicate(true), "boat_hull": person.get("boat_hull", 100)}
- return {"accounts": accounts, "fees": FEES.duplicate(), "ledger": data().ledger.slice(maxi(0, data().ledger.size() - 12)), "vault_money": inventory.money, "goods": inventory.resources.duplicate(true), "mystery": mystery().duplicate(true)}
+  accounts[identity] = {"name": person.name, "money": person.money, "role": person.role, "busy": busy(identity), "missions": person.missions.duplicate(true), "upgrades": person.get("upgrades", {}).duplicate(true), "boat_hull": person.get("boat_hull", 100), "inventory": person.get("inventory", {}).duplicate(true)}
+ return {"mission_goals": save.room_metadata.get("mission_goals", {}).duplicate(true), "personal_mode": ValleyPersonalRules.enabled(get_parent()), "owners": save.room_metadata.get("owners", {}).duplicate(true), "accounts": accounts, "fees": FEES.duplicate(), "ledger": data().ledger.slice(maxi(0, data().ledger.size() - 12)), "vault_money": inventory.money, "goods": inventory.resources.duplicate(true), "mystery": mystery().duplicate(true)}
 
 const CLUES := {
  "farmer": "An old river mark lies beneath the paddy embankment.",

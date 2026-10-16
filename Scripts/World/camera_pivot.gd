@@ -46,6 +46,9 @@ func blocked() -> bool:
 
 func _process(delta: float) -> void:
 	if camera == null: return
+	if $"../TownPlayer".perspective_active():
+		if is_instance_valid(navigation): navigation.hide()
+		return
 	if is_instance_valid(navigation):
 		navigation.visible = not blocked()
 	var viewport := get_viewport().get_visible_rect().size
@@ -78,6 +81,7 @@ func _process(delta: float) -> void:
 	clamp_focus()
 
 func _input(event: InputEvent) -> void:
+	if $"../TownPlayer".perspective_active(): return
 	var ui := get_parent().get_node_or_null("UI")
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and ui != null and is_instance_valid(ui.inspector) and ui.inspector.visible and ui.inspector.get_global_rect().has_point(event.position):
 		_unhandled_input(event)
@@ -96,7 +100,8 @@ func _input(event: InputEvent) -> void:
 		touch_positions.erase(event.index)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if camera == null or blocked(): return
+	if camera == null or blocked() or $"../TownPlayer".perspective_active(): return
+	if $"../TownPlayer".walk_mode and event is InputEventKey and event.keycode == KEY_E and not event.shift_pressed: return
 	if event is InputEventMagnifyGesture:
 		cancel_map_click()
 		if event.factor > 0: zoom_by(1.0 / event.factor)

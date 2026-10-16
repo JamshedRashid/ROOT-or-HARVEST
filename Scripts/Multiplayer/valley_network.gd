@@ -5,6 +5,7 @@ signal connection_status(message: String)
 const PORT := 24777
 var server_mode := false
 var local_testing := false
+var lan_host_mode := false
 var rooms: Dictionary = {}
 var membership: Dictionary = {}
 var joining: Dictionary = {}
@@ -159,6 +160,7 @@ func _process(delta: float) -> void:
 		for id: int in room.players:
 			var person: Dictionary = room.players[id]
 			var position := Vector3(float(person.position[0]), work.height(), float(person.position[1]))
+			if Time.get_ticks_msec() - int(person.get("last_movement", Time.get_ticks_msec())) > 2000: person.direction = [0.0, 0.0]
 			var direction := Vector3(float(person.direction[0]), 0, float(person.direction[1])).limit_length()
 			var speed: float = room.world.get_node("ValleyEconomy").walking_speed(person.identity)
 			var next := position + direction * speed * minf(delta, 0.1)
@@ -225,3 +227,16 @@ func personal_upgrade(option: String, request_id: int) -> void:
 func test_supplies() -> void:
 	valley_sandbox_requests.test_supplies()
 
+
+@rpc("any_peer", "call_remote", "reliable")
+func personal_transaction(action: String, item_id: String, amount: int, request_id: int, recipient: String = "") -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var code: String = membership[sender]
+	var room: Dictionary = rooms[code]
+	var person: Dictionary = room.players[sender]
+	if request_id <= int(person.last_request) or not ValleyPersonalRules.enabled(room.world): return
+	person.last_request = request_id
+	action_reply.rpc_id(sender, ValleyPersonalRules.transact(room.world, person, action, item_id, amount, recipient))
+	publish_world(code)

@@ -34,7 +34,7 @@ func walkable(cell: Vector2i) -> bool:
 func ready(building: Variant) -> bool:
 	if not is_instance_valid(building) or building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active():
 		return false
-	return (building is ProductionBuilding and not building.building_data.harvest_worker_role.is_empty() and not building.pending_outputs.is_empty()) or (building is Crop and building.is_finished) or (building is MilkCow and building.milk_ready) or (building is WoodTree and building.ready_for_wood()) or (building is FishingPond and building.fish_ready())
+	return (building is ProductionBuilding and (not building.building_data.harvest_worker_role.is_empty() or ValleyPersonalRules.enabled(get_parent())) and not building.pending_outputs.is_empty()) or (building is Crop and building.is_finished) or (building is MilkCow and building.milk_ready) or (building is WoodTree and building.ready_for_wood()) or (building is FishingPond and building.fish_ready())
 
 func access_cells(building: Variant) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
@@ -225,6 +225,7 @@ func placement_accessible(origin: Vector2i, footprint: Vector2i, type: String) -
 	return placement_problem(origin, footprint, type).is_empty()
 
 func eligible(worker: Node, building: Building) -> bool:
+	if ValleyPersonalRules.enabled(get_parent()): return false
 	var matches: bool = (building is ProductionBuilding and building.building_data.harvest_worker_role==worker.role) or (worker.role == "farmer" and building is Crop and building.crop_data.harvest_by_farmer) or (worker.role == "woodcutter" and building is WoodTree) or (worker.role == "dairy" and building is MilkCow) or (worker.role == "fisherman" and building is FishingPond)
 	if not matches: return false
 	var inventory := get_parent().get_node("Inventory")
