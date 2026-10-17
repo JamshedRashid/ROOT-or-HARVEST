@@ -62,3 +62,7 @@ Friends' Valley Settings > Camera now includes two saved local preferences:
 To look around freely without holding a button, turn Camera follows character OFF and Lock mouse for camera look ON. Press Esc for Settings and a free cursor. Both choices persist on that computer, independently of the server and other players. Solo's existing camera behavior is unchanged.
 
 Validation: the camera integration test passed headless for settings persistence, independent facing received by the real local ENet host, right-drag and all three perspectives. Native cursor capture and no-button mouse motion passed separately in a rendered Windows window (headless platforms cannot capture a cursor). Gameplay, menu navigation, full stability stress and Solo walking/camera regression tests passed again. Physical Mac behavior remains unverified.
+
+## Steady walking camera
+
+Removed the walking sine-wave offset from the camera aim in Friends' Valley. Hand animation retains its small walking bob; actual jump/terrain height, smooth sneak height and sprint FOV are preserved. A regression checks 180 walking-animation frames in each of the three camera views for constant vertical camera position, then verifies actual height changes and sneak transitions. Camera/control tests passed headless and in a rendered Windows window; gameplay and unchanged Solo camera regressions also passed. Physical Mac testing remains unverified.

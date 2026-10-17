@@ -194,7 +194,8 @@ func update_camera(avatar: VoxelFarmer, motion: Dictionary, delta: float, equipp
 	var speed := Vector2(float(velocity[0]), float(velocity[1])).length()
 	bob_phase += delta * minf(speed, 10) * 1.8
 	var bob := sin(bob_phase * 2) * minf(speed / 7, 1) * 0.025 if bool(motion.get("grounded", true)) else 0.0
-	var aim := avatar.global_position + Vector3(0, camera_height + bob, 0)
+	# Keep walking bob on the hands, not the camera, so the view stays steady.
+	var aim := avatar.global_position + Vector3(0, camera_height, 0)
 	var behind := Vector3(sin(client.camera_yaw) * cos(client.camera_pitch), -sin(client.camera_pitch), cos(client.camera_yaw) * cos(client.camera_pitch))
 	if client.camera_mode == 2:
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL

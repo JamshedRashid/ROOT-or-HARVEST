@@ -90,6 +90,34 @@ func run() -> void:
 		ui.camera_mode = mode
 		await process_frame
 	check(ui.session_active(), "All three camera options remain available")
+	# Isolate walking animation from actual terrain/jump height and camera collisions.
+	var avatar: VoxelFarmer = ui.actors[str(host.multiplayer.get_unique_id())]
+	var original_position := avatar.global_position
+	avatar.global_position = Vector3(0, 100, 0)
+	var camera: Camera3D = ui.world.get_node("CameraPivot/MainCamera")
+	var walking := {"velocity": [7.0, 0.0], "grounded": true, "sneak": false, "running": false}
+	controller.camera_height = 2.1
+	for mode in range(3):
+		ui.camera_mode = mode
+		controller.update_camera(avatar, walking, 1.0 / 60.0, "")
+		var initial_height := camera.global_position.y
+		var min_height := initial_height
+		var max_height := initial_height
+		for frame in range(180):
+			controller.update_camera(avatar, walking, 1.0 / 60.0, "")
+			min_height = minf(min_height, camera.global_position.y)
+			max_height = maxf(max_height, camera.global_position.y)
+		check(max_height - min_height < 0.0001, "Camera %s stays vertically steady through walking animation" % mode)
+	ui.camera_mode = 1
+	controller.update_camera(avatar, walking, 1.0 / 60.0, "")
+	var standing_height := camera.global_position.y
+	avatar.global_position.y += 1.0
+	controller.update_camera(avatar, walking, 1.0 / 60.0, "")
+	check(absf(camera.global_position.y - standing_height - 1.0) < 0.001, "Camera still follows actual jump and terrain height")
+	walking.sneak = true
+	for frame in range(60): controller.update_camera(avatar, walking, 1.0 / 60.0, "")
+	check(absf(controller.camera_height - 1.7) < 0.001, "Sneaking still lowers camera smoothly")
+	avatar.global_position = original_position
 	host.close()
 	ui.stop_local_test()
 	host.queue_free()
