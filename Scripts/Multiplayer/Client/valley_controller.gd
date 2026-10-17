@@ -140,7 +140,10 @@ func show_tools(avatar: VoxelFarmer, id: String) -> void:
 	avatar.fishing_rod.visible = id == "tool:rod"
 	var previous: Node = avatar.get_meta("equipped_resource") if avatar.has_meta("equipped_resource") else null
 	if is_instance_valid(previous) and str(previous.get_meta("item", "")) != id:
-		previous.free()
+		# Clear the owner reference before disposal; render() reads it this frame.
+		avatar.remove_meta("equipped_resource")
+		previous.get_parent().remove_child(previous)
+		previous.queue_free()
 		previous = null
 	if not is_instance_valid(previous) and not id.is_empty() and not id.begins_with("tool:"):
 		var item: ItemData = client.world.get_node("BuildingPlacement").catalog.item_for(id)
