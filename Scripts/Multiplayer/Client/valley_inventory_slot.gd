@@ -13,4 +13,4 @@ func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 	return data is Dictionary and data.get("source", 0) == interface.get_instance_id() and data.has("slot")
 
 func _drop_data(_at: Vector2, data: Variant) -> void:
-	interface.swap_slots(int(data.slot), slot_index)
+	interface.swap_slots.call_deferred(int(data.slot), slot_index)

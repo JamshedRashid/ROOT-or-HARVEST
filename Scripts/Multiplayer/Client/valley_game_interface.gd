@@ -13,18 +13,19 @@ var selected_label: Label
 var prompt: Label
 var selected := 0
 var signature := ""
+var backpack_signature := ""
 var bindings: Array = []
 var pending_layout := false
 var bank_amount := 1
 var item_choice := ""
-var notification := ""
+var notice_text := ""
 var notice_until := 0
 
 func initialize(context: ValleyClientUI) -> void:
 	client = context
 	client.network.connection_status.connect(func(message: String):
 		if message.begins_with("Joined") or message.begins_with("Connecting") or message.begins_with("Dedicated"): return
-		notification = message
+		notice_text = message
 		notice_until = Time.get_ticks_msec() + 5000)
 	client.root_control.theme = Retro.theme()
 	Retro.decorate(client.panel)
@@ -135,17 +136,22 @@ func sync() -> void:
 	var valley: Dictionary = client.network.latest.get("world", {}).get("valley", {})
 	money.text = str(account.get("money", 0))
 	bank_label.text = str(valley.get("vault_money", 0))
-	var next_signature := str(account.get("inventory", {})) + str(account.get("role", "")) + str(account.get("loadout", [])) + str(account.get("equipped", ""))
+	var inventory_signature := str(account.get("inventory", {})) + str(account.get("role", "")) + str(account.get("loadout", []))
+	var next_signature := inventory_signature + str(account.get("equipped", ""))
 	if signature != next_signature:
 		signature = next_signature
 		bindings = slots(account)
 		for index in range(mini(9, bindings.size())):
 			if str(bindings[index].get("id", "")) == str(account.get("equipped", "")) and not str(account.get("equipped", "")).is_empty(): selected = index; break
 		render_hotbar()
-		if menu == "Backpack" and not pending_layout: open_menu("Backpack")
+		if menu == "Backpack" and not pending_layout and backpack_signature != inventory_signature: open_menu("Backpack")
+		backpack_signature = inventory_signature
 	var carrying: bool = client.world.get_node("BuildingPlacement").placement_mode_active
 	prompt.text = "PLACE: left click / Enter   CANCEL: right click" if carrying else "E Backpack   F Use   Ctrl Sprint   Shift Sneak   Space Jump   F5 Camera"
-	if notice_until > Time.get_ticks_msec(): prompt.text = notification
+	if notice_until > Time.get_ticks_msec(): prompt.text = notice_text
+	if carrying and bool(valley.get("personal_mode", false)):
+		var problem := ValleyPersonalRules.purchase_problem(client.world.get_node("BuildingPlacement").selected_building_data, account)
+		if not problem.is_empty(): prompt.text = problem
 	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var size := client.get_viewport().get_visible_rect().size
 	bar.position = Vector2((size.x - bar.size.x) / 2, size.y - 66)
@@ -178,7 +184,9 @@ func open_menu(name: String) -> void:
 		client.gameplay_settings.open()
 		Retro.decorate(client.gameplay_settings.root_control)
 		return
-	for child: Node in client.actions_body.get_children(): child.free()
+	for child: Node in client.actions_body.get_children():
+		client.actions_body.remove_child(child)
+		child.queue_free()
 	client.actions_body.add_child(make_button("< Back to village", close_menu))
 	text(name.to_upper())
 	var account := own()
@@ -242,7 +250,9 @@ func slots(account: Dictionary) -> Array:
 	return result
 
 func render_hotbar() -> void:
-	for node: Node in bar.get_children(): node.free()
+	for node: Node in bar.get_children():
+		bar.remove_child(node)
+		node.queue_free()
 	for index in range(9): bar.add_child(slot_button(index, true))
 
 func slot_button(index: int, hot: bool) -> Control:

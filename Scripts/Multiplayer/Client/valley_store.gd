@@ -49,7 +49,8 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				line.add_child(icon)
-				line.add_child(ui.label(str(data.resource_costs[resource]), 14, ui.EARTH))
+				var held: int = client.game_interface.own().get("inventory", {}).get(resource, 0) if client.game_interface != null else 0
+				line.add_child(ui.label("%s (have %s)" % [data.resource_costs[resource], held], 14, ui.EARTH))
 				line.tooltip_text = item.display_name if item != null else resource.replace("_", " ")
 			var buy := ui.button("Place · $%s" % data.build_cost, func():
 				client.world.get_node("BuildingPlacement").select_building(data)

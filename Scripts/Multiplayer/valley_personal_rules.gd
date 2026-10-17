@@ -18,6 +18,17 @@ static func store_role(data: BuildingData) -> String:
 static func allowed(data: BuildingData, role: String) -> bool:
 	return data != null and role in ROLES and store_role(data) == role
 
+static func purchase_problem(data: BuildingData, wallet: Dictionary) -> String:
+	if data == null: return "Select an item first."
+	if not allowed(data, str(wallet.get("role", ""))): return "Your profession cannot buy this item."
+	if int(wallet.get("money", 0)) < data.build_cost: return "Your wallet needs $%s more." % (data.build_cost - int(wallet.get("money", 0)))
+	var missing: Array[String] = []
+	for id: String in data.resource_costs:
+		var held: int = wallet.get("inventory", {}).get(id, 0)
+		var needed := int(data.resource_costs[id]) - held
+		if needed > 0: missing.append("%s %s (have %s)" % [needed, id.replace("_", " "), held])
+	return "Backpack needs " + ", ".join(missing) + ". Get supplies from a colleague or the village bank." if not missing.is_empty() else ""
+
 static func account(world: Node, identity: String) -> Dictionary:
 	var person: Dictionary = world.get_node("ValleyEconomy").data().accounts[identity]
 	if not person.has("inventory"): person["inventory"] = {}
@@ -48,9 +59,8 @@ static func build(world: Node, person: Dictionary, type: String, cell: Vector2i)
 	if not near(world, person, cell, data.footprint): return "Walk closer to the placement location."
 	if not grid.can_place_footprint(cell, data.footprint) or not work.placement_accessible(cell, data.footprint, type): return "Choose clear land and keep entrances safe."
 	if data.road_required and not grid.has_adjacent_road(cell, data.footprint): return "Build an adjacent road first."
-	if int(wallet.money) < data.build_cost: return "Your personal wallet needs $%s." % data.build_cost
-	for id: String in data.resource_costs:
-		if int(wallet.inventory.get(id, 0)) < int(data.resource_costs[id]): return "Your inventory needs the displayed building materials."
+	var purchase_error := purchase_problem(data, wallet)
+	if not purchase_error.is_empty(): return purchase_error
 	for other: Dictionary in world.get_parent().rooms[save.room_id].players.values():
 		if grid.get_footprint_cells(cell, data.footprint).has(grid.world_to_grid(Vector3(other.position[0], 0, other.position[1]))): return "A villager is standing here."
 	var candidate := data.building_scene.instantiate() as Building

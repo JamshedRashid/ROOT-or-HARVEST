@@ -69,3 +69,10 @@ The new UI/gameplay tests use ports 24837/24838, and the older LAN fixture uses 
 9. Repeatedly open every menu, return to gameplay, and enter/leave first person. Confirm no leftover buttons/panels, no overlapping primary menus and correct mouse capture. Disconnect/rejoin the Mac, then close/restart the host and join the saved room. Verify balances, resources, layout, buildings and progression persist without another 70,000 grant.
 
 Physical Windows/Mac interoperability, iOS export/device behavior, gameplay feel over Wi-Fi and movement on custom uneven terrain remain unverified. No iOS signing/deployment work is included.
+
+## Input and placement follow-up fixes
+
+- Idle lobby updates no longer clear focus each frame; real mouse selection, keyboard typing and Host button clicks are covered by friends_lobby_input_integration.gd.
+- Hotbar/menu rebuilds remove children and queue deletion instead of freeing a button while its signal is executing. Drag/drop changes are deferred, and changing equipment alone no longer rebuilds the whole backpack.
+- The client preview and host now share personal purchase validation. Missing materials turn the preview red and name the missing resource; cards show required and held quantities. Money does not substitute for required materials.
+- friends_inventory_click_integration.gd covers mouse clicks on all nine hotbar slots, occupied/empty backpack slots, the actual drop callback, denied placement without wood, and successful once-only placement with wood. It reports zero failures; gameplay, menu and LAN regressions also passed.

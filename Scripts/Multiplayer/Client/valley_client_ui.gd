@@ -566,13 +566,22 @@ func update_carry_preview() -> void:
 	selected_cell = placement.current_grid_position
 	var own: Dictionary = network.latest.get("players", {}).get(str(network.multiplayer.get_unique_id()), {})
 	if not own.is_empty() and not ValleyPersonalRules.near(world, own, selected_cell, placement.selected_building_data.footprint): placement.current_position_is_valid = false
+	if game_interface != null and bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)):
+		if not ValleyPersonalRules.purchase_problem(placement.selected_building_data, game_interface.own()).is_empty(): placement.current_position_is_valid = false
 	placement.preview_material.albedo_color = Color(0.2, 0.9, 0.3, 0.45) if placement.current_position_is_valid else Color(1, 0.2, 0.2, 0.45)
 
 func confirm_carry() -> void:
 	if controller != null: controller.swing = 0.35
 	if world == null: return
 	var placement: Node = world.get_node("BuildingPlacement")
-	if not placement.placement_mode_active or not placement.current_position_is_valid: return
+	if not placement.placement_mode_active: return
+	if game_interface != null and bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)):
+		var problem := ValleyPersonalRules.purchase_problem(placement.selected_building_data, game_interface.own())
+		if not problem.is_empty():
+			game_interface.notice_text = problem
+			game_interface.notice_until = Time.get_ticks_msec() + 5000
+			return
+	if not placement.current_position_is_valid: return
 	request_id += 1
 	network.build.rpc_id(1, placement.selected_building_data.building_type, selected_cell, request_id)
 	cancel_carry()
