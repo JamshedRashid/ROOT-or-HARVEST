@@ -34,12 +34,26 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 			ContentCardDetails.attach(body, ui, data)
 			var footer := VBoxContainer.new()
 			body.add_child(footer)
-			var price := ui.label(ui.cost_text(data), 19, ui.EARTH)
+			var price := ui.label("$%s" % data.build_cost, 19, ui.EARTH)
 			price.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			footer.add_child(price)
+			var costs := HFlowContainer.new()
+			footer.add_child(costs)
+			for resource: String in data.resource_costs:
+				var line := HBoxContainer.new()
+				costs.add_child(line)
+				var icon := TextureRect.new()
+				var item := catalog.item_for(resource)
+				icon.texture = item.icon if item != null else load("res://Assets/Icons/coin.svg")
+				icon.custom_minimum_size = Vector2(24, 24)
+				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				line.add_child(icon)
+				line.add_child(ui.label(str(data.resource_costs[resource]), 14, ui.EARTH))
+				line.tooltip_text = item.display_name if item != null else resource.replace("_", " ")
 			var buy := ui.button("Place · $%s" % data.build_cost, func():
 				client.world.get_node("BuildingPlacement").select_building(data)
-				client.actions_panel.hide()
+				client.game_interface.close_menu() if client.game_interface != null else client.actions_panel.hide()
 				client.get_viewport().gui_release_focus(), true)
 			buy.icon = load("res://Assets/Icons/coin.svg")
 			buy.tooltip_text = "Carry preview · Your wallet and materials are charged when the host accepts placement."

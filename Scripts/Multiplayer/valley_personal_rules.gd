@@ -7,7 +7,10 @@ static func enabled(world: Node) -> bool:
 	return bool(world.get_node("SaveManager").room_metadata.get("personal_mode", false))
 
 static func store_role(data: BuildingData) -> String:
-	if data.menu_category == "Trees": return "woodcutter"
+	if data.menu_category == "Trees" or data.storage_category == "wood": return "woodcutter"
+	if data.worker_role in ["farmer", "woodcutter", "dairy"]: return data.worker_role
+	if data.building_type == "silo": return "farmer"
+	if data.building_type == "dairy_workshop": return "dairy"
 	if data is CropData: return "farmer"
 	if data.menu_category == "Livestock": return "dairy"
 	return "builder"
@@ -67,6 +70,7 @@ static func build(world: Node, person: Dictionary, type: String, cell: Vector2i)
 	save.room_metadata.owners["%s,%s" % [cell.x, cell.y]] = person.identity
 	services.construction.enqueue(building, "")
 	wallet.missions["placed:" + str(wallet.role)] = int(wallet.missions.get("placed:" + str(wallet.role), 0)) + 1
+	if not preload("res://Scripts/Multiplayer/valley_loadout.gd").valid_item(wallet, str(wallet.get("equipped", ""))): wallet["equipped"] = ""
 	if not commit(world, previous): return "Could not save placement; all costs were restored."
 	return "Placed " + data.display_name + " using your personal wallet and materials."
 
@@ -97,8 +101,11 @@ static func gather(world: Node, person: Dictionary, cell: Vector2i) -> String:
 	for id: String in goods:
 		wallet.inventory[id] = int(wallet.inventory.get(id, 0)) + int(goods[id])
 		wallet.missions["collected:" + id] = int(wallet.missions.get("collected:" + id, 0)) + int(goods[id])
+	if not preload("res://Scripts/Multiplayer/valley_loadout.gd").valid_item(wallet, str(wallet.get("equipped", ""))): wallet["equipped"] = ""
 	if not commit(world, previous): return "Collection could not be saved; products were restored."
-	return "Collected into your inventory: " + str(goods)
+	var summary: Array[String] = []
+	for id: String in goods: summary.append("%s %s" % [goods[id], id.replace("_", " ")])
+	return "Collected: " + ", ".join(summary)
 
 static func transact(world: Node, person: Dictionary, action: String, item_id: String, amount: int, recipient: String = "") -> String:
 	if amount <= 0 or amount > 100000: return "Enter a positive amount up to 100000."
@@ -144,6 +151,7 @@ static func transact(world: Node, person: Dictionary, action: String, item_id: S
 			wallet.inventory[item_id] = int(wallet.inventory[item_id]) - amount
 		_:
 			return "Unknown inventory or banking action."
+	if not preload("res://Scripts/Multiplayer/valley_loadout.gd").valid_item(wallet, str(wallet.get("equipped", ""))): wallet["equipped"] = ""
 	if not commit(world, previous): return "Could not save transaction; balances and goods were restored."
 	return "Transaction saved."
 

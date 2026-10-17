@@ -17,6 +17,7 @@ func start_lan_host() -> void:
 	start_session(true)
 
 func start_session(lan: bool) -> void:
+	if ctx.controller != null: ctx.controller.reset()
 	ctx.network.close()
 	ctx.stop_local_test()
 	if ctx.world != null:
@@ -38,8 +39,10 @@ func start_session(lan: bool) -> void:
 	ctx.local_server.name = "Valley"
 	ctx.local_server.local_testing = not lan
 	ctx.local_server.lan_host_mode = lan
+	ctx.local_server.starting_player_balance = ctx.starting_player_balance
+	ctx.local_server.starting_village_balance = ctx.starting_village_balance
 	ctx.local_container.add_child(ctx.local_server)
-	var port := ValleyNetwork.PORT if lan else 24778
+	var port := ctx.host_port if lan else 24778
 	var error := ctx.local_server.listen(port)
 	if error != OK:
 		ctx.status.text = "Could not start the valley host (error %s). Close another running host and try again." % error

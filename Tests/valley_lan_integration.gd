@@ -26,7 +26,7 @@ func guest(label: String, code: String, token: String = "") -> ValleyNetwork:
 	client.name = "Valley"
 	client.identity_token = token if not token.is_empty() else Crypto.new().generate_random_bytes(32).hex_encode()
 	branch.add_child(client)
-	client.connect_to_server("127.0.0.1", ValleyNetwork.PORT, label, code, false, 3)
+	client.connect_to_server("127.0.0.1", 24840, label, code, false, 3)
 	return client
 
 func run() -> void:
@@ -34,6 +34,9 @@ func run() -> void:
 	root.add_child(host)
 	var ui: ValleyClientUI = host.get_node("ClientUI")
 	ui.capacity.value = 3
+	ui.starting_player_balance = 0
+	ui.starting_village_balance = 5000
+	ui.host_port = 24840
 	ui.start_lan_host()
 	await wait_join(host)
 	check(not host.local_room.is_empty() and ui.world != null, "host enters existing village through the Wi-Fi button")

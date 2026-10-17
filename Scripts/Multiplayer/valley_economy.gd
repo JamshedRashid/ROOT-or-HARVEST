@@ -18,8 +18,10 @@ func data() -> Dictionary:
 func register(identity: String, nickname: String) -> void:
  var state := data()
  if not state.accounts.has(identity):
-  state.accounts[identity] = {"name": nickname, "money": 0, "role": "", "missions": {}}
+  state.accounts[identity] = {"name": nickname, "money": maxi(0, int(save.room_metadata.get("starting_balances", {}).get("player", 70000))), "starting_balance_initialized": true, "inventory": {}, "role": "", "missions": {}}
  state.accounts[identity].name = nickname
+ # Existing accounts retain their balance; grants never run on reconnect.
+ state.accounts[identity]["starting_balance_initialized"] = true
  var role: String = state.accounts[identity].role
  if not ValleyPersonalRules.enabled(get_parent()) and not role.is_empty() and not holder(role).is_empty() and holder(role) != identity: state.accounts[identity].role = ""
  active[identity] = true
@@ -45,6 +47,10 @@ func choose_role(identity: String, role: String) -> String:
  if not ValleyPersonalRules.enabled(get_parent()) and not owner.is_empty() and owner != identity: return "That profession is occupied."
  var previous: Dictionary = data().duplicate(true)
  data().accounts[identity].role = role
+ var equipment: String = data().accounts[identity].get("equipped", "")
+ if equipment.is_empty() or not preload("res://Scripts/Multiplayer/valley_loadout.gd").valid_item(data().accounts[identity], equipment):
+  var role_tools: Array = preload("res://Scripts/Multiplayer/valley_loadout.gd").tools(role)
+  data().accounts[identity]["equipped"] = role_tools[0] if not role_tools.is_empty() else ""
  if not save.save_game():
   save.room_metadata.economy = previous
   return "Could not save the profession change."
@@ -88,7 +94,7 @@ func public_state(include_test_accounts: bool = false) -> Dictionary:
  for identity: String in data().accounts:
   if not active.has(identity) and not (include_test_accounts and identity.contains(":test:")): continue
   var person: Dictionary = data().accounts[identity]
-  accounts[identity] = {"name": person.name, "money": person.money, "role": person.role, "busy": busy(identity), "missions": person.missions.duplicate(true), "upgrades": person.get("upgrades", {}).duplicate(true), "boat_hull": person.get("boat_hull", 100), "inventory": person.get("inventory", {}).duplicate(true)}
+  accounts[identity] = {"name": person.name, "money": person.money, "role": person.role, "busy": busy(identity), "missions": person.missions.duplicate(true), "upgrades": person.get("upgrades", {}).duplicate(true), "boat_hull": person.get("boat_hull", 100), "equipped": person.get("equipped", ""), "loadout": person.get("loadout", []).duplicate(true), "inventory": person.get("inventory", {}).duplicate(true)}
  return {"mission_goals": save.room_metadata.get("mission_goals", {}).duplicate(true), "personal_mode": ValleyPersonalRules.enabled(get_parent()), "owners": save.room_metadata.get("owners", {}).duplicate(true), "accounts": accounts, "fees": FEES.duplicate(), "ledger": data().ledger.slice(maxi(0, data().ledger.size() - 12)), "vault_money": inventory.money, "goods": inventory.resources.duplicate(true), "mystery": mystery().duplicate(true)}
 
 const CLUES := {

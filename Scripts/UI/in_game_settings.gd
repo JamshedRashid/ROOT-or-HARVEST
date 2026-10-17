@@ -91,6 +91,7 @@ func _ready() -> void:
 			var world := current_world()
 			if world != null: world.get_node("CameraPivot").fit_town()))
 	var controls := label("Controls\nMove / pan: WASD or arrows\nInteract while walking: F\nRotate view: Q / E · Zoom: wheel or pinch\nPlacement: Enter to confirm · Escape to cancel\nTouch: drag the map and use onscreen buttons", 14)
+	if valley_client != null: controls.text = "WASD Move\nCtrl Sprint / Shift Sneak\nSpace Jump / F Use tool\nE Backpack / 1-9 or wheel Hotbar\nF5 or C Camera / G Offhand\nLeft click Use or place / Right click Cancel preview\nEscape Menu"
 	controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(button("Controls guide", func(): controls.visible = not controls.visible))
 	body.add_child(controls)
@@ -169,6 +170,9 @@ func opened() -> bool:
 
 func open() -> void:
 	if opened(): return
+	if valley_client != null and valley_client.game_interface != null:
+		valley_client.game_interface.close_menu()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	previously_paused = get_tree().paused
 	if game_world != null and valley_client == null: get_tree().paused = true
 	shade.show()
@@ -178,6 +182,7 @@ func open() -> void:
 
 func close() -> void:
 	shade.hide()
+	if valley_client != null and valley_client.camera_mode == 1 and valley_client.world != null: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if game_world != null and valley_client == null: get_tree().paused = previously_paused
 	get_viewport().gui_release_focus()
 

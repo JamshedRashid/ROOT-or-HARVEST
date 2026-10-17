@@ -1,5 +1,7 @@
 extends CanvasLayer
 class_name ValleyClientUI
+var controller: RefCounted
+var game_interface: Node
 var root_control: Control
 var panel: PanelContainer
 var status: Label
@@ -39,6 +41,9 @@ var compact_signature := ""
 var first_person_arm: Node3D
 var camera_button: Button
 var lan_hosting := false
+@export var starting_player_balance := 70000
+@export var starting_village_balance := 70000
+var host_port := 24777
 var gameplay_settings: InGameSettings
 @onready var network: ValleyNetwork = $".."
 
@@ -95,6 +100,18 @@ func _ready() -> void:
 	capacity.value = 6
 	capacity.custom_minimum_size.y = 42
 	body.add_child(capacity)
+	for setting: String in ["Player starting balance", "Village starting balance"]:
+		body.add_child(helper.label(setting + " (new accounts / villages only)", 12))
+		var balance := SpinBox.new()
+		balance.min_value = 0
+		balance.max_value = 100000000
+		balance.step = 100
+		balance.value = starting_player_balance if setting.begins_with("Player") else starting_village_balance
+		body.add_child(balance)
+		var personal := setting.begins_with("Player")
+		balance.value_changed.connect(func(value: float):
+			if personal: starting_player_balance = int(value)
+			else: starting_village_balance = int(value))
 	var actions := HBoxContainer.new()
 	body.add_child(actions)
 	for entry: Array in [["Create valley", true], ["Join valley", false]]:
@@ -150,7 +167,7 @@ func _ready() -> void:
 		button.button_down.connect(func(): pad = direction)
 		button.button_up.connect(func(): pad = Vector2.ZERO)
 		row.add_child(button)
-	row.add_child(helper.button("Use · E", interact))
+	row.add_child(helper.button("Use · F", interact))
 	camera_button = helper.button("Camera · Third person · C", cycle_camera)
 	hud.add_child(camera_button)
 	hud.add_child(helper.button("Store, inventory & village bank", open_actions))
@@ -180,6 +197,10 @@ func _ready() -> void:
 	network.room_updated.connect(refresh_room)
 	get_viewport().size_changed.connect(layout)
 	layout()
+	game_interface = preload("res://Scripts/Multiplayer/Client/valley_game_interface.gd").new()
+	add_child(game_interface)
+	game_interface.initialize(self)
+	controller = preload("res://Scripts/Multiplayer/Client/valley_controller.gd").new(self)
 
 func layout() -> void:
 	var size := get_viewport().get_visible_rect().size
@@ -195,6 +216,7 @@ func layout() -> void:
 		actions_panel.position = Vector2((size.x - actions_panel.size.x) / 2, 48)
 
 func connect_room(create: bool) -> void:
+	if controller != null: controller.reset()
 	if nickname.text.strip_edges().is_empty():
 		status.text = "Choose your name."
 		return
@@ -275,7 +297,9 @@ func refresh_room() -> void:
 		var position: Array = players[id].position
 		var target := Vector3(float(position[0]), world.get_node("FarmWork").height(), float(position[1]))
 		actors[id].set_meta("target", target)
+		if id == str(network.multiplayer.get_unique_id()) and controller != null: controller.accept(players[id])
 	update_compact_controls()
+	if game_interface != null: game_interface.sync()
 
 func apply_world(data: Dictionary) -> void:
 	if world == null:
@@ -315,7 +339,14 @@ func apply_world(data: Dictionary) -> void:
 	world.get_node("CameraPivot").set_process_input(false)
 	world.get_node("CameraPivot").set_process_unhandled_input(false)
 
+func _physics_process(delta: float) -> void:
+	if controller != null: controller.physics(delta)
+
 func _process(delta: float) -> void:
+	if controller != null:
+		controller.render(delta)
+		if world != null: update_carry_preview()
+		return
 	if network.local_room.is_empty() or world == null: return
 	var direction := Vector2.ZERO if actions_panel.visible else pad
 	if gameplay_settings.opened(): direction = Vector2.ZERO
@@ -353,6 +384,7 @@ func cycle_camera() -> void:
 	update_camera()
 
 func update_camera() -> void:
+	if controller != null: return
 	if world == null: return
 	var own := str(network.multiplayer.get_unique_id())
 	if not actors.has(own): return
@@ -384,6 +416,30 @@ func update_camera() -> void:
 		camera.look_at(aim if camera_mode == 0 else aim - behind)
 
 func interact() -> void:
+	if controller != null: controller.swing = 0.35
+	network.swing_arm.rpc_id(1)
+	if game_interface != null and world != null:
+		var equipment: String = game_interface.own().get("equipped", "")
+		if equipment == "tool:hoe" and not world.get_node("BuildingPlacement").placement_mode_active:
+			game_interface.open_menu("Store")
+			return
+		if equipment in ["tool:watering", "tool:pail", "animal_feed"] and bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)):
+			var own_id := str(network.multiplayer.get_unique_id())
+			if not actors.has(own_id): return
+			var work: FarmWork = world.get_node("FarmWork")
+			var nearest: Building
+			var distance := 10.0
+			var water: int = game_interface.own().get("inventory", {}).get("well_water", 0)
+			for building: Building in work.grid.occupied_positions.values():
+				var valid: bool = building.building_data.drinking_water_source if water == 0 and equipment != "animal_feed" else building is Crop if equipment == "tool:watering" else building.building_data.needs_drinking_water
+				if equipment == "tool:pail" and work.ready(building): continue
+				if valid:
+					var d := building.global_position.distance_to(actors[own_id].global_position)
+					if d < distance: distance = d; nearest = building
+			if nearest != null:
+				request_id += 1
+				network.use_tool.rpc_id(1, nearest.grid_position, request_id)
+				return
 	get_viewport().gui_release_focus()
 	if world == null: return
 	var own := str(network.multiplayer.get_unique_id())
@@ -400,6 +456,12 @@ func interact() -> void:
 		network.request_gather.rpc_id(1, nearest.grid_position, request_id)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if game_interface != null and game_interface.handle(event):
+		get_viewport().set_input_as_handled()
+		return
+	if controller != null and controller.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if gameplay_settings.opened(): return
 	if world != null and not actions_panel.visible:
 		var placement: Node = world.get_node("BuildingPlacement")
@@ -432,7 +494,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if hit is Vector3:
 			selected_cell = world.get_node("GridManager").world_to_grid(hit)
 			action_status.text = "Land selected. Open Vault, projects & market to build here."
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_E, KEY_F]:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F and not actions_panel.visible:
 		interact()
 		get_viewport().set_input_as_handled()
 
@@ -446,6 +508,9 @@ func leave_after_save() -> void:
 	get_tree().change_scene_to_file("res://Scenes/UI/MainMenu.tscn")
 
 func open_actions() -> void:
+	if game_interface != null:
+		game_interface.open_menu("Store")
+		return
 	if world != null and bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)):
 		open_personal_actions()
 		return
@@ -473,8 +538,10 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		camera_drag = false
 		pad = Vector2.ZERO
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _exit_tree() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	stop_local_test()
 
 func refresh_replica(data: Dictionary) -> void:
@@ -487,86 +554,7 @@ func settle_actions_layout() -> void:
 	if is_inside_tree(): layout()
 
 func open_personal_actions() -> void:
-	for child: Node in actions_body.get_children(): child.free()
-	var helper: Node = world.get_node("UI")
-	var valley: Dictionary = network.latest.world.valley
-	var own: Dictionary = network.latest.get("players", {}).get(str(network.multiplayer.get_unique_id()), {})
-	var account: Dictionary = valley.get("accounts", {}).get(own.get("identity", ""), {})
-	var role: String = account.get("role", "")
-	actions_body.add_child(helper.button("Close · Return to village", func(): actions_panel.hide()))
-	actions_body.add_child(helper.label("Your wallet $%s · Village bank $%s" % [account.get("money", 0), valley.get("vault_money", 0)], 18))
-	actions_body.add_child(helper.label("YOUR INVENTORY · " + str(account.get("inventory", {})), 14))
-	actions_body.add_child(helper.label("%s STORE" % ("Dairy Farmer" if role == "dairy" else role.capitalize()), 18))
-	var catalog: GameCatalog = world.get_node("BuildingPlacement").catalog
-	preload("res://Scripts/Multiplayer/Client/valley_store.gd").populate(self, helper, catalog, role)
-	actions_body.add_child(helper.label("Walk with your preview; use Place or left-click to confirm. Right-click cancels. Most buildings need a road. Builder construction uses the existing Builder Hut.", 14))
-	var goods_choice := OptionButton.new()
-	goods_choice.fit_to_longest_item = false
-	for id: String in account.get("inventory", {}):
-		if int(account.inventory[id]) <= 0: continue
-		goods_choice.add_item("%s × %s" % [account.inventory[id], id.replace("_", " ")])
-		goods_choice.set_item_metadata(goods_choice.item_count - 1, id)
-	actions_body.add_child(goods_choice)
-	var amount := SpinBox.new()
-	amount.min_value = 1
-	amount.max_value = 100000
-	amount.value = 1
-	actions_body.add_child(helper.label("Amount · goods or money", 14))
-	actions_body.add_child(amount)
-	for action: String in ["sell", "supply", "deposit", "withdraw"]:
-		if action == "withdraw" and valley.get("owner", "") != own.get("identity", ""): continue
-		var caption: String = {"sell": "Sell goods to your wallet", "supply": "Donate goods to village", "deposit": "Deposit money in village bank", "withdraw": "Withdraw bank funds · Creator"}[action]
-		var button: Button = helper.button(caption, func():
-			if action in ["sell", "supply"] and goods_choice.selected < 0: return
-			request_id += 1
-			network.personal_transaction.rpc_id(1, action, str(goods_choice.get_item_metadata(goods_choice.selected)) if goods_choice.selected >= 0 else "", int(amount.value), request_id)
-			actions_panel.hide())
-		button.disabled = action in ["sell", "supply"] and goods_choice.item_count == 0
-		actions_body.add_child(button)
-	if valley.get("owner", "") == own.get("identity", ""):
-		actions_body.add_child(helper.label("CREATOR · Allocate existing village money or materials", 14))
-		var recipient := OptionButton.new()
-		recipient.fit_to_longest_item = false
-		for identity: String in valley.get("accounts", {}):
-			recipient.add_item(str(valley.accounts[identity].name))
-			recipient.set_item_metadata(recipient.item_count - 1, identity)
-		actions_body.add_child(recipient)
-		var supply := OptionButton.new()
-		supply.fit_to_longest_item = false
-		supply.add_item("Money from village bank")
-		supply.set_item_metadata(0, "")
-		for item: ItemData in catalog.produce:
-			supply.add_item(item.display_name + " · " + str(valley.get("goods", {}).get(item.item_id, 0)))
-			supply.set_item_metadata(supply.item_count - 1, item.item_id)
-		actions_body.add_child(supply)
-		actions_body.add_child(helper.button("Give selected amount to player", func():
-			if recipient.selected < 0: return
-			request_id += 1
-			network.personal_transaction.rpc_id(1, "allocate_money" if supply.selected == 0 else "allocate_goods", str(supply.get_item_metadata(supply.selected)), int(amount.value), request_id, str(recipient.get_item_metadata(recipient.selected)))
-			actions_panel.hide()))
-	var goal: int = valley.get("mission_goals", {}).get(role, 1 if role == "builder" else 10)
-	var progress: int = account.get("missions", {}).get("placed:builder" if role == "builder" else "collected-role:" + role, 0)
-	var mission_caption := "Place a village building" if role == "builder" else "Collect products as " + ("Dairy Farmer" if role == "dairy" else role.capitalize())
-	actions_body.add_child(helper.label("YOUR MISSION · %s\n%s/%s · %s\nSupply donations: %s" % [mission_caption, mini(progress, goal), goal, "Complete" if progress >= goal else "In progress", str(account.get("missions", {}))], 14))
-	for building: Building in world.get_node("GridManager").occupied_positions.values():
-		if not building is ProductionBuilding or not ValleyPersonalRules.allowed(building.building_data, role): continue
-		if building.grid_position != selected_cell: continue
-		for recipe: RecipeData in building.building_data.recipes:
-			var recipe_id := recipe.recipe_id
-			var cell := building.grid_position
-			actions_body.add_child(helper.button("Run recipe · " + recipe_id.replace("_", " "), func():
-				request_id += 1
-				network.recipe.rpc_id(1, cell, recipe_id, request_id)
-				actions_panel.hide()))
-	for child: Node in actions_body.get_children():
-		if child is Label:
-			child.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if child is OptionButton: child.clip_text = true
-	actions_panel.show()
-	layout()
-	settle_actions_layout()
-	get_viewport().gui_release_focus()
+	if game_interface != null: game_interface.open_menu("Store")
 
 func update_carry_preview() -> void:
 	var placement: Node = world.get_node("BuildingPlacement")
@@ -581,6 +569,7 @@ func update_carry_preview() -> void:
 	placement.preview_material.albedo_color = Color(0.2, 0.9, 0.3, 0.45) if placement.current_position_is_valid else Color(1, 0.2, 0.2, 0.45)
 
 func confirm_carry() -> void:
+	if controller != null: controller.swing = 0.35
 	if world == null: return
 	var placement: Node = world.get_node("BuildingPlacement")
 	if not placement.placement_mode_active or not placement.current_position_is_valid: return
@@ -596,6 +585,9 @@ func cancel_carry() -> void:
 	get_viewport().gui_release_focus()
 
 func update_compact_controls() -> void:
+	if game_interface != null:
+		game_interface.sync()
+		return
 	if world == null: return
 	var personal := bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false))
 	if not personal: return

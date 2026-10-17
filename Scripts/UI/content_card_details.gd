@@ -64,7 +64,8 @@ static func attach(body: VBoxContainer, ui: VillageUI, data: BuildingData) -> vo
 	if not data.worker_role.is_empty() or data.building_type == "builder_yard":
 		var role := data.worker_role if not data.worker_role.is_empty() else "builder"
 		var portrait := TextureRect.new()
-		portrait.texture = load("res://Assets/Portraits/%s.svg" % role)
+		var portrait_path := "res://Assets/Portraits/%s.svg" % role
+		if ResourceLoader.exists(portrait_path): portrait.texture = load(portrait_path)
 		portrait.custom_minimum_size = Vector2(64, 64)
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

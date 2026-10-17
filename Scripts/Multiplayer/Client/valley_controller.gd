@@ -1,0 +1,264 @@
+extends RefCounted
+
+const Motion = preload("res://Scripts/Multiplayer/valley_motion.gd")
+var client: ValleyClientUI
+var sequence := 0
+var pending: Array[Dictionary] = []
+var predicted: Dictionary = {}
+var camera_height := 2.1
+var camera_fov := 70.0
+var bob_phase := 0.0
+var swing := 0.0
+var left_arm: Node3D
+var held: Node3D
+var held_id := ""
+var offhand := false
+var arm_owner := 0
+
+func _init(context: ValleyClientUI) -> void: client = context
+
+func reset() -> void:
+	pending.clear()
+	predicted.clear()
+	sequence = 0
+	arm_owner = 0
+	held_id = ""
+	if is_instance_valid(client.first_person_arm): client.first_person_arm.free()
+	if is_instance_valid(left_arm): left_arm.free()
+	held = null
+
+func accept(person: Dictionary) -> void:
+	offhand = bool(person.get("offhand", false))
+	var processed: int = person.get("motion", {}).get("processed_input", 0)
+	predicted = person.duplicate(true)
+	predicted.merge(person.get("motion", {}), true)
+	for index in range(pending.size() - 1, -1, -1):
+		if int(pending[index].seq) <= processed: pending.remove_at(index)
+	for command: Dictionary in pending:
+		apply_command(predicted, command)
+		Motion.step(client.world, predicted, command.delta, walking_speed())
+
+func walking_speed() -> float:
+	var account: Dictionary = client.game_interface.own()
+	return 8.75 if int(account.get("upgrades", {}).get("boots", 0)) > 0 else 7.0
+
+func apply_command(state: Dictionary, command: Dictionary) -> void:
+	state.direction = [command.direction.x, command.direction.y]
+	state["yaw"] = command.yaw
+	state["sprint"] = command.sprint
+	state["sneak"] = command.sneak
+	state["jump"] = command.jump
+	state["input_sequence"] = command.seq
+
+func physics(delta: float) -> void:
+	if client.world == null or client.network.local_room.is_empty() or predicted.is_empty(): return
+	if client.network.multiplayer.get_unique_id() <= 1 or client.network.multiplayer.multiplayer_peer is OfflineMultiplayerPeer: return
+	var active: bool = client.game_interface.menu.is_empty() and not client.gameplay_settings.opened() and DisplayServer.window_is_focused()
+	if DisplayServer.get_name() == "headless": active = client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
+	var direction := Vector2.ZERO
+	if active and client.get_viewport().gui_get_focus_owner() == null:
+		direction = client.pad + Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+	var right := Vector3(cos(client.camera_yaw), 0, -sin(client.camera_yaw))
+	var back := Vector3(sin(client.camera_yaw), 0, cos(client.camera_yaw))
+	var movement := right * direction.x + back * direction.y
+	sequence += 1
+	var command := {"seq": sequence, "direction": Vector2(movement.x, movement.z).limit_length(), "yaw": client.camera_yaw, "sprint": active and Input.is_key_pressed(KEY_CTRL), "sneak": active and Input.is_key_pressed(KEY_SHIFT), "jump": active and Input.is_key_pressed(KEY_SPACE), "delta": delta}
+	client.network.player_input.rpc_id(1, sequence, command.direction, command.yaw, command.sprint, command.sneak, command.jump)
+	apply_command(predicted, command)
+	Motion.step(client.world, predicted, delta, walking_speed())
+	pending.append(command)
+	if pending.size() > 120: pending.pop_front()
+
+func render(delta: float) -> void:
+	if client.world == null: return
+	var players: Dictionary = client.network.latest.get("players", {})
+	var own := str(client.network.multiplayer.get_unique_id())
+	for id: String in client.actors:
+		var avatar: VoxelFarmer = client.actors[id]
+		var person: Dictionary = players.get(id, {})
+		var motion: Dictionary = person.get("motion", {})
+		if id == own and not predicted.is_empty(): motion = predicted
+		var position: Array = predicted.position if id == own and not predicted.is_empty() else person.get("position", [avatar.position.x, avatar.position.z])
+		var target := Vector3(float(position[0]), float(motion.get("y", client.world.get_node("FarmWork").height())), float(position[1]))
+		avatar.global_position = avatar.global_position.lerp(target, 1.0 - exp(-22 * delta))
+		var velocity: Array = motion.get("velocity", [0, 0])
+		var speed := Vector2(float(velocity[0]), float(velocity[1])).length()
+		var yaw: float = float(motion.get("yaw", avatar.rotation.y - PI)) + PI
+		if speed > 0.1: yaw = atan2(float(velocity[0]), float(velocity[1]))
+		avatar.rotation.y = lerp_angle(avatar.rotation.y, yaw, 1.0 - exp(-16 * delta))
+		var state := "WALKING" if speed > 0.1 else "IDLE"
+		avatar.pose(state, delta * (1.45 if bool(motion.get("running", false)) else 0.45 if bool(motion.get("sneak", false)) else 1), 0, {})
+		avatar.stool.hide()
+		avatar.rig.position.y -= 0.35 if bool(motion.get("sneak", false)) else 0
+		if bool(motion.get("sneak", false)):
+			avatar.torso.rotation.x = 0.15
+			avatar.left_leg.rotation.x = -0.95 + sin(avatar.phase) * 0.1 if speed > 0.1 else -0.95
+			avatar.right_leg.rotation.x = -0.95 - sin(avatar.phase) * 0.1 if speed > 0.1 else -0.95
+			avatar.left_knee.rotation.x = 2.0
+			avatar.right_knee.rotation.x = 2.0
+		if not bool(motion.get("grounded", true)):
+			avatar.left_leg.rotation.x = -0.25
+			avatar.right_leg.rotation.x = 0.25
+		var action: float = motion.get("swing", 0)
+		if id == own: action = maxf(action, swing)
+		if action > 0:
+			var active_arm: Node3D = avatar.left_arm if bool(person.get("offhand", false)) else avatar.right_arm
+			active_arm.rotation.x = -1.1 + sin(action * 18) * 0.7
+		var equipped: String = person.get("equipped", "")
+		show_tools(avatar, equipped)
+		var hand: Node3D = avatar.left_elbow if bool(person.get("offhand", false)) else avatar.right_elbow
+		for model: Node3D in [avatar.axe, avatar.sickle, avatar.hammer, avatar.fishing_rod, avatar.get_meta("hoe")]:
+			if model.get_parent() != hand: model.reparent(hand, false)
+		if equipped in ["tool:pail", "tool:watering"]:
+			if avatar.milk_pail.get_parent() != hand: avatar.milk_pail.reparent(hand, false)
+			avatar.milk_pail.position = Vector3(0, -0.5, 0.15)
+		var resource: Node = avatar.get_meta("equipped_resource") if avatar.has_meta("equipped_resource") else null
+		if is_instance_valid(resource) and resource.get_parent() != hand:
+			resource.reparent(hand, false)
+			resource.position = Vector3(0, -0.4, 0.2)
+		if id == own:
+			if arm_owner != avatar.get_instance_id():
+				arm_owner = avatar.get_instance_id()
+				if is_instance_valid(client.first_person_arm): client.first_person_arm.free()
+				if is_instance_valid(left_arm): left_arm.free()
+			update_camera(avatar, motion, delta, equipped)
+	swing = maxf(0, swing - delta)
+
+func show_tools(avatar: VoxelFarmer, id: String) -> void:
+	avatar.axe.visible = id == "tool:axe"
+	avatar.sickle.visible = id == "tool:sickle"
+	var hoe: Node3D = avatar.get_meta("hoe") if avatar.has_meta("hoe") else null
+	if not is_instance_valid(hoe):
+		hoe = preload("res://Scripts/Multiplayer/Client/valley_tool_visuals.gd").hoe()
+		hoe.name = "Hoe"
+		hoe.position = Vector3(0, -0.35, 0.1)
+		avatar.right_elbow.add_child(hoe)
+		avatar.set_meta("hoe", hoe)
+	hoe.visible = id == "tool:hoe"
+	avatar.hammer.visible = id == "tool:hammer"
+	avatar.milk_pail.visible = id in ["tool:pail", "tool:watering"]
+	avatar.fishing_rod.visible = id == "tool:rod"
+	var previous: Node = avatar.get_meta("equipped_resource") if avatar.has_meta("equipped_resource") else null
+	if is_instance_valid(previous) and str(previous.get_meta("item", "")) != id:
+		previous.free()
+		previous = null
+	if not is_instance_valid(previous) and not id.is_empty() and not id.begins_with("tool:"):
+		var item: ItemData = client.world.get_node("BuildingPlacement").catalog.item_for(id)
+		if item != null:
+			var sprite := Sprite3D.new()
+			sprite.name = "EquippedResource"
+			sprite.texture = item.icon
+			sprite.pixel_size = 0.45 / maxf(1, item.icon.get_width())
+			sprite.position = Vector3(0, -0.7, 0.2)
+			sprite.set_meta("item", id)
+			avatar.right_arm.add_child(sprite)
+			avatar.set_meta("equipped_resource", sprite)
+			# Lookup stays on the avatar while geometry follows the hand.
+			sprite.name = "EquippedResource"
+
+func update_camera(avatar: VoxelFarmer, motion: Dictionary, delta: float, equipped: String) -> void:
+	var camera: Camera3D = client.world.get_node("CameraPivot/MainCamera")
+	var pivot: Node3D = client.world.get_node("CameraPivot")
+	avatar.visible = client.camera_mode != 1
+	pivot.global_position = avatar.global_position
+	pivot.rotation = Vector3.ZERO
+	camera_height = lerpf(camera_height, 1.7 if bool(motion.get("sneak", false)) else 2.1, 1 - exp(-14 * delta))
+	camera_fov = lerpf(camera_fov, 78.0 if bool(motion.get("running", false)) else 70.0, 1 - exp(-9 * delta))
+	var velocity: Array = motion.get("velocity", [0, 0])
+	var speed := Vector2(float(velocity[0]), float(velocity[1])).length()
+	bob_phase += delta * minf(speed, 10) * 1.8
+	var bob := sin(bob_phase * 2) * minf(speed / 7, 1) * 0.025 if bool(motion.get("grounded", true)) else 0.0
+	var aim := avatar.global_position + Vector3(0, camera_height + bob, 0)
+	var behind := Vector3(sin(client.camera_yaw) * cos(client.camera_pitch), -sin(client.camera_pitch), cos(client.camera_yaw) * cos(client.camera_pitch))
+	if client.camera_mode == 2:
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		camera.size = 42
+		camera.global_position = aim + Vector3(sin(client.camera_yaw + PI / 4) * 50, 40, cos(client.camera_yaw + PI / 4) * 50)
+		camera.look_at(aim)
+	else:
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		camera.fov = camera_fov
+		camera.near = 0.05
+		var goal := aim + behind * (8.0 if client.camera_mode == 0 else 0.0)
+		if client.camera_mode == 0:
+			var hit := client.world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(aim, goal))
+			if not hit.is_empty(): goal = hit.position + hit.normal * 0.25
+		camera.global_position = goal
+		camera.look_at(aim if client.camera_mode == 0 else aim - behind)
+	if not is_instance_valid(client.first_person_arm):
+		client.first_person_arm = avatar.right_arm.duplicate() as Node3D
+		strip_tools(client.first_person_arm)
+		camera.add_child(client.first_person_arm)
+		client.first_person_arm.scale = Vector3(0.9, 1.1, 0.9)
+		client.first_person_arm.rotation = Vector3(-1.05, 0, PI + 0.15)
+		left_arm = avatar.left_arm.duplicate() as Node3D
+		strip_tools(left_arm)
+		camera.add_child(left_arm)
+		left_arm.rotation = Vector3(-1.05, 0, PI - 0.15)
+		left_arm.scale = Vector3(0.9, 1.1, 0.9)
+	client.first_person_arm.visible = client.camera_mode == 1
+	left_arm.visible = client.camera_mode == 1 and offhand and not equipped.is_empty()
+	client.first_person_arm.position = Vector3(0.6 + sin(bob_phase) * 0.015, -1.05 + bob - sin(swing * 12) * 0.12, -0.3)
+	left_arm.position = Vector3(-0.6, -1.05 + bob, -0.3)
+	if equipped != held_id or (not equipped.is_empty() and not is_instance_valid(held)):
+		held_id = equipped
+		if is_instance_valid(held): held.free()
+		var source: Node3D = avatar.axe if equipped == "tool:axe" else avatar.hammer if equipped == "tool:hammer" else avatar.get_meta("hoe", null) if equipped == "tool:hoe" else avatar.sickle if equipped == "tool:sickle" else avatar.milk_pail if equipped in ["tool:pail", "tool:watering"] else avatar.fishing_rod if equipped == "tool:rod" else null
+		if source != null:
+			held = source.duplicate()
+			held.position = Vector3(0.03, -0.8, 0.1)
+			held.rotation.z = PI
+			client.first_person_arm.add_child(held)
+			held.show()
+		elif not equipped.is_empty():
+			var item: ItemData = client.world.get_node("BuildingPlacement").catalog.item_for(equipped)
+			if item != null:
+				var sprite := Sprite3D.new()
+				sprite.texture = item.icon
+				sprite.pixel_size = 0.28 / maxf(1, item.icon.get_width())
+				held = sprite
+				client.first_person_arm.add_child(held)
+				held.position = Vector3(0, -0.7, 0.1)
+	if is_instance_valid(held):
+		var hand: Node3D = left_arm if offhand else client.first_person_arm
+		if held.get_parent() != hand: held.reparent(hand, false)
+
+func strip_tools(arm: Node3D) -> void:
+	for child: Node in arm.get_children():
+		if child is Sprite3D: child.free()
+		elif child is Node3D and not child is MeshInstance3D:
+			for tool: Node in child.get_children():
+				if tool is Node3D and not tool is MeshInstance3D: tool.free()
+
+func handle(event: InputEvent) -> bool:
+	if client.world == null or not client.game_interface.menu.is_empty() or client.gameplay_settings.opened(): return false
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode in [KEY_F5, KEY_C]:
+			client.camera_mode = (client.camera_mode + 1) % 3
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if client.camera_mode == 1 else Input.MOUSE_MODE_VISIBLE
+			return true
+		if event.keycode == KEY_ENTER:
+			client.confirm_carry()
+			swing = 0.35
+			return true
+		if event.keycode == KEY_G:
+			offhand = not offhand
+			client.network.equip_offhand.rpc_id(1, offhand)
+			return true
+	if event is InputEventMouseMotion and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or client.camera_drag):
+		client.camera_yaw -= event.relative.x * 0.003
+		client.camera_pitch = clampf(client.camera_pitch - event.relative.y * 0.003, -1.45, 1.45)
+		return true
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if client.camera_mode == 1 and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			return true
+		swing = 0.35
+		if not client.world.get_node("BuildingPlacement").placement_mode_active:
+			var camera: Camera3D = client.world.get_node("CameraPivot/MainCamera")
+			var pointer: Vector2 = client.get_viewport().get_visible_rect().size / 2 if client.camera_mode == 1 else event.position
+			var target: Variant = Plane(Vector3.UP, client.world.get_node("FarmWork").height()).intersects_ray(camera.project_ray_origin(pointer), camera.project_ray_normal(pointer))
+			if target is Vector3: client.selected_cell = client.world.get_node("GridManager").world_to_grid(target)
+			client.interact()
+			return true
+	return false

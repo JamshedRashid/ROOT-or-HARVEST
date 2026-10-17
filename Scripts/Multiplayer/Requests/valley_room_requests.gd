@@ -38,6 +38,8 @@ func request_room(player_name: String, code: String, create: bool, capacity: int
 			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(save.save_path))
 			if data is Dictionary: capacity = clampi(int(data.get("room", {}).get("capacity", 6)), 2, 6)
 		save.room_metadata = {"capacity": capacity}
+		if not persisted:
+			save.room_metadata["starting_balances"] = {"player": maxi(0, ctx.starting_player_balance), "village": maxi(0, ctx.starting_village_balance)}
 		if ctx.lan_host_mode and not persisted:
 			save.room_metadata["personal_mode"] = true
 			save.room_metadata["mission_goals"] = {"farmer": 10, "woodcutter": 10, "dairy": 10, "builder": 1}
@@ -56,6 +58,12 @@ func request_room(player_name: String, code: String, create: bool, capacity: int
 		var economy := ValleyEconomy.new()
 		economy.name = "ValleyEconomy"
 		world.add_child(economy)
+		if not persisted:
+			world.get_node("Inventory").money = maxi(0, ctx.starting_village_balance)
+			save.room_metadata["treasury_initialized"] = true
+		else:
+			# Legacy balances are saved progress, never reset on migration.
+			save.room_metadata["treasury_initialized"] = true
 		ctx.rooms[code].ready = true
 	while ctx.rooms.has(code) and not bool(ctx.rooms[code].ready):
 		await ctx.get_tree().process_frame

@@ -3,6 +3,8 @@ class_name ValleyNetwork
 signal room_updated
 signal connection_status(message: String)
 const PORT := 24777
+@export var starting_player_balance := 70000
+@export var starting_village_balance := 70000
 var server_mode := false
 var local_testing := false
 var lan_host_mode := false
@@ -131,9 +133,9 @@ func publish_players(code: String) -> void:
 	var players: Dictionary = {}
 	for id: int in room.players:
 		var source: Dictionary = room.players[id]
-		players[str(id)] = {"identity": source.identity, "name": source.name, "position": source.position.duplicate(), "interactions": source.interactions, "role": room.world.get_node("ValleyEconomy").data().accounts[source.identity].role}
+		players[str(id)] = {"identity": source.identity, "name": source.name, "position": source.position.duplicate(), "interactions": source.interactions, "role": room.world.get_node("ValleyEconomy").data().accounts[source.identity].role, "equipped": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("equipped", ""), "offhand": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("offhand", false), "motion": preload("res://Scripts/Multiplayer/valley_motion.gd").snapshot(source)}
 	for id: int in room.players:
-		if connected(id): players_snapshot.rpc_id(id, code, int(room.capacity), players)
+		if connected(id): packed_players_snapshot.rpc_id(id, code, int(room.capacity), var_to_bytes(players).compress(FileAccess.COMPRESSION_GZIP))
 
 @rpc("authority", "call_remote", "reliable")
 func world_snapshot(data: Dictionary) -> void:
@@ -156,17 +158,6 @@ func _process(delta: float) -> void:
 	for code: String in rooms:
 		var room: Dictionary = rooms[code]
 		if not bool(room.ready): continue
-		var work: FarmWork = room.world.get_node("FarmWork")
-		for id: int in room.players:
-			var person: Dictionary = room.players[id]
-			var position := Vector3(float(person.position[0]), work.height(), float(person.position[1]))
-			if Time.get_ticks_msec() - int(person.get("last_movement", Time.get_ticks_msec())) > 2000: person.direction = [0.0, 0.0]
-			var direction := Vector3(float(person.direction[0]), 0, float(person.direction[1])).limit_length()
-			var speed: float = room.world.get_node("ValleyEconomy").walking_speed(person.identity)
-			var next := position + direction * speed * minf(delta, 0.1)
-			if work.walkable(work.grid.world_to_grid(next)):
-				person.position = [next.x, next.z]
-				room.world.get_node("ValleyEconomy").data().accounts[person.identity]["position"] = person.position.duplicate()
 		if tick >= 0.05: publish_players(code)
 		if snapshot_tick >= 2.0: publish_world(code)
 	if tick >= 0.05: tick = 0
@@ -240,3 +231,104 @@ func personal_transaction(action: String, item_id: String, amount: int, request_
 	person.last_request = request_id
 	action_reply.rpc_id(sender, ValleyPersonalRules.transact(room.world, person, action, item_id, amount, recipient))
 	publish_world(code)
+
+@rpc("any_peer", "call_remote", "reliable")
+func arrange_inventory(layout: Array) -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var room: Dictionary = rooms[membership[sender]]
+	var account: Dictionary = room.world.get_node("ValleyEconomy").data().accounts[room.players[sender].identity]
+	var before := account.duplicate(true)
+	if not preload("res://Scripts/Multiplayer/valley_loadout.gd").arrange(account, layout): return
+	if not room.world.get_node("SaveManager").save_game():
+		room.world.get_node("ValleyEconomy").data().accounts[room.players[sender].identity] = before
+	publish_world(str(membership[sender]))
+
+@rpc("any_peer", "call_remote", "reliable")
+func equip_item(item_id: String) -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var room: Dictionary = rooms[membership[sender]]
+	var account: Dictionary = room.world.get_node("ValleyEconomy").data().accounts[room.players[sender].identity]
+	if not preload("res://Scripts/Multiplayer/valley_loadout.gd").valid_item(account, item_id): return
+	var previous: String = account.get("equipped", "")
+	account["equipped"] = item_id
+	if not room.world.get_node("SaveManager").save_game(): account["equipped"] = previous
+	publish_players(str(membership[sender]))
+	publish_world(str(membership[sender]))
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", 1)
+func player_input(sequence: int, direction: Vector2, yaw: float, sprint: bool, sneak: bool, jump: bool) -> void:
+	if not server_mode or not direction.is_finite() or not is_finite(yaw): return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var person: Dictionary = rooms[membership[sender]].players[sender]
+	if sequence <= int(person.get("input_sequence", -1)): return
+	person["input_sequence"] = sequence
+	person.direction = [direction.limit_length().x, direction.limit_length().y]
+	person["yaw"] = wrapf(yaw, -PI, PI)
+	person["sprint"] = sprint
+	person["sneak"] = sneak
+	person["jump"] = jump
+	person["last_movement"] = Time.get_ticks_msec()
+
+func _physics_process(delta: float) -> void:
+	if not server_mode: return
+	for code: String in rooms:
+		var room: Dictionary = rooms[code]
+		if not bool(room.ready): continue
+		preload("res://Scripts/Multiplayer/valley_tools.gd").water_tick(room.world, delta)
+		for person: Dictionary in room.players.values():
+			if Time.get_ticks_msec() - int(person.get("last_movement", Time.get_ticks_msec())) > 300:
+				person.direction = [0.0, 0.0]
+				person["jump"] = false
+				person["sprint"] = false
+			var economy: ValleyEconomy = room.world.get_node("ValleyEconomy")
+			preload("res://Scripts/Multiplayer/valley_motion.gd").step(room.world, person, minf(delta, 0.05), economy.walking_speed(person.identity))
+			economy.data().accounts[person.identity]["position"] = person.position.duplicate()
+
+@rpc("authority", "call_remote", "unreliable_ordered", 1)
+func packed_players_snapshot(code: String, capacity: int, compressed: PackedByteArray) -> void:
+	if server_mode or code != local_room: return
+	var bytes := compressed.decompress_dynamic(65536, FileAccess.COMPRESSION_GZIP)
+	if bytes.is_empty(): return
+	var players: Variant = bytes_to_var(bytes)
+	if players is Dictionary: players_snapshot(code, capacity, players)
+
+@rpc("any_peer", "call_remote", "reliable")
+func use_tool(cell: Vector2i, request_id: int) -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var code: String = membership[sender]
+	var room: Dictionary = rooms[code]
+	var person: Dictionary = room.players[sender]
+	if request_id <= int(person.last_request) or not ValleyPersonalRules.enabled(room.world): return
+	person.last_request = request_id
+	person["swing"] = 0.35
+	action_reply.rpc_id(sender, preload("res://Scripts/Multiplayer/valley_tools.gd").care(room.world, person, cell))
+	publish_world(code)
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", 1)
+func swing_arm() -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var person: Dictionary = rooms[membership[sender]].players[sender]
+	if Time.get_ticks_msec() - int(person.get("last_swing", 0)) < 200: return
+	person["last_swing"] = Time.get_ticks_msec()
+	person["swing"] = 0.35
+
+@rpc("any_peer", "call_remote", "reliable")
+func equip_offhand(use_left: bool) -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var room: Dictionary = rooms[membership[sender]]
+	var account: Dictionary = room.world.get_node("ValleyEconomy").data().accounts[room.players[sender].identity]
+	var previous: bool = account.get("offhand", false)
+	account["offhand"] = use_left
+	if not room.world.get_node("SaveManager").save_game(): account["offhand"] = previous
+	publish_players(str(membership[sender]))

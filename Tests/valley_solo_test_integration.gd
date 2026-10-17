@@ -10,6 +10,8 @@ func run() -> void:
  await process_frame
  var ui: Node = client.get_node("ClientUI")
  ui.capacity.value = 5
+ ui.starting_player_balance = 0
+ ui.starting_village_balance = 5000
  ui.start_local_test()
  for i: int in range(300):
   await create_timer(0.02).timeout

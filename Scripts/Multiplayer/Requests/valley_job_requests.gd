@@ -16,6 +16,7 @@ func request_gather(cell: Vector2i, request_id: int) -> void:
 	var person: Dictionary = room.players[sender]
 	if request_id <= int(person.last_request): return
 	person.last_request = request_id
+	person["swing"] = 0.35
 	var world: Node3D = room.world
 	if ValleyPersonalRules.enabled(world):
 		ctx.action_reply.rpc_id(sender, ValleyPersonalRules.gather(world, person, cell))
