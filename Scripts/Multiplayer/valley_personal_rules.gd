@@ -29,6 +29,23 @@ static func purchase_problem(data: BuildingData, wallet: Dictionary) -> String:
 		if needed > 0: missing.append("%s %s (have %s)" % [needed, id.replace("_", " "), held])
 	return "Backpack needs " + ", ".join(missing) + ". Get supplies from a colleague or the village bank." if not missing.is_empty() else ""
 
+static func placement_problem(world: Node, person: Dictionary, data: BuildingData, cell: Vector2i, wallet: Dictionary, players: Array = []) -> String:
+	var purchase_error := purchase_problem(data, wallet)
+	if not purchase_error.is_empty(): return purchase_error
+	if person.get("position", []).size() != 2: return "Waiting for your player position"
+	if not near(world, person, cell, data.footprint): return "Walk closer to the placement location."
+	var grid: GridManager = world.get_node("GridManager")
+	if not grid.is_inside_grid(cell): return "Choose land inside the village boundary."
+	if not grid.can_place_footprint(cell, data.footprint): return "This space is blocked or outside the village. Choose clear land."
+	var work: FarmWork = world.get_node("FarmWork")
+	var access: String = work.placement_problem(cell, data.footprint, data.building_type)
+	if not access.is_empty(): return access
+	if data.road_required and not grid.has_adjacent_road(cell, data.footprint): return "Build an adjacent road first."
+	for other: Dictionary in players:
+		var position: Array = other.get("position", [])
+		if position.size() == 2 and grid.get_footprint_cells(cell, data.footprint).has(grid.world_to_grid(Vector3(position[0], 0, position[1]))): return "A villager is standing here."
+	return ""
+
 static func account(world: Node, identity: String) -> Dictionary:
 	var person: Dictionary = world.get_node("ValleyEconomy").data().accounts[identity]
 	if not person.has("inventory"): person["inventory"] = {}
@@ -53,16 +70,8 @@ static func build(world: Node, person: Dictionary, type: String, cell: Vector2i)
 	var save: Node = world.get_node("SaveManager")
 	var data: BuildingData = save.get_building_data(type)
 	var wallet := account(world, person.identity)
-	if not allowed(data, str(wallet.role)): return "Your profession cannot buy this item."
-	var grid: GridManager = world.get_node("GridManager")
-	var work: FarmWork = world.get_node("FarmWork")
-	if not near(world, person, cell, data.footprint): return "Walk closer to the placement location."
-	if not grid.can_place_footprint(cell, data.footprint) or not work.placement_accessible(cell, data.footprint, type): return "Choose clear land and keep entrances safe."
-	if data.road_required and not grid.has_adjacent_road(cell, data.footprint): return "Build an adjacent road first."
-	var purchase_error := purchase_problem(data, wallet)
-	if not purchase_error.is_empty(): return purchase_error
-	for other: Dictionary in world.get_parent().rooms[save.room_id].players.values():
-		if grid.get_footprint_cells(cell, data.footprint).has(grid.world_to_grid(Vector3(other.position[0], 0, other.position[1]))): return "A villager is standing here."
+	var placement_error := placement_problem(world, person, data, cell, wallet, world.get_parent().rooms[save.room_id].players.values())
+	if not placement_error.is_empty(): return placement_error
 	var candidate := data.building_scene.instantiate() as Building
 	candidate.building_data = data
 	var services: SoloServices = world.get_node("SoloServices")
@@ -130,6 +139,7 @@ static func transact(world: Node, person: Dictionary, action: String, item_id: S
 			if int(wallet.money) < amount: return "Your wallet does not have enough money."
 			wallet.money = int(wallet.money) - amount
 			bank.add_money(amount)
+			wallet.missions["deposited"] = int(wallet.missions.get("deposited", 0)) + amount
 		"withdraw":
 			if str(person.identity) != str(save.room_metadata.get("owner", "")): return "Only the village creator may withdraw bank funds."
 			if not bank.has_enough_money(amount): return "The village bank does not have enough money."
@@ -154,6 +164,7 @@ static func transact(world: Node, person: Dictionary, action: String, item_id: S
 				if not item_allowed(catalog, str(wallet.role), item_id): return "Your profession cannot sell these goods."
 				if item.sell_price <= 0: return "This product cannot be sold."
 				wallet.money = int(wallet.money) + item.sell_price * amount
+				wallet.missions["sold:" + str(wallet.role)] = int(wallet.missions.get("sold:" + str(wallet.role), 0)) + amount
 			else:
 				if not bank.can_store({item_id: amount}): return "Village storage is full."
 				bank.add_resource(item_id, amount)

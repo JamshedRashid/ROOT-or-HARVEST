@@ -1,0 +1,149 @@
+extends Node
+
+var client: ValleyClientUI
+var crosshair: Label
+var outline: Node3D
+var material: StandardMaterial3D
+var target_cell := Vector2i(-1, -1)
+var tick := 0.0
+var target_hint := ""
+var candidates: Dictionary = {}
+
+func initialize(context: ValleyClientUI) -> void:
+	client = context
+	crosshair = Label.new()
+	crosshair.text = "+"
+	crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crosshair.add_theme_font_size_override("font_size", 16)
+	crosshair.add_theme_color_override("font_shadow_color", Color.BLACK)
+	crosshair.add_theme_constant_override("shadow_offset_x", 1)
+	crosshair.add_theme_constant_override("shadow_offset_y", 1)
+	client.root_control.add_child(crosshair)
+
+func ensure_outline() -> void:
+	if is_instance_valid(outline): return
+	outline = Node3D.new()
+	outline.name = "InteractionHighlight"
+	client.world.add_child(outline)
+	material = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color("f6dd7e")
+	for index in range(4):
+		var edge := MeshInstance3D.new()
+		edge.mesh = BoxMesh.new()
+		edge.material_override = material
+		outline.add_child(edge)
+
+func _process(delta: float) -> void:
+	var active: bool = client.session_active() and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
+	crosshair.visible = active and client.camera_mode == 1
+	crosshair.position = client.get_viewport().get_visible_rect().size / 2 - Vector2(8, 8)
+	if not active:
+		target_hint = ""
+		if is_instance_valid(outline): outline.hide()
+		return
+	if client.world.get_node("BuildingPlacement").placement_mode_active:
+		if is_instance_valid(outline): outline.hide()
+		return
+	tick += delta
+	if tick < 0.06: return
+	tick = 0
+	refresh_target()
+
+func refresh_target() -> void:
+	target_cell = Vector2i(-1, -1)
+	target_hint = ""
+	if not client.session_active(): return
+	ensure_outline()
+	var camera: Camera3D = client.world.get_node("CameraPivot/MainCamera")
+	var pointer: Vector2 = client.get_viewport().get_visible_rect().size / 2 if client.camera_mode == 1 else client.get_viewport().get_mouse_position()
+	var origin := camera.project_ray_origin(pointer)
+	var direction := camera.project_ray_normal(pointer)
+	var nearest := 100.0
+	var grid: GridManager = client.world.get_node("GridManager")
+	var seen := {}
+	for value: Variant in grid.occupied_positions.values():
+		if not is_instance_valid(value) or value.is_queued_for_deletion() or seen.has(value.get_instance_id()): continue
+		var building: Building = value
+		seen[building.get_instance_id()] = true
+		var first := grid.grid_to_world(building.grid_position)
+		var extent := Vector3(building.building_data.footprint.x * grid.cell_size, maxf(0.2 if building.building_data.is_road else 1.0, building.building_data.preview_size.y), building.building_data.footprint.y * grid.cell_size)
+		var low := Vector3(first.x - grid.cell_size / 2, client.world.get_node("FarmWork").height(), first.z - grid.cell_size / 2)
+		var hit: Variant = AABB(low, extent).intersects_ray(origin, direction)
+		if hit is Vector3:
+			var distance := origin.distance_to(hit)
+			if distance < nearest:
+				nearest = distance
+				target_cell = building.grid_position
+	var target: Building = grid.get_building(target_cell)
+	if not is_instance_valid(target): outline.hide(); return
+	client.selected_cell = target_cell
+	var description := describe(target)
+	target_hint = description.text
+	material.albedo_color = Color("8fdd81") if bool(description.allowed) else Color("dc9676")
+	var size := Vector2(target.building_data.footprint.x * grid.cell_size, target.building_data.footprint.y * grid.cell_size)
+	var first := grid.grid_to_world(target_cell)
+	outline.global_position = Vector3(first.x + (size.x - grid.cell_size) / 2, client.world.get_node("FarmWork").height() + 0.12, first.z + (size.y - grid.cell_size) / 2)
+	for index in range(4):
+		var edge: MeshInstance3D = outline.get_child(index)
+		edge.mesh.size = Vector3(size.x, 0.08, 0.08) if index < 2 else Vector3(0.08, 0.08, size.y)
+		edge.position = Vector3(0, 0, size.y / 2 * (-1 if index == 0 else 1)) if index < 2 else Vector3(size.x / 2 * (-1 if index == 2 else 1), 0, 0)
+	outline.show()
+
+func describe(building: Building) -> Dictionary:
+	var title := building.building_data.display_name
+	var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
+	if own.is_empty(): return {"text": "Waiting for player state", "allowed": false, "action": ""}
+	if not ValleyPersonalRules.near(client.world, own, building.grid_position, building.building_data.footprint): return {"text": title + " · Walk closer", "allowed": false, "action": ""}
+	var account: Dictionary = client.game_interface.own()
+	var role: String = account.get("role", "")
+	var equipped: String = account.get("equipped", "")
+	var owner: String = client.network.latest.get("world", {}).get("valley", {}).get("owners", {}).get("%s,%s" % [building.grid_position.x, building.grid_position.y], "")
+	if not owner.is_empty() and owner != str(own.get("identity", "")) and not building.building_data.drinking_water_source: return {"text": title + " · Belongs to another player", "allowed": false, "action": ""}
+	if building.building_data.drinking_water_source and equipped in ["tool:pail", "tool:watering"]: return {"text": title + " · F / click: Fill water", "allowed": true, "action": "care"}
+	var work: FarmWork = client.world.get_node("FarmWork")
+	if role == "farmer" and equipped == "tool:watering" and building is Crop: return {"text": title + " · F / click: Water field", "allowed": true, "action": "care"}
+	if role == "dairy" and building.building_data.needs_drinking_water and not work.ready(building) and equipped in ["tool:pail", "animal_feed"]: return {"text": title + " · F / click: Give water or feed", "allowed": true, "action": "care"}
+	if bool(client.network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)) and ValleyPersonalRules.store_role(building.building_data) != role: return {"text": title + " · Needs " + ValleyPersonalRules.store_role(building.building_data).capitalize(), "allowed": false, "action": ""}
+	if work.ready(building): return {"text": title + " · F / click: " + ("Chop wood" if building is WoodTree else "Harvest" if building is Crop else "Collect"), "allowed": true, "action": "gather"}
+	return {"text": title + " · " + ("Growing / not ready" if building is Crop or building is WoodTree else "Not ready · check road, water and production"), "allowed": false, "action": ""}
+
+func activate() -> void:
+	if not client.session_active() or not client.game_interface.menu.is_empty() or client.gameplay_settings.opened(): return
+	client.network.swing_arm.rpc_id(1)
+	client.controller.swing = 0.35
+	refresh_target()
+	var building: Building = client.world.get_node("GridManager").get_building(target_cell)
+	if not is_instance_valid(building):
+		if str(client.game_interface.own().get("equipped", "")) == "tool:hoe": client.game_interface.open_menu("Store")
+		else: notify("Aim at a tree, field or animal facility. Use the crosshair in first person.")
+		return
+	var description := describe(building)
+	if not bool(description.allowed): notify(description.text); return
+	client.request_id += 1
+	if description.action == "care": client.network.use_tool.rpc_id(1, building.grid_position, client.request_id)
+	else: client.network.request_gather.rpc_id(1, building.grid_position, client.request_id)
+
+func notify(message: String) -> void:
+	client.game_interface.notice_text = message
+	client.game_interface.notice_until = Time.get_ticks_msec() + 4500
+
+func placement_problem() -> String:
+	if not client.session_active(): return "Waiting for connection to the village"
+	var placement: Node = client.world.get_node("BuildingPlacement")
+	var data: BuildingData = placement.selected_building_data
+	var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
+	var error := ValleyPersonalRules.placement_problem(client.world, own, data, client.selected_cell, client.game_interface.own(), client.network.latest.get("players", {}).values())
+	if not error.is_empty(): return error
+	var key := data.get_instance_id()
+	if not candidates.has(key):
+		var candidate: Building = data.building_scene.instantiate()
+		candidate.building_data = data
+		candidates[key] = candidate
+	var services: SoloServices = client.world.get_node("SoloServices")
+	if services.construction.needs_builder(candidates[key]) and services.yard() == null: return "Build an adjacent-road Builder Hut before constructing this item."
+	return ""
+
+func _exit_tree() -> void:
+	for candidate: Node in candidates.values():
+		if is_instance_valid(candidate): candidate.free()

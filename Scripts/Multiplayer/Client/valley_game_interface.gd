@@ -16,6 +16,9 @@ var signature := ""
 var backpack_signature := ""
 var bindings: Array = []
 var pending_layout := false
+var hotbar_render_pending := false
+var equip_pending := false
+var pending_equipment_id := ""
 var bank_amount := 1
 var item_choice := ""
 var notice_text := ""
@@ -98,7 +101,8 @@ func make_button(text: String, callback: Callable) -> Button:
 	button.text = text
 	button.custom_minimum_size.y = 42
 	button.focus_mode = Control.FOCUS_NONE
-	button.pressed.connect(callback)
+	button.pressed.connect(func():
+		if client.session_active(): callback.call())
 	return button
 
 func text(value: String) -> void:
@@ -148,10 +152,13 @@ func sync() -> void:
 		backpack_signature = inventory_signature
 	var carrying: bool = client.world.get_node("BuildingPlacement").placement_mode_active
 	prompt.text = "PLACE: left click / Enter   CANCEL: right click" if carrying else "E Backpack   F Use   Ctrl Sprint   Shift Sneak   Space Jump   F5 Camera"
+	if not carrying and client.guidance != null:
+		prompt.text = str(client.guidance.target_hint) if not str(client.guidance.target_hint).is_empty() else preload("res://Scripts/Multiplayer/Client/valley_starter_missions.gd").next_hint(account)
 	if notice_until > Time.get_ticks_msec(): prompt.text = notice_text
 	if carrying and bool(valley.get("personal_mode", false)):
-		var problem := ValleyPersonalRules.purchase_problem(client.world.get_node("BuildingPlacement").selected_building_data, account)
+		var problem: String = client.guidance.placement_problem()
 		if not problem.is_empty(): prompt.text = problem
+		elif not client.world.get_node("BuildingPlacement").current_position_is_valid: prompt.text = "Aim down at clear land within reach to place this item."
 	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var size := client.get_viewport().get_visible_rect().size
 	bar.position = Vector2((size.x - bar.size.x) / 2, size.y - 66)
@@ -173,7 +180,7 @@ func close_menu() -> void:
 	else: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func open_menu(name: String) -> void:
-	if client.world == null: return
+	if not client.session_active(): return
 	close_menu()
 	client.gameplay_settings.close()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -200,9 +207,10 @@ func open_menu(name: String) -> void:
 		"Backpack": backpack()
 		"Wallet", "Village bank": banking(name)
 		"Missions":
-			text("Profession: " + role.capitalize())
-			for id: String in account.get("missions", {}): text(id.replace("_", " ") + ": " + str(account.missions[id]))
-			if account.get("missions", {}).is_empty(): text("Collect your profession's products and help build the village.")
+			text("Profession: " + ("Dairy Farmer" if role == "dairy" else role.capitalize()))
+			for objective: Dictionary in preload("res://Scripts/Multiplayer/Client/valley_starter_missions.gd").steps(account):
+				text(("[x] " if objective.complete else "[ ] ") + str(objective.title))
+				text(str(objective.detail))
 		"Profession":
 			text("Current: " + role.capitalize())
 			for option: String in client.available_roles:
@@ -250,6 +258,13 @@ func slots(account: Dictionary) -> Array:
 	return result
 
 func render_hotbar() -> void:
+	if hotbar_render_pending: return
+	hotbar_render_pending = true
+	apply_hotbar.call_deferred()
+
+func apply_hotbar() -> void:
+	hotbar_render_pending = false
+	if not is_instance_valid(bar): return
 	for node: Node in bar.get_children():
 		bar.remove_child(node)
 		node.queue_free()
@@ -315,10 +330,20 @@ func slot_button(index: int, hot: bool) -> Control:
 	return slot
 
 func select_slot(index: int) -> void:
+	if not client.session_active(): return
 	selected = posmod(index, 9)
 	var id: String = bindings[selected].get("id", "") if selected < bindings.size() else ""
-	client.network.equip_item.rpc_id(1, id)
+	pending_equipment_id = id
+	if not equip_pending:
+		equip_pending = true
+		send_equipment.call_deferred()
 	render_hotbar()
+
+func send_equipment() -> void:
+	equip_pending = false
+	if not client.session_active(): return
+	var id: String = pending_equipment_id
+	client.network.equip_item.rpc_id(1, id)
 
 func backpack() -> void:
 	text("Drag slots to rearrange. Bottom row is your hotbar. Stacks hold 64.")
@@ -335,6 +360,7 @@ func backpack() -> void:
 	for index in range(9): hotbar.add_child(slot_button(index, true))
 
 func swap_slots(first: int, second: int) -> void:
+	if not client.session_active(): return
 	if first < 0 or second < 0 or first >= bindings.size() or second >= bindings.size(): return
 	var previous: Dictionary = bindings[first]
 	bindings[first] = bindings[second]
@@ -398,7 +424,7 @@ func _process(_delta: float) -> void:
 		pass
 
 func handle(event: InputEvent) -> bool:
-	if client.world == null: return false
+	if not client.session_active(): return false
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E:
 			if menu == "Backpack": close_menu()

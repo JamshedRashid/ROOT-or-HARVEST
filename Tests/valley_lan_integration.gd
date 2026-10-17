@@ -74,6 +74,9 @@ func run() -> void:
 		await create_timer(0.05).timeout
 	second.movement.rpc_id(1, Vector2.ZERO)
 	await create_timer(0.2).timeout
+	for attempt in range(100):
+		if float(host.latest.players[own_id].position[0]) > float(initial[0]) + 1: break
+		await create_timer(0.02).timeout
 	check(float(host.latest.players[own_id].position[0]) > float(initial[0]) + 1, "host broadcasts guest movement to all peers")
 	var economy: ValleyEconomy = room.world.get_node("ValleyEconomy")
 	var third_identity: String = third.identity_token.sha256_text()

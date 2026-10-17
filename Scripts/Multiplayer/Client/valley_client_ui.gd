@@ -1,5 +1,6 @@
 extends CanvasLayer
 class_name ValleyClientUI
+var guidance: Node
 var controller: RefCounted
 var game_interface: Node
 var root_control: Control
@@ -201,6 +202,9 @@ func _ready() -> void:
 	add_child(game_interface)
 	game_interface.initialize(self)
 	controller = preload("res://Scripts/Multiplayer/Client/valley_controller.gd").new(self)
+	guidance = preload("res://Scripts/Multiplayer/Client/valley_interaction_guide.gd").new()
+	add_child(guidance)
+	guidance.initialize(self)
 
 func layout() -> void:
 	var size := get_viewport().get_visible_rect().size
@@ -415,45 +419,11 @@ func update_camera() -> void:
 		camera.global_position = aim + behind * (9.0 if camera_mode == 0 else 0.0)
 		camera.look_at(aim if camera_mode == 0 else aim - behind)
 
+func session_active() -> bool:
+	return is_instance_valid(world) and not world.is_queued_for_deletion() and not network.local_room.is_empty() and network.multiplayer.multiplayer_peer != null and not network.multiplayer.multiplayer_peer is OfflineMultiplayerPeer and network.multiplayer.get_unique_id() > 1
+
 func interact() -> void:
-	if controller != null: controller.swing = 0.35
-	network.swing_arm.rpc_id(1)
-	if game_interface != null and world != null:
-		var equipment: String = game_interface.own().get("equipped", "")
-		if equipment == "tool:hoe" and not world.get_node("BuildingPlacement").placement_mode_active:
-			game_interface.open_menu("Store")
-			return
-		if equipment in ["tool:watering", "tool:pail", "animal_feed"] and bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)):
-			var own_id := str(network.multiplayer.get_unique_id())
-			if not actors.has(own_id): return
-			var work: FarmWork = world.get_node("FarmWork")
-			var nearest: Building
-			var distance := 10.0
-			var water: int = game_interface.own().get("inventory", {}).get("well_water", 0)
-			for building: Building in work.grid.occupied_positions.values():
-				var valid: bool = building.building_data.drinking_water_source if water == 0 and equipment != "animal_feed" else building is Crop if equipment == "tool:watering" else building.building_data.needs_drinking_water
-				if equipment == "tool:pail" and work.ready(building): continue
-				if valid:
-					var d := building.global_position.distance_to(actors[own_id].global_position)
-					if d < distance: distance = d; nearest = building
-			if nearest != null:
-				request_id += 1
-				network.use_tool.rpc_id(1, nearest.grid_position, request_id)
-				return
-	get_viewport().gui_release_focus()
-	if world == null: return
-	var own := str(network.multiplayer.get_unique_id())
-	if not actors.has(own): return
-	var nearest: Building
-	var distance := 7.5
-	var work: FarmWork = world.get_node("FarmWork")
-	for building: Building in work.grid.occupied_positions.values():
-		if work.ready(building):
-			var d: float = building.global_position.distance_to(actors[own].global_position)
-			if d < distance: distance = d; nearest = building
-	if nearest != null:
-		request_id += 1
-		network.request_gather.rpc_id(1, nearest.grid_position, request_id)
+	if guidance != null: guidance.activate()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if game_interface != null and game_interface.handle(event):
@@ -557,6 +527,7 @@ func open_personal_actions() -> void:
 	if game_interface != null: game_interface.open_menu("Store")
 
 func update_carry_preview() -> void:
+	if not session_active(): return
 	var placement: Node = world.get_node("BuildingPlacement")
 	if not placement.placement_mode_active: return
 	var pointer := get_viewport().get_mouse_position()
@@ -567,16 +538,17 @@ func update_carry_preview() -> void:
 	var own: Dictionary = network.latest.get("players", {}).get(str(network.multiplayer.get_unique_id()), {})
 	if not own.is_empty() and not ValleyPersonalRules.near(world, own, selected_cell, placement.selected_building_data.footprint): placement.current_position_is_valid = false
 	if game_interface != null and bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)):
-		if not ValleyPersonalRules.purchase_problem(placement.selected_building_data, game_interface.own()).is_empty(): placement.current_position_is_valid = false
+		if not guidance.placement_problem().is_empty(): placement.current_position_is_valid = false
 	placement.preview_material.albedo_color = Color(0.2, 0.9, 0.3, 0.45) if placement.current_position_is_valid else Color(1, 0.2, 0.2, 0.45)
 
 func confirm_carry() -> void:
+	if not session_active(): return
 	if controller != null: controller.swing = 0.35
 	if world == null: return
 	var placement: Node = world.get_node("BuildingPlacement")
 	if not placement.placement_mode_active: return
 	if game_interface != null and bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)):
-		var problem := ValleyPersonalRules.purchase_problem(placement.selected_building_data, game_interface.own())
+		var problem: String = guidance.placement_problem()
 		if not problem.is_empty():
 			game_interface.notice_text = problem
 			game_interface.notice_until = Time.get_ticks_msec() + 5000

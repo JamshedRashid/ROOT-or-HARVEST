@@ -40,6 +40,8 @@ static func care(world: Node3D, person: Dictionary, cell: Vector2i) -> String:
 			building.drinking_water = 1
 			message = "Delivered drinking water to the animals."
 	else: return "This tool cannot be used on that object."
+	if building.building_data.needs_drinking_water:
+		wallet.missions["care:" + str(wallet.role)] = int(wallet.missions.get("care:" + str(wallet.role), 0)) + 1
 	if not ValleyPersonalRules.commit(world, previous): return "Could not save care action; resources were restored."
 	return message
 

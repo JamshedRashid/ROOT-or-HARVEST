@@ -70,10 +70,11 @@ func physics(delta: float) -> void:
 	if pending.size() > 120: pending.pop_front()
 
 func render(delta: float) -> void:
-	if client.world == null: return
+	if not client.session_active(): return
 	var players: Dictionary = client.network.latest.get("players", {})
 	var own := str(client.network.multiplayer.get_unique_id())
 	for id: String in client.actors:
+		if not is_instance_valid(client.actors[id]) or client.actors[id].is_queued_for_deletion(): continue
 		var avatar: VoxelFarmer = client.actors[id]
 		var person: Dictionary = players.get(id, {})
 		var motion: Dictionary = person.get("motion", {})
@@ -205,7 +206,11 @@ func update_camera(avatar: VoxelFarmer, motion: Dictionary, delta: float, equipp
 	left_arm.position = Vector3(-0.6, -1.05 + bob, -0.3)
 	if equipped != held_id or (not equipped.is_empty() and not is_instance_valid(held)):
 		held_id = equipped
-		if is_instance_valid(held): held.free()
+		if is_instance_valid(held):
+			var old_hand_item := held
+			held = null
+			old_hand_item.get_parent().remove_child(old_hand_item)
+			old_hand_item.queue_free()
 		var source: Node3D = avatar.axe if equipped == "tool:axe" else avatar.hammer if equipped == "tool:hammer" else avatar.get_meta("hoe", null) if equipped == "tool:hoe" else avatar.sickle if equipped == "tool:sickle" else avatar.milk_pail if equipped in ["tool:pail", "tool:watering"] else avatar.fishing_rod if equipped == "tool:rod" else null
 		if source != null:
 			held = source.duplicate()
@@ -234,7 +239,7 @@ func strip_tools(arm: Node3D) -> void:
 				if tool is Node3D and not tool is MeshInstance3D: tool.free()
 
 func handle(event: InputEvent) -> bool:
-	if client.world == null or not client.game_interface.menu.is_empty() or client.gameplay_settings.opened(): return false
+	if not client.session_active() or not client.game_interface.menu.is_empty() or client.gameplay_settings.opened(): return false
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_F5, KEY_C]:
 			client.camera_mode = (client.camera_mode + 1) % 3
