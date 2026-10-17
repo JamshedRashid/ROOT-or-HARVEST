@@ -126,7 +126,11 @@ func sync() -> void:
 	balances.visible = quick.visible
 	selected_label.visible = quick.visible
 	prompt.visible = quick.visible
-	if not playing: close_menu(); return
+	if not playing:
+		# Idle lobby frames must not release focus or cancel a button press.
+		# Close stale gameplay UI only on an actual transition back to the lobby.
+		if not menu.is_empty() or overlay.visible or client.actions_panel.visible: close_menu()
+		return
 	var account := own()
 	var valley: Dictionary = client.network.latest.get("world", {}).get("valley", {})
 	money.text = str(account.get("money", 0))
