@@ -13,11 +13,30 @@ var left_arm: Node3D
 var held: Node3D
 var held_id := ""
 var offhand := false
+var camera_follow := true
+var mouse_look_lock := false
+var mouse_initialized := false
 var arm_owner := 0
 
-func _init(context: ValleyClientUI) -> void: client = context
+func _init(context: ValleyClientUI) -> void:
+	client = context
+	camera_follow = bool(GameSettings.read("camera", "follow_character", true))
+	mouse_look_lock = bool(GameSettings.read("camera", "mouse_look_lock", false))
+
+func wants_mouse_lock() -> bool:
+	return client.camera_mode == 1 or (client.camera_mode == 0 and mouse_look_lock)
+
+func apply_mouse_mode() -> void:
+	var gameplay: bool = client.session_active() and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if gameplay and wants_mouse_lock() else Input.MOUSE_MODE_VISIBLE
+
+func movement_yaw(movement: Vector3) -> float:
+	if camera_follow or client.camera_mode == 1: return client.camera_yaw
+	if movement.length_squared() > 0.001: return atan2(-movement.x, -movement.z)
+	return float(predicted.get("yaw", client.camera_yaw))
 
 func reset() -> void:
+	mouse_initialized = false
 	pending.clear()
 	predicted.clear()
 	sequence = 0
@@ -62,7 +81,7 @@ func physics(delta: float) -> void:
 	var back := Vector3(sin(client.camera_yaw), 0, cos(client.camera_yaw))
 	var movement := right * direction.x + back * direction.y
 	sequence += 1
-	var command := {"seq": sequence, "direction": Vector2(movement.x, movement.z).limit_length(), "yaw": client.camera_yaw, "sprint": active and Input.is_key_pressed(KEY_CTRL), "sneak": active and Input.is_key_pressed(KEY_SHIFT), "jump": active and Input.is_key_pressed(KEY_SPACE), "delta": delta}
+	var command := {"seq": sequence, "direction": Vector2(movement.x, movement.z).limit_length(), "yaw": movement_yaw(movement), "sprint": active and Input.is_key_pressed(KEY_CTRL), "sneak": active and Input.is_key_pressed(KEY_SHIFT), "jump": active and Input.is_key_pressed(KEY_SPACE), "delta": delta}
 	client.network.player_input.rpc_id(1, sequence, command.direction, command.yaw, command.sprint, command.sneak, command.jump)
 	apply_command(predicted, command)
 	Motion.step(client.world, predicted, delta, walking_speed())
@@ -71,6 +90,9 @@ func physics(delta: float) -> void:
 
 func render(delta: float) -> void:
 	if not client.session_active(): return
+	if not mouse_initialized:
+		mouse_initialized = true
+		apply_mouse_mode()
 	var players: Dictionary = client.network.latest.get("players", {})
 	var own := str(client.network.multiplayer.get_unique_id())
 	for id: String in client.actors:
@@ -239,11 +261,13 @@ func strip_tools(arm: Node3D) -> void:
 				if tool is Node3D and not tool is MeshInstance3D: tool.free()
 
 func handle(event: InputEvent) -> bool:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed:
+		client.camera_drag = false
 	if not client.session_active() or not client.game_interface.menu.is_empty() or client.gameplay_settings.opened(): return false
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode in [KEY_F5, KEY_C]:
 			client.camera_mode = (client.camera_mode + 1) % 3
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if client.camera_mode == 1 else Input.MOUSE_MODE_VISIBLE
+			apply_mouse_mode()
 			return true
 		if event.keycode == KEY_ENTER:
 			client.confirm_carry()
@@ -253,18 +277,21 @@ func handle(event: InputEvent) -> bool:
 			offhand = not offhand
 			client.network.equip_offhand.rpc_id(1, offhand)
 			return true
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and client.camera_mode != 1 and not client.world.get_node("BuildingPlacement").placement_mode_active:
+		client.camera_drag = event.pressed
+		return true
 	if event is InputEventMouseMotion and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or client.camera_drag):
 		client.camera_yaw -= event.relative.x * 0.003
 		client.camera_pitch = clampf(client.camera_pitch - event.relative.y * 0.003, -1.45, 1.45)
 		return true
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if client.camera_mode == 1 and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		if wants_mouse_lock() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 			return true
 		swing = 0.35
 		if not client.world.get_node("BuildingPlacement").placement_mode_active:
 			var camera: Camera3D = client.world.get_node("CameraPivot/MainCamera")
-			var pointer: Vector2 = client.get_viewport().get_visible_rect().size / 2 if client.camera_mode == 1 else event.position
+			var pointer: Vector2 = client.get_viewport().get_visible_rect().size / 2 if wants_mouse_lock() else event.position
 			var target: Variant = Plane(Vector3.UP, client.world.get_node("FarmWork").height()).intersects_ray(camera.project_ray_origin(pointer), camera.project_ray_normal(pointer))
 			if target is Vector3: client.selected_cell = client.world.get_node("GridManager").world_to_grid(target)
 			client.interact()

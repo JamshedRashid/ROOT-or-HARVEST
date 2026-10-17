@@ -531,7 +531,7 @@ func update_carry_preview() -> void:
 	var placement: Node = world.get_node("BuildingPlacement")
 	if not placement.placement_mode_active: return
 	var pointer := get_viewport().get_mouse_position()
-	if camera_mode == 1 or OS.has_feature("mobile"):
+	if controller.wants_mouse_lock() or OS.has_feature("mobile"):
 		pointer = get_viewport().get_visible_rect().size * Vector2(0.5, 0.7)
 	placement.update_preview(pointer)
 	selected_cell = placement.current_grid_position

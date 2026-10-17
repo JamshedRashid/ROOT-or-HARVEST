@@ -36,7 +36,7 @@ func ensure_outline() -> void:
 
 func _process(delta: float) -> void:
 	var active: bool = client.session_active() and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
-	crosshair.visible = active and client.camera_mode == 1
+	crosshair.visible = active and client.controller.wants_mouse_lock()
 	crosshair.position = client.get_viewport().get_visible_rect().size / 2 - Vector2(8, 8)
 	if not active:
 		target_hint = ""
@@ -56,7 +56,7 @@ func refresh_target() -> void:
 	if not client.session_active(): return
 	ensure_outline()
 	var camera: Camera3D = client.world.get_node("CameraPivot/MainCamera")
-	var pointer: Vector2 = client.get_viewport().get_visible_rect().size / 2 if client.camera_mode == 1 else client.get_viewport().get_mouse_position()
+	var pointer: Vector2 = client.get_viewport().get_visible_rect().size / 2 if client.controller.wants_mouse_lock() else client.get_viewport().get_mouse_position()
 	var origin := camera.project_ray_origin(pointer)
 	var direction := camera.project_ray_normal(pointer)
 	var nearest := 100.0

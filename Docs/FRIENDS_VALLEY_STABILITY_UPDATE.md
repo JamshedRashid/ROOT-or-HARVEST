@@ -51,3 +51,14 @@ Physical Windows-to-Mac gameplay is unverified; all automated clients above ran 
 8. Run Solo Village separately and check its store, placement and movement.
 
 If a failure occurs, record the exact sequence and Godot debugger stack/output from both host and guest, including which computer hosted.
+
+## Camera settings follow-up
+
+Friends' Valley Settings > Camera now includes two saved local preferences:
+
+- **Camera follows character**: on retains the existing view-aligned facing. Off keeps character facing independent of camera orbit; movement still faces the direction of travel and is sent to the host normally.
+- **Lock mouse for camera look**: on lets third-person mouse movement rotate the camera without holding a mouse button. Off uses right-drag. First person keeps its mouse-look; isometric mode keeps a free cursor. Menus release the cursor and resuming reapplies the selected mode. Locked third-person targeting uses the crosshair, and its placement preview uses the same screen-relative aim convention as first person.
+
+To look around freely without holding a button, turn Camera follows character OFF and Lock mouse for camera look ON. Press Esc for Settings and a free cursor. Both choices persist on that computer, independently of the server and other players. Solo's existing camera behavior is unchanged.
+
+Validation: the camera integration test passed headless for settings persistence, independent facing received by the real local ENet host, right-drag and all three perspectives. Native cursor capture and no-button mouse motion passed separately in a rendered Windows window (headless platforms cannot capture a cursor). Gameplay, menu navigation, full stability stress and Solo walking/camera regression tests passed again. Physical Mac behavior remains unverified.

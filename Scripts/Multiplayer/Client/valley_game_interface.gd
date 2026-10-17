@@ -176,7 +176,7 @@ func close_menu() -> void:
 	overlay.hide()
 	client.camera_drag = false
 	client.get_viewport().gui_release_focus()
-	if client.camera_mode == 1 and client.world != null and not client.gameplay_settings.opened(): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if client.controller != null: client.controller.apply_mouse_mode()
 	else: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func open_menu(name: String) -> void:
