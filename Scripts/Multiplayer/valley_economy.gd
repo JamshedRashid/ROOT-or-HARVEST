@@ -46,6 +46,9 @@ func choose_role(identity: String, role: String) -> String:
  var owner := holder(role)
  if not ValleyPersonalRules.enabled(get_parent()) and not owner.is_empty() and owner != identity: return "That profession is occupied."
  var previous: Dictionary = data().duplicate(true)
+ if ValleyPersonalRules.enabled(get_parent()) and str(data().accounts[identity].role).is_empty():
+  var room: Dictionary = get_parent().get_parent().rooms[save.room_id]
+  data().accounts[identity]["position"] = preload("res://Scripts/Multiplayer/valley_starter.gd").spawn(get_parent(), role, room.players.values())
  data().accounts[identity].role = role
  var equipment: String = data().accounts[identity].get("equipped", "")
  if equipment.is_empty() or not preload("res://Scripts/Multiplayer/valley_loadout.gd").valid_item(data().accounts[identity], equipment):

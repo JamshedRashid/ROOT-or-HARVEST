@@ -277,6 +277,10 @@ func deliver() -> void:
 	continue_work()
 
 func _process(delta: float) -> void:
+	var save: Node = get_parent().get_node_or_null("SaveManager")
+	if save != null and save.world_kind == "friends_valley" and ValleyPersonalRules.enabled(get_parent()):
+		hide()
+		if state == "RESTING" and cargo.is_empty(): return
 	# Also tolerate external deletion paths that bypass the removal tool.
 	if not is_instance_valid(target): target = null
 	if not is_instance_valid(preferred_job): preferred_job = null

@@ -8,6 +8,7 @@ var remembered_room := ""
 var continue_code := ""
 var continue_button: Button
 var pending_shortcut: Dictionary = {}
+var entry_gate: RefCounted
 var joined_history_path := Library.HISTORY
 var temporary_test_history := ""
 var create_controls: Array[Control] = []
@@ -250,7 +251,9 @@ func _ready() -> void:
 	network.connection_status.connect(func(message: String):
 		status.text = message
 		action_status.text = message
-		if network.local_room.is_empty(): panel.show(); hud.hide(); hud_panel.hide())
+		if network.local_room.is_empty():
+			panel.show(); hud.hide(); hud_panel.hide()
+			if entry_gate != null: entry_gate.refresh())
 	network.room_updated.connect(refresh_room)
 	get_viewport().size_changed.connect(layout)
 	layout()
@@ -261,8 +264,10 @@ func _ready() -> void:
 	guidance = preload("res://Scripts/Multiplayer/Client/valley_interaction_guide.gd").new()
 	add_child(guidance)
 	guidance.initialize(self)
+	entry_gate = preload("res://Scripts/Multiplayer/Client/valley_entry.gd").new(self)
 
 func layout() -> void:
+	if entry_gate != null: entry_gate.refresh()
 	var size := get_viewport().get_visible_rect().size
 	panel.size = Vector2(minf(520, size.x - 32), maxf(220, size.y - 32))
 	panel.position = Vector2((size.x - panel.size.x) / 2, 16)
@@ -351,10 +356,11 @@ func refresh_room() -> void:
 		economy_label.text = "Village bank $%s · Your wallet $%s\nYour inventory: %s" % [valley.get("vault_money", 0), account.get("money", 0), str(account.get("inventory", {}))]
 	if world == null: return
 	for id: String in actors.keys():
-		if not players.has(id):
+		if not players.has(id) or (personal_mode and str(players[id].get("role", "")).is_empty()):
 			actors[id].queue_free()
 			actors.erase(id)
 	for id: String in players:
+		if personal_mode and str(players[id].get("role", "")).is_empty(): continue
 		if actors.has(id) and actors[id].role != str(players[id].get("role", "visitor")):
 			actors[id].queue_free()
 			actors.erase(id)
@@ -370,6 +376,7 @@ func refresh_room() -> void:
 		actors[id].set_meta("target", target)
 		if id == str(network.multiplayer.get_unique_id()) and controller != null: controller.accept(players[id])
 	update_compact_controls()
+	if entry_gate != null: entry_gate.refresh()
 	if game_interface != null: game_interface.sync()
 
 func apply_world(data: Dictionary) -> void:
@@ -488,6 +495,7 @@ func update_camera() -> void:
 		camera.look_at(aim if camera_mode == 0 else aim - behind)
 
 func session_active() -> bool:
+	if entry_gate != null and entry_gate.blocked: return false
 	return is_instance_valid(world) and not world.is_queued_for_deletion() and not network.local_room.is_empty() and network.multiplayer.multiplayer_peer != null and not network.multiplayer.multiplayer_peer is OfflineMultiplayerPeer and network.multiplayer.get_unique_id() > 1
 
 func interact() -> void:

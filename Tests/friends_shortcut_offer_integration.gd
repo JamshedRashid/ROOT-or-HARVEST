@@ -20,6 +20,10 @@ func run() -> void:
 	ui.address.text = "127.0.0.1"
 	ui.connect_room(false)
 	await wait_join(remote)
+	remote.select_profession.rpc_id(1, "woodcutter")
+	for attempt in range(200):
+		await create_timer(0.02).timeout
+		if not ui.entry_gate.blocked: break
 	await process_frame
 	check(ui.game_interface.menu == "Save village shortcut", "successful manual join opens optional save prompt")
 	var save_button := find_button(ui.actions_body, "SAVE SHORTCUT")

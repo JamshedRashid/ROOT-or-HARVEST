@@ -13,6 +13,11 @@ func run() -> void:
 	for attempt in range(250):
 		await create_timer(0.02).timeout
 		if ui.world != null and host.received_snapshots > 0: break
+	host.select_profession.rpc_id(1, "woodcutter")
+	for attempt in range(200):
+		await create_timer(0.02).timeout
+		if ui.session_active(): break
+
 	check(ui.session_active(), "Stress host joins real isolated ENet session")
 	if not ui.session_active(): host.close(); ui.stop_local_test(); quit(1); return
 	var code := host.local_room
@@ -152,7 +157,12 @@ func run() -> void:
 	await create_timer(0.15).timeout
 	ui.world.get_node("BuildingPlacement").select_building(mill)
 	ui.selected_cell = Vector2i(25, 23)
+	var starter_yard: BuilderYard = ui.world.get_node("SoloServices").yard()
+	check(starter_yard != null, "Starter village supplies a Builder Hut for construction")
+	if starter_yard != null: starter_yard.placement_confirmed = false
 	check(ui.guidance.placement_problem().contains("Builder Hut"), "Placement explicitly explains a missing Builder Hut")
+	if starter_yard != null: starter_yard.placement_confirmed = true
+	check(not ui.guidance.placement_problem().contains("Builder Hut"), "Available starter hut removes the construction bootstrap blocker")
 	ui.cancel_carry()
 	check(Missions.steps({"role": "farmer", "inventory": {}, "missions": {}}).size() == 4, "Farmer has a four-step practical starter guide")
 	check(Missions.steps({"role": "woodcutter", "inventory": {}, "missions": {}}).size() == 4, "Woodcutter has a four-step starter guide")

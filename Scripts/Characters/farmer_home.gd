@@ -54,6 +54,9 @@ func _process(_delta: float) -> void:
 		spawn_worker()
 
 func spawn_worker() -> void:
+	# Preserve legacy in-flight deliveries; new personal villages use real players.
+	var save: Node = get_parent().get_node_or_null("SaveManager")
+	if save != null and save.world_kind == "friends_valley" and ValleyPersonalRules.enabled(get_parent()) and restored_worker.get("state", "RESTING") == "RESTING" and restored_worker.get("cargo", {}).is_empty(): return
 	if not is_inside_tree() or is_queued_for_deletion() or not is_operational():
 		return
 	worker = Node3D.new()

@@ -7,6 +7,8 @@ func run() -> void:
 	ui.host_port=24838
 	ui.start_lan_host()
 	await wait_join(host)
+	host.select_profession.rpc_id(1, "farmer")
+	await create_timer(0.15).timeout
 	if not ui.session_active(): check(false,"World host starts"); quit(1); return
 	var code:=host.local_room
 	var second:=guest("WeatherGuest",code)

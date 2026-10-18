@@ -71,10 +71,19 @@ func request_room(player_name: String, code: String, create: bool, capacity: int
 		else:
 			# Legacy balances are saved progress, never reset on migration.
 			save.room_metadata["treasury_initialized"] = true
+		if not preload("res://Scripts/Multiplayer/valley_starter.gd").ensure(world):
+			ctx.rooms.erase(code)
+			ctx.joining.erase(sender)
+			world.queue_free()
+			ctx.reject(sender, "Could not prepare starter facilities. Check free village space and host disk space. Your previous save was kept.")
+			return
 		ctx.rooms[code].ready = true
 	while ctx.rooms.has(code) and not bool(ctx.rooms[code].ready):
 		await ctx.get_tree().process_frame
 	ctx.joining.erase(sender)
+	if not ctx.rooms.has(code):
+		ctx.reject(sender, "This village could not be prepared. Try again after the host checks the save.")
+		return
 	if not ctx.multiplayer.get_peers().has(sender): return
 	var room: Dictionary = ctx.rooms[code]
 	if room.players.size() >= int(room.capacity):
@@ -121,7 +130,14 @@ func select_profession(role: String) -> void:
 	if not ctx.membership.has(sender): return
 	var code: String = ctx.membership[sender]
 	var room: Dictionary = ctx.rooms[code]
+	var first_choice: bool = str(room.world.get_node("ValleyEconomy").data().accounts[room.players[sender].identity].role).is_empty()
 	var message: String = room.world.get_node("ValleyEconomy").choose_role(room.players[sender].identity, role)
+	if first_choice and message.begins_with("Profession selected") and ValleyPersonalRules.enabled(room.world):
+		var person: Dictionary = room.players[sender]
+		person.position = room.world.get_node("ValleyEconomy").data().accounts[person.identity].position.duplicate()
+		person.direction = [0.0, 0.0]
+		person["velocity"] = [0.0, 0.0]
+		person.erase("seat")
 	if role == "trader" and message.begins_with("Profession selected"): room.world.get_node("ValleyEconomy").prepare_personal_boat(room.players[sender].identity)
 	ctx.action_reply.rpc_id(sender, message)
 	ctx.publish_world(code)

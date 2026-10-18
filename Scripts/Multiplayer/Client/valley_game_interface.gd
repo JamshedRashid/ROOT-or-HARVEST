@@ -124,7 +124,7 @@ func sync() -> void:
 	client.hud_panel.hide()
 	client.hud.hide()
 	client.movement_row.hide()
-	var playing := client.world != null and not client.network.local_room.is_empty()
+	var playing := client.session_active()
 	if OS.has_feature("mobile"):
 		if client.movement_row.get_parent() != client.root_control: client.movement_row.reparent(client.root_control)
 		client.movement_row.visible = playing and menu.is_empty() and not client.gameplay_settings.opened()

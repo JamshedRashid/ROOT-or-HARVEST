@@ -74,8 +74,8 @@ func apply_command(state: Dictionary, command: Dictionary) -> void:
 func physics(delta: float) -> void:
 	if client.world == null or client.network.local_room.is_empty() or predicted.is_empty(): return
 	if client.network.multiplayer.get_unique_id() <= 1 or client.network.multiplayer.multiplayer_peer is OfflineMultiplayerPeer: return
-	var active: bool = client.game_interface.menu.is_empty() and not client.gameplay_settings.opened() and DisplayServer.window_is_focused()
-	if DisplayServer.get_name() == "headless": active = client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
+	var active: bool = client.session_active() and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened() and DisplayServer.window_is_focused()
+	if DisplayServer.get_name() == "headless": active = client.session_active() and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
 	var direction := Vector2.ZERO
 	if active and client.get_viewport().gui_get_focus_owner() == null:
 		direction = client.pad + Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))

@@ -294,6 +294,7 @@ func player_input(sequence: int, direction: Vector2, yaw: float, sprint: bool, s
 	var sender := multiplayer.get_remote_sender_id()
 	if not membership.has(sender): return
 	var person: Dictionary = rooms[membership[sender]].players[sender]
+	if ValleyPersonalRules.enabled(rooms[membership[sender]].world) and str(rooms[membership[sender]].world.get_node("ValleyEconomy").data().accounts[person.identity].role).is_empty(): return
 	if sequence <= int(person.get("input_sequence", -1)): return
 	person["input_sequence"] = sequence
 	person.direction = [direction.limit_length().x, direction.limit_length().y]

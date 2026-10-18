@@ -9,6 +9,10 @@ func run() -> void:
 	ui.start_lan_host()
 	for attempt in range(250):
 		await create_timer(0.02).timeout
+		if host.received_snapshots > 0 and not host.local_room.is_empty(): break
+	host.select_profession.rpc_id(1, "woodcutter")
+	for attempt in range(250):
+		await create_timer(0.02).timeout
 		if ui.session_active() and host.received_snapshots>0: break
 	if not ui.session_active(): check(false,"Personal boat host starts"); quit(1); return
 	var code:=host.local_room

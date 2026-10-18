@@ -17,7 +17,7 @@ func refresh_replica(data: Dictionary) -> void:
 	ctx.world.get_node("TradeBoat").restore(data.get("boat", {}))
 	var services: SoloServices = ctx.world.get_node("SoloServices")
 	services.restore(data.get("solo", {}).get("services", {}))
-	services.builder.visible = services.yard() != null and str(services.job.get("id", "")) != "repair"
+	services.builder.visible = not bool(data.get("room", {}).get("personal_mode", false)) and services.yard() != null and str(services.job.get("id", "")) != "repair"
 	if services.builder.visible: services.builder.pose("CARRYING" if not services.construction.cargo.is_empty() else "CHOPPING" if services.busy() or services.construction.phase == "BUILDING" else "WALKING", 0.1, 0.5, services.construction.cargo)
 	var work: FarmWork = ctx.world.get_node("FarmWork")
 	work.claims.clear()
@@ -55,13 +55,14 @@ func refresh_replica(data: Dictionary) -> void:
 		if building is FarmerHome and building.is_operational():
 			if not is_instance_valid(building.worker) and not entry.get("worker", {}).is_empty():
 				building.spawn_worker()
-				building.worker.set_process(false)
+				if is_instance_valid(building.worker): building.worker.set_process(false)
 			if not is_instance_valid(building.worker): continue
 			var worker: Node3D = building.worker
 			var state: Dictionary = entry.get("worker", {})
 			var position: Array = state.get("position", [])
 			if position.size() == 2: worker.global_position = Vector3(float(position[0]), work.height(), float(position[1]))
 			worker.restore(state)
+			worker.visible = not bool(data.get("room", {}).get("personal_mode", false))
 	# Client simulation is frozen; rebuild joins only after every site's new state is applied.
 	for item: Node in ctx.world.get_children():
 		if item is MudRoad: item.refresh_connections()

@@ -11,6 +11,10 @@ func run() -> void:
 	ui.start_lan_host()
 	for attempt in range(250):
 		await create_timer(0.02).timeout
+		if host.received_snapshots > 0 and not host.local_room.is_empty(): break
+	host.select_profession.rpc_id(1, "farmer")
+	for attempt in range(250):
+		await create_timer(0.02).timeout
 		if ui.session_active() and host.received_snapshots > 0: break
 	check(ui.session_active(), "Camera test joins real local session")
 	if not ui.session_active(): quit(1); return

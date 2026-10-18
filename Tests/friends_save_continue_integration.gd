@@ -1,6 +1,7 @@
 extends SceneTree
 const Library = preload("res://Scripts/Multiplayer/Client/valley_library.gd")
 var failures := 0
+var test_port := 24852
 var code := "lan-save-test-" + Crypto.new().generate_random_bytes(6).hex_encode()
 var token := Crypto.new().generate_random_bytes(32).hex_encode()
 var original_solo := ""
@@ -21,7 +22,7 @@ func guest(continue_latest: bool = false) -> ValleyNetwork:
 	guest_branch.add_child(remote)
 	var ui: ValleyClientUI = remote.get_node("ClientUI")
 	ui.joined_history_path = guest_history
-	ui.host_port = 24852
+	ui.host_port = test_port
 	ui.nickname.text = "Guest"
 	if continue_latest:
 		ui.show_library("Continue Village")
@@ -58,7 +59,7 @@ func launch(resume: bool, title: String = "Test Golden Fields") -> ValleyNetwork
 	root.add_child(client)
 	var ui: ValleyClientUI = client.get_node("ClientUI")
 	ui.joined_history_path = host_history
-	ui.host_port = 24852
+	ui.host_port = test_port
 	ui.village_title.text = title
 	ui.room_code.text = code if resume else ""
 	# New creation uses a generated room code; continuation explicitly selects a save.
@@ -170,7 +171,7 @@ func run() -> void:
 	save.save_path = original_path
 	ui.gameplay_settings.close()
 	var history_path := "user://friends_valley/save-test-history.json"
-	var entry := {"code": code, "name": "Golden Fields", "address": "127.0.0.1", "port": 24852}
+	var entry := {"code": code, "name": "Golden Fields", "address": "127.0.0.1", "port": test_port}
 	check(Library.remember(entry, history_path) and Library.remember(entry, history_path) and Library.history(history_path).size() == 1, "joined connections persist and repeated joining does not duplicate the listing")
 	for suffix: String in ["", ".bak", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(history_path + suffix))
 	check(save.save_game(), "checkpoint before recovery test")
@@ -184,7 +185,7 @@ func run() -> void:
 	var path := Library.ROOT + code + ".json"
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string("interrupted write fixture"); file.close()
-	Library.record_play({"mode": "host", "code": code, "port": 24852}, host_history)
+	Library.record_play({"mode": "host", "code": code, "port": test_port}, host_history)
 	client = launch(true)
 	await wait_join(client)
 	check(client.local_room == code, "recover corrupt primary from backup when reopening")
@@ -197,7 +198,7 @@ func run() -> void:
 	root.add_child(offline)
 	var offline_messages: Array[String] = []
 	offline.connection_status.connect(func(message: String): offline_messages.append(message))
-	offline.connect_to_server("127.0.0.1", 24852, "Guest", code, false, 6)
+	offline.connect_to_server("127.0.0.1", test_port, "Guest", code, false, 6)
 	offline.connection_deadline = Time.get_ticks_msec() - 1
 	await process_frame
 	await process_frame
