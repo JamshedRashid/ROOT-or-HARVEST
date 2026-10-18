@@ -9,7 +9,10 @@ static func valid_item(account: Dictionary, id: String) -> bool:
 	return id.is_empty() or tools(str(account.get("role", ""))).has(id) or int(account.get("inventory", {}).get(id, 0)) > 0
 
 static func arrange(account: Dictionary, layout: Array) -> bool:
-	if layout.size() > 4096: return false
+	# Bound padding by legitimate holdings/history, without imposing a backpack cap.
+	var needed := 36 + tools(str(account.get("role", ""))).size()
+	for count: Variant in account.get("inventory", {}).values(): needed += ceili(float(maxi(0, int(count))) / 64.0)
+	if layout.size() > maxi(needed, account.get("loadout", []).size()): return false
 	var seen: Dictionary = {}
 	for entry: Variant in layout:
 		if not entry is Dictionary: return false

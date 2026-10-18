@@ -89,13 +89,18 @@ func complete(task_id: String) -> bool:
  state.ledger.append({"number": state.sequence, "name": person.name, "task": task.description, "amount": task.fee})
  return true
 
-func public_state(include_test_accounts: bool = false) -> Dictionary:
+func public_state(include_test_accounts: bool = false, viewer_identity: String = "") -> Dictionary:
  var accounts: Dictionary = {}
  for identity: String in data().accounts:
   if not active.has(identity) and not (include_test_accounts and identity.contains(":test:")): continue
   var person: Dictionary = data().accounts[identity]
-  accounts[identity] = {"name": person.name, "money": person.money, "role": person.role, "busy": busy(identity), "missions": person.missions.duplicate(true), "upgrades": person.get("upgrades", {}).duplicate(true), "boat_hull": person.get("boat_hull", 100), "equipped": person.get("equipped", ""), "loadout": person.get("loadout", []).duplicate(true), "inventory": person.get("inventory", {}).duplicate(true)}
- return {"mission_goals": save.room_metadata.get("mission_goals", {}).duplicate(true), "personal_mode": ValleyPersonalRules.enabled(get_parent()), "owners": save.room_metadata.get("owners", {}).duplicate(true), "accounts": accounts, "fees": FEES.duplicate(), "ledger": data().ledger.slice(maxi(0, data().ledger.size() - 12)), "vault_money": inventory.money, "goods": inventory.resources.duplicate(true), "mystery": mystery().duplicate(true)}
+  accounts[identity] = {"name": person.name, "money": person.money, "role": person.role, "busy": busy(identity), "missions": person.missions.duplicate(true), "upgrades": person.get("upgrades", {}).duplicate(true), "boat_hull": person.get("boat_hull", 100), "equipped": person.get("equipped", "")}
+  if identity == viewer_identity:
+   accounts[identity].merge({"loadout": person.get("loadout", []).duplicate(true), "inventory": person.get("inventory", {}).duplicate(true)})
+ var storage: Dictionary = {}
+ for kind: String in ["crops", "wood", "dairy"]:
+  storage[kind] = {"used": inventory.storage_used(kind), "capacity": inventory.storage_capacity(kind), "reserved": inventory.storage_reserved(kind)}
+ return {"storage": storage, "mission_goals": save.room_metadata.get("mission_goals", {}).duplicate(true), "personal_mode": ValleyPersonalRules.enabled(get_parent()), "owners": save.room_metadata.get("owners", {}).duplicate(true), "accounts": accounts, "fees": FEES.duplicate(), "ledger": data().ledger.slice(maxi(0, data().ledger.size() - 12)), "vault_money": inventory.money, "goods": inventory.resources.duplicate(true), "mystery": mystery().duplicate(true)}
 
 const CLUES := {
  "farmer": "An old river mark lies beneath the paddy embankment.",

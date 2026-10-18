@@ -3,6 +3,8 @@ extends Node
 const Retro = preload("res://Scripts/Multiplayer/Client/valley_retro.gd")
 var client: ValleyClientUI
 var menu := ""
+var backpack_page := 0
+var storage_cell := Vector2i(-1, -1)
 var trade_view: TradeScreen
 var overlay: ColorRect
 var bar: HBoxContainer
@@ -171,6 +173,10 @@ func sync() -> void:
 	prompt.position = Vector2(16, size.y - 94)
 	prompt.size.x = size.x - 32
 
+func open_storage(cell: Vector2i) -> void:
+	storage_cell = cell
+	open_menu("Storage")
+
 func close_menu() -> void:
 	if is_instance_valid(trade_view):
 		trade_view.hide()
@@ -218,6 +224,10 @@ func open_menu(name: String) -> void:
 			else:
 				client.valley_action_board.open_actions()
 		"Backpack": backpack()
+		"Storage":
+			var screen := preload("res://Scripts/Multiplayer/Client/valley_storage_view.gd").new()
+			client.actions_body.add_child(screen)
+			screen.initialize(self, storage_cell)
 		"Wallet", "Village bank": banking(name)
 		"Missions":
 			text("Profession: " + ("Dairy Farmer" if role == "dairy" else role.capitalize()))
@@ -258,14 +268,22 @@ func slots(account: Dictionary) -> Array:
 	for tool: String in preload("res://Scripts/Multiplayer/valley_loadout.gd").tools(str(account.get("role", ""))): available.append({"id": tool, "offset": 0})
 	for id: String in account.get("inventory", {}):
 		for offset in range(0, int(account.inventory[id]), 64): available.append({"id": id, "offset": offset})
+	var remaining: Dictionary = {}
+	for entry: Dictionary in available: remaining[str(entry.id) + ":" + str(entry.offset)] = entry
 	var result: Array = []
+	var empty_slots: Array[int] = []
 	var saved: Array = account.get("loadout", [])
 	for entry: Variant in saved:
-		if entry is Dictionary and available.has(entry): result.append(entry); available.erase(entry)
-		else: result.append({})
+		var key := str(entry.get("id", "")) + ":" + str(int(entry.get("offset", 0))) if entry is Dictionary else ""
+		if remaining.has(key): result.append(remaining[key]); remaining.erase(key)
+		else: empty_slots.append(result.size()); result.append({})
+	var empty_index := 0
 	for entry: Dictionary in available:
-		var empty := result.find({})
-		if empty >= 0: result[empty] = entry
+		var key := str(entry.id) + ":" + str(entry.offset)
+		if not remaining.has(key): continue
+		if empty_index < empty_slots.size():
+			result[empty_slots[empty_index]] = entry
+			empty_index += 1
 		else: result.append(entry)
 	while result.size() < 36: result.append({})
 	return result
@@ -365,7 +383,15 @@ func backpack() -> void:
 	grid.add_theme_constant_override("h_separation", 3)
 	grid.add_theme_constant_override("v_separation", 3)
 	client.actions_body.add_child(grid)
-	for index in range(9, bindings.size()): grid.add_child(slot_button(index, false))
+	var pages := maxi(1, ceili(float(bindings.size() - 9) / 27.0))
+	backpack_page = clampi(backpack_page, 0, pages - 1)
+	if pages > 1:
+		text("Unlimited backpack · Page %s / %s" % [backpack_page + 1, pages])
+		var navigation := HBoxContainer.new()
+		client.actions_body.add_child(navigation)
+		navigation.add_child(make_button("Previous page", func(): backpack_page = maxi(0, backpack_page - 1); open_menu("Backpack")))
+		navigation.add_child(make_button("Next page", func(): backpack_page = mini(pages - 1, backpack_page + 1); open_menu("Backpack")))
+	for index in range(9 + backpack_page * 27, mini(bindings.size(), 9 + (backpack_page + 1) * 27)): grid.add_child(slot_button(index, false))
 	client.actions_body.add_child(HSeparator.new())
 	var hotbar := HBoxContainer.new()
 	hotbar.add_theme_constant_override("separation", 3)

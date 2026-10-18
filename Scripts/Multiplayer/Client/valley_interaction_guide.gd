@@ -77,6 +77,15 @@ func refresh_target() -> void:
 				target_cell = building.grid_position
 	var target: Building = grid.get_building(target_cell)
 	if not is_instance_valid(target):
+		var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
+		var closest := 7.0
+		for value: Variant in grid.occupied_positions.values():
+			if not preload("res://Scripts/Multiplayer/valley_storage.gd").is_storage(value) or own.is_empty(): continue
+			var point: Vector3 = value.global_position
+			var distance := Vector2(float(own.position[0]) - point.x, float(own.position[1]) - point.z).length()
+			if distance < closest and value.is_operational():
+				closest = distance; target = value; target_cell = value.grid_position
+	if not is_instance_valid(target):
 		outline.hide()
 		var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
 		var position: Array = own.get("position", [0.0, 0.0])
@@ -104,6 +113,8 @@ func describe(building: Building) -> Dictionary:
 	var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
 	if own.is_empty(): return {"text": "Waiting for player state", "allowed": false, "action": ""}
 	if not ValleyPersonalRules.near(client.world, own, building.grid_position, building.building_data.footprint): return {"text": title + " · Walk closer", "allowed": false, "action": ""}
+	if preload("res://Scripts/Multiplayer/valley_storage.gd").is_storage(building):
+		return {"text": title + " · F / click: STORE / TAKE" if building.is_operational() else title + " · Under construction", "allowed": building.is_operational(), "action": "storage"}
 	var account: Dictionary = client.game_interface.own()
 	var role: String = account.get("role", "")
 	var equipped: String = account.get("equipped", "")
@@ -141,6 +152,9 @@ func activate() -> void:
 		return
 	var description := describe(building)
 	if not bool(description.allowed): notify(description.text); return
+	if description.action == "storage":
+		client.game_interface.open_storage(building.grid_position)
+		return
 	client.request_id += 1
 	if atmosphere.audio!=null:
 		atmosphere.audio.interact.global_position=building.global_position

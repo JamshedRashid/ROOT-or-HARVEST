@@ -13,17 +13,17 @@ static func steps(account: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	match role:
 		"farmer":
-			result.append(step("Get field materials", "Wheat needs 1 personal wood and $50. Ask a Woodcutter, allocate village stock as creator, or collect wood before switching back to Farmer.", int(inventory.get("wood", 0)) > 0 or placed > 0 or collected > 0))
+			result.append(step("Get field materials", "Wheat needs 1 personal wood and $50. Approach a Woodshed, press F, choose TAKE and withdraw shared wood.", int(inventory.get("wood", 0)) > 0 or placed > 0 or collected > 0))
 			result.append(step("Place your first field", "Open Store > Fields. Aim at nearby clear land; the preview explains any missing requirement. Left click or Enter places it.", placed > 0))
 			result.append(step("Harvest a ready crop", "Equip the sickle. Look at a mature field and press F or left click. Produce goes into your backpack.", collected > 0))
 			result.append(step("Sell your first produce", "Open the coin icon for Trade Depot, choose your produce, then Sell. Boatman takes up to 10 goods per trip and credits your wallet when the sale finishes.", sold > 0))
 		"woodcutter":
 			result.append(step("Collect your first wood", "Equip the axe in slot 1. Approach a mature tree, aim at it and press F or left click.", collected > 0))
 			result.append(step("Collect three wood", "Ready trees regrow after chopping. Wood remains in your backpack when you switch professions.", collected >= 3))
-			result.append(step("Help the village", "Village bank > Donate selected goods moves your own wood into village storage. It does not duplicate it.", donated > 0))
+			result.append(step("Help the village", "Approach a Woodshed, press F and choose STORE. Select wood and a quantity or use Store All.", donated > 0))
 			result.append(step("Sell some wood", "Trade Depot (coin icon) > choose wood > Sell. Wait for Boatman to finish the sale. Keep personal wood for your own store purchases.", sold > 0))
 		"builder":
-			result.append(step("Get building materials", "Ask a Woodcutter for wood through the village stock. The creator can allocate existing stock in Village bank.", int(inventory.get("wood", 0)) > 0 or placed > 0))
+			result.append(step("Get building materials", "Approach a Woodshed and use TAKE to collect shared wood. Every profession can withdraw existing stock.", int(inventory.get("wood", 0)) > 0 or placed > 0))
 			result.append(step("Place a road or building", "Open Store. Buildings may need an adjacent road and Builder Hut; the preview names any blocker.", placed > 0))
 			result.append(step("Contribute to the treasury", "Village bank > Deposit moves your personal money into the shared treasury.", int(missions.get("deposited", 0)) > 0))
 		"dairy":

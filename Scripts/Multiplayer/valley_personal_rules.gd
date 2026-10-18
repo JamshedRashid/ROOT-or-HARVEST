@@ -178,6 +178,7 @@ static func transact(world: Node, person: Dictionary, action: String, item_id: S
 				boat.state = "LOADING"
 				boat.elapsed = 0
 			else:
+				if not preload("res://Scripts/Multiplayer/valley_storage.gd").deposit_role(item, str(wallet.role)): return "Only Farmers store crops; only Woodcutters store wood."
 				if not bank.can_store({item_id: amount}): return "Village storage is full."
 				bank.add_resource(item_id, amount)
 				wallet.missions["supplied:" + item_id] = int(wallet.missions.get("supplied:" + item_id, 0)) + amount

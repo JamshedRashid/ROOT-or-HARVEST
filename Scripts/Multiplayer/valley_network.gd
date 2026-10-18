@@ -140,12 +140,17 @@ func on_disconnected(id: int) -> void:
 func publish_world(code: String) -> void:
 	var room: Dictionary = rooms[code]
 	var state: Dictionary = room.world.get_node("SaveManager").capture_state()
-	state["valley"] = room.world.get_node("ValleyEconomy").public_state(local_testing)
-	state["valley"]["owner"] = room.world.get_node("SaveManager").room_metadata.get("owner", "")
-	state["valley"]["local_testing"] = local_testing
 	if state.is_empty(): return
+	# Host-only account records never belong in a replicated save snapshot.
+	state.get("room", {}).erase("economy")
 	for id: int in room.players:
-		if connected(id): world_snapshot.rpc_id(id, state)
+		if not connected(id): continue
+		var packet: Dictionary = state.duplicate(true)
+		packet["valley"] = room.world.get_node("ValleyEconomy").public_state(local_testing, str(room.players[id].identity))
+		packet.valley["owner"] = room.world.get_node("SaveManager").room_metadata.get("owner", "")
+		packet.valley["local_testing"] = local_testing
+		packet.valley["session_nonce"] = str(room.players[id].nonce)
+		world_snapshot.rpc_id(id, packet)
 
 func publish_players(code: String) -> void:
 	var room: Dictionary = rooms[code]
@@ -382,4 +387,21 @@ func request_seat(index: int) -> void:
 	person["y"]=at.y
 	person.direction=[0.0,0.0]
 	person["velocity"]=[0.0,0.0]
+	publish_players(code)
+
+@rpc("any_peer", "call_remote", "reliable")
+func storage_transfer(cell: Vector2i, storage_type: String, operation: String, item_id: String, amount: int, request_id: int, session_nonce: String) -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var code: String = membership[sender]
+	var room: Dictionary = rooms[code]
+	var person: Dictionary = room.players[sender]
+	if session_nonce != str(person.nonce) or request_id <= int(person.last_request):
+		action_reply.rpc_id(sender, "Storage: This request is stale or already handled. Refresh the menu.")
+		return
+	person.last_request = request_id
+	var message: String = preload("res://Scripts/Multiplayer/valley_storage.gd").transfer(room.world, person, cell, storage_type, operation, item_id, amount)
+	action_reply.rpc_id(sender, "Storage: " + message)
+	publish_world(code)
 	publish_players(code)
