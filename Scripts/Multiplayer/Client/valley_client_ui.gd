@@ -6,6 +6,8 @@ var library_body: VBoxContainer
 var lobby_form: VBoxContainer
 var remembered_room := ""
 var continue_code := ""
+var continue_button: Button
+var pending_shortcut: Dictionary = {}
 var joined_history_path := Library.HISTORY
 var temporary_test_history := ""
 var create_controls: Array[Control] = []
@@ -98,14 +100,18 @@ func _ready() -> void:
 	body.add_theme_constant_override("separation", 12)
 	lobby_scroll.add_child(body)
 	body.add_child(helper.label("HARVEST · Friends’ Valley", 23, helper.GREEN))
-	help = helper.label("Host a village on this Wi-Fi, or enter your host’s local IP and room code to join.", 15)
+	help = helper.label("Build a village together. Create, continue, or join a friend.", 15)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(help)
 	library_body = VBoxContainer.new()
 	body.add_child(library_body)
 	for title: String in ["Create New Village", "Continue Village", "Join Village", "Previously Joined Villages"]:
 		var choice := title
-		body.add_child(helper.button(title, func(): show_library(choice), true))
+		var main_button: Button = helper.button(title.to_upper(), func(): show_library(choice), true)
+		body.add_child(main_button)
+		if title == "Continue Village":
+			continue_button = main_button
+			continue_button.disabled = Library.latest_session(joined_history_path).is_empty()
 	lobby_form = VBoxContainer.new()
 	lobby_form.add_theme_constant_override("separation", 10)
 	body.add_child(lobby_form)
@@ -163,21 +169,20 @@ func _ready() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		actions.add_child(button)
 		join_controls.append(button)
-	status = helper.label("For Wi-Fi play, one Mac or PC selects Host on Wi-Fi. Friends enter its IP address and room code.", 14)
+	status = helper.label("Play together on the same Wi-Fi. Your progress stays saved.", 14)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(status)
 	var host_button: Button = helper.button("Host on Wi-Fi", start_lan_host, true)
 	body.add_child(host_button)
 	create_controls.append(host_button)
-	var test_button: Button = helper.button("Test valley alone · All six characters", start_local_test, true)
-	body.add_child(test_button)
-	create_controls.append(test_button)
-	body.add_child(helper.button("Back to world selection", leave))
-	body.add_child(helper.button("Settings", gameplay_settings.open))
 	status.reparent(lobby_form.get_parent())
 	lobby_form.hide()
-	var menu_back: Button = helper.button("Back to world selection", leave)
+	var menu_back: Button = helper.button("BACK TO WORLD SELECTION", leave)
 	(lobby_form.get_parent() as VBoxContainer).add_child(menu_back)
+	var lobby_body := lobby_form.get_parent()
+	lobby_body.move_child(library_body, lobby_body.get_child_count() - 1)
+	lobby_body.move_child(menu_back, 6)
+	lobby_body.move_child(library_body, 7)
 	hud = VBoxContainer.new()
 	hud.add_theme_constant_override("separation", 6)
 	hud_panel = PanelContainer.new()
@@ -296,9 +301,14 @@ func refresh_room() -> void:
 	if network.local_room.is_empty(): return
 	if remembered_room != network.local_room and network.latest.has("world"):
 		remembered_room = network.local_room
-		if not lan_hosting and not network.connection_address.is_empty():
-			if not Library.remember({"code": network.local_room, "address": network.connection_address, "port": network.connection_port, "nickname": nickname.text, "name": network.latest.world.get("room", {}).get("name", network.local_room), "joined_at": Time.get_unix_time_from_system()}, joined_history_path):
-				status.text = "Joined, but connection history could not be saved."
+		if lan_hosting or (local_server == null and not network.connection_address.is_empty()):
+			var entry := {"mode": "host" if lan_hosting else "guest", "code": network.local_room, "address": network.connection_address, "port": network.connection_port, "nickname": nickname.text, "name": network.latest.world.get("room", {}).get("name", network.local_room), "joined_at": Time.get_unix_time_from_system()}
+			if not Library.record_play(entry, joined_history_path):
+				status.text = "Connected, but Continue details could not be saved. Check free disk space."
+			continue_button.disabled = Library.latest_session(joined_history_path).is_empty()
+			if not lan_hosting and not Library.shortcuts(joined_history_path).any(func(item: Dictionary): return item.code == entry.code):
+				pending_shortcut = entry
+				offer_shortcut.call_deferred()
 	panel.hide()
 	hud_panel.show()
 	hud.show()
@@ -581,7 +591,7 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	if not temporary_test_history.is_empty():
-		for suffix: String in ["", ".bak", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_test_history + suffix))
+		for suffix: String in ["", ".bak", ".tmp", ".menu", ".menu.bak", ".menu.tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_test_history + suffix))
 	get_tree().auto_accept_quit = previous_quit
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	stop_local_test()
@@ -676,28 +686,89 @@ func show_library(choice: String) -> void:
 	if choice == "Join Village":
 		status.text = "Enter the host's Wi-Fi address and room code, then Join valley."
 		return
-	var entries: Array = Library.hosted() if choice == "Continue Village" else Library.history(joined_history_path)
+	if choice == "Continue Village":
+		var previous := Library.latest_session(joined_history_path)
+		if previous.is_empty():
+			continue_button.disabled = true
+			status.text = "No previous village is available yet. Create or join a village first."
+			return
+		resume_entry(previous)
+		return
+	var entries := Library.shortcuts(joined_history_path)
 	var heading := Label.new()
-	heading.text = "No saved villages yet." if entries.is_empty() else "Choose a village to continue." if choice == "Continue Village" else "Host must be online. If its Wi-Fi address changes, join using the new address."
+	heading.text = "No saved shortcuts yet. Join a village to save one." if entries.is_empty() else "%d / 6 saved villages. The host must be online." % entries.size()
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	library_body.add_child(heading)
 	for entry: Dictionary in entries:
 		var selected := entry.duplicate(true)
-		var button := Button.new()
-		button.text = str(entry.get("name", entry.code)) + (" · " + str(entry.address) if entry.has("address") else "")
-		button.custom_minimum_size.y = 48
-		button.clip_text = true
-		button.tooltip_text = button.text + " · " + str(entry.code)
-		button.disabled = not bool(entry.get("valid", true))
-		button.pressed.connect(func():
-			room_code.text = selected.code
-			remembered_room = ""
-			if choice == "Continue Village":
-				continue_code = selected.code
-				start_lan_host()
-			else:
-				address.text = selected.address
-				host_port = int(selected.port)
-				nickname.text = selected.get("nickname", "Villager")
-				connect_room(false))
-		library_body.add_child(button)
+		var row := HBoxContainer.new()
+		library_body.add_child(row)
+		var label := Label.new()
+		label.text = str(entry.get("name", entry.code))
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.clip_text = true
+		label.tooltip_text = label.text
+		row.add_child(label)
+		var join := Button.new()
+		join.text = "JOIN"
+		join.custom_minimum_size = Vector2(100, 44)
+		join.pressed.connect(func(): resume_entry(selected))
+		row.add_child(join)
+		var remove := Button.new()
+		remove.text = "REMOVE"
+		remove.custom_minimum_size = Vector2(120, 44)
+		remove.pressed.connect(func(): confirm_remove(selected))
+		row.add_child(remove)
+
+func resume_entry(entry: Dictionary) -> void:
+	room_code.text = str(entry.code)
+	nickname.text = str(entry.get("nickname", "Villager"))
+	host_port = int(entry.get("port", 24777))
+	if entry.get("mode", "guest") == "host":
+		if not Library.valid_entry(entry):
+			status.text = "This saved village could not be opened. Its world data has not been changed."
+			return
+		continue_code = str(entry.code)
+		village_title.text = str(entry.get("name", "My Village"))
+		start_lan_host()
+	else:
+		address.text = str(entry.address)
+		connect_room(false)
+		status.text = "Connecting to " + str(entry.get("name", entry.code)) + ". The host must have the village open."
+
+func confirm_remove(entry: Dictionary, after: Callable = Callable()) -> void:
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "Remove shortcut?"
+	dialog.dialog_text = "Remove " + str(entry.get("name", entry.code)) + " from quick join?\nYour village and player progress will stay saved."
+	dialog.ok_button_text = "REMOVE SHORTCUT"
+	root_control.add_child(dialog)
+	dialog.theme = root_control.theme
+	dialog.confirmed.connect(func():
+		if not Library.remove_shortcut(str(entry.code), joined_history_path):
+			status.text = "Could not remove shortcut. Please try again."
+		elif after.is_valid(): after.call()
+		else: show_library("Previously Joined Villages")
+		dialog.queue_free())
+	dialog.canceled.connect(dialog.queue_free)
+	dialog.popup_centered(Vector2i(620, 180))
+
+func offer_shortcut() -> void:
+	if not session_active() or pending_shortcut.is_empty(): return
+	game_interface.open_menu("Save village shortcut")
+	game_interface.text("Save this village for quick joining later?")
+	game_interface.text("Your progress is saved by the host whether or not you save a shortcut.")
+	if Library.shortcuts(joined_history_path).size() >= Library.LIMIT:
+		game_interface.text(Library.FULL_MESSAGE)
+		for entry: Dictionary in Library.shortcuts(joined_history_path):
+			var selected := entry.duplicate(true)
+			game_interface.client.actions_body.add_child(game_interface.make_button("REMOVE " + str(entry.get("name", entry.code)), func(): confirm_remove(selected, offer_shortcut)))
+	game_interface.client.actions_body.add_child(game_interface.make_button("NOT NOW", game_interface.close_menu))
+	var save_button: Button = game_interface.make_button("SAVE SHORTCUT", func():
+		var error := Library.save_shortcut(pending_shortcut, joined_history_path)
+		if error.is_empty():
+			pending_shortcut = {}
+			game_interface.close_menu()
+		else:
+			game_interface.text(error))
+	save_button.disabled = Library.shortcuts(joined_history_path).size() >= Library.LIMIT
+	actions_body.add_child(save_button)

@@ -5,9 +5,10 @@ var code := "lan-save-test-" + Crypto.new().generate_random_bytes(6).hex_encode(
 var token := Crypto.new().generate_random_bytes(32).hex_encode()
 var original_solo := ""
 var guest_history := "user://friends_valley/guest-rejoin-test-" + code + ".json"
+var host_history := guest_history + ".host"
 var guest_branch: Node
 
-func guest() -> ValleyNetwork:
+func guest(continue_latest: bool = false) -> ValleyNetwork:
 	guest_branch = Node.new()
 	guest_branch.name = "GuestBranch"
 	root.add_child(guest_branch)
@@ -22,12 +23,12 @@ func guest() -> ValleyNetwork:
 	ui.joined_history_path = guest_history
 	ui.host_port = 24852
 	ui.nickname.text = "Guest"
-	if FileAccess.file_exists(guest_history):
+	if continue_latest:
+		ui.show_library("Continue Village")
+	elif not Library.shortcuts(guest_history).is_empty():
 		ui.show_library("Previously Joined Villages")
-		for child: Node in ui.library_body.get_children():
-			if child is Button:
-				child.pressed.emit()
-				break
+		var join: Button = ui.library_body.get_child(1).get_child(1)
+		join.pressed.emit()
 	else:
 		ui.address.text = "127.0.0.1"
 		ui.room_code.text = code
@@ -56,12 +57,14 @@ func launch(resume: bool, title: String = "Test Golden Fields") -> ValleyNetwork
 	client.identity_token = token
 	root.add_child(client)
 	var ui: ValleyClientUI = client.get_node("ClientUI")
+	ui.joined_history_path = host_history
 	ui.host_port = 24852
 	ui.village_title.text = title
 	ui.room_code.text = code if resume else ""
 	# New creation uses a generated room code; continuation explicitly selects a save.
-	if resume: ui.continue_code = code
-	ui.start_lan_host()
+	if resume:
+		ui.show_library("Continue Village")
+	else: ui.start_lan_host()
 	return client
 
 func stop(client: ValleyNetwork) -> void:
@@ -129,7 +132,10 @@ func run() -> void:
 	var remote := guest()
 	await wait_join(remote)
 	check(remote.local_room == code, "a separate guest joins the resumed host")
-	check(Library.history(guest_history).size() == 1, "successful guest UI connection remembers the village locally")
+	var guest_ui: ValleyClientUI = remote.get_node("ClientUI")
+	check(Library.latest_session(guest_history).get("code") == code and Library.shortcuts(guest_history).is_empty(), "guest Continue is remembered independently of optional shortcuts")
+	check(Library.save_shortcut(Library.latest_session(guest_history), guest_history).is_empty(), "explicitly save a confirmed guest shortcut")
+	guest_ui.game_interface.close_menu()
 	var guest_id := "b".repeat(64).sha256_text()
 	var guest_account: Dictionary = authoritative.get_node("ValleyEconomy").data().accounts[guest_id]
 	guest_account.money = 23456
@@ -139,6 +145,23 @@ func run() -> void:
 	await wait_join(remote)
 	guest_account = authoritative.get_node("ValleyEconomy").data().accounts[guest_id]
 	check(remote.local_room == code and int(guest_account.money) == 23456 and int(guest_account.inventory.wheat) == 19, "one-click Previously Joined rejoin restores the same account without duplicate money or items")
+	var removed_ui: ValleyClientUI = remote.get_node("ClientUI")
+	var world_before_remove := FileAccess.get_file_as_string(save.save_path)
+	check(Library.remove_shortcut(code, guest_history) and FileAccess.get_file_as_string(save.save_path) == world_before_remove, "removing shortcut never writes or deletes the world save")
+	await stop_guest(remote)
+	remote = guest()
+	await wait_join(remote)
+	guest_account = authoritative.get_node("ValleyEconomy").data().accounts[guest_id]
+	removed_ui = remote.get_node("ClientUI")
+	await process_frame
+	check(remote.local_room == code and int(guest_account.money) == 23456 and int(guest_account.inventory.wheat) == 19, "manual rejoin after removal restores inventory and money")
+	check(Library.shortcuts(guest_history).is_empty() and removed_ui.pending_shortcut.get("code") == code, "removed shortcut is offered for saving again without automatically adding it")
+	check(Library.save_shortcut(removed_ui.pending_shortcut, guest_history).is_empty(), "save shortcut again after manual rejoin")
+	await stop_guest(remote)
+	remote = guest(true)
+	await wait_join(remote)
+	guest_account = authoritative.get_node("ValleyEconomy").data().accounts[guest_id]
+	check(remote.local_room == code and int(guest_account.money) == 23456 and int(guest_account.inventory.wheat) == 19, "fresh guest UI Continue restores latest village and saved account in one click")
 	await stop_guest(remote)
 	var original_path: String = save.save_path
 	save.save_path = "user://missing-save-test-directory/blocked.json"
@@ -161,6 +184,7 @@ func run() -> void:
 	var path := Library.ROOT + code + ".json"
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string("interrupted write fixture"); file.close()
+	Library.record_play({"mode": "host", "code": code, "port": 24852}, host_history)
 	client = launch(true)
 	await wait_join(client)
 	check(client.local_room == code, "recover corrupt primary from backup when reopening")
@@ -181,8 +205,9 @@ func run() -> void:
 	offline.close(); offline.queue_free()
 	check(not FileAccess.file_exists("user://savegame.json") or FileAccess.get_file_as_string("user://savegame.json") == original_solo, "Friends create, continue and recovery leave Solo save unchanged")
 	for suffix: String in ["", ".bak", ".bak2", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix))
-	for suffix: String in ["", ".bak", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(guest_history + suffix))
+	for suffix: String in ["", ".bak", ".tmp", ".menu", ".menu.bak", ".menu.tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(guest_history + suffix))
 	await process_frame
 	await process_frame
+	for suffix: String in ["", ".bak", ".tmp", ".menu", ".menu.bak", ".menu.tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(host_history + suffix))
 	print("FRIENDS SAVE CONTINUE RESULT: %d failures" % failures)
 	quit(1 if failures else 0)
