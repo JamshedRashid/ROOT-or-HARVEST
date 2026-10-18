@@ -11,6 +11,7 @@ func refresh_replica(data: Dictionary) -> void:
 	var save: Node = ctx.world.get_node("SaveManager")
 	save.load_inventory(data)
 	ctx.world.get_node("DayNightCycle").restore(data.get("day_cycle", {}))
+	ctx.world.get_node("WorldAtmosphere").restore(data.get("atmosphere", {}))
 	ctx.world.get_node("BuildingPlacement").update_all_crop_speeds()
 	save.room_metadata = data.get("room", {}).duplicate(true)
 	ctx.world.get_node("TradeBoat").restore(data.get("boat", {}))

@@ -67,7 +67,7 @@ func refresh_target() -> void:
 		var building: Building = value
 		seen[building.get_instance_id()] = true
 		var first := grid.grid_to_world(building.grid_position)
-		var extent := Vector3(building.building_data.footprint.x * grid.cell_size, maxf(0.2 if building.building_data.is_road else 1.0, building.building_data.preview_size.y), building.building_data.footprint.y * grid.cell_size)
+		var extent := Vector3(building.building_data.footprint.x * grid.cell_size, maxf(0.2 if building.building_data.is_road else 1.0, float(building.get_meta("visual_height", building.building_data.preview_size.y))), building.building_data.footprint.y * grid.cell_size)
 		var low := Vector3(first.x - grid.cell_size / 2, client.world.get_node("FarmWork").height(), first.z - grid.cell_size / 2)
 		var hit: Variant = AABB(low, extent).intersects_ray(origin, direction)
 		if hit is Vector3:
@@ -76,7 +76,13 @@ func refresh_target() -> void:
 				nearest = distance
 				target_cell = building.grid_position
 	var target: Building = grid.get_building(target_cell)
-	if not is_instance_valid(target): outline.hide(); return
+	if not is_instance_valid(target):
+		outline.hide()
+		var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
+		var position: Array = own.get("position", [0.0, 0.0])
+		if int(own.get("motion", {}).get("seat", -1))>=0: target_hint="F Stand up · WASD to leave seat"
+		elif client.world.get_node("WorldAtmosphere").nearest_seat(Vector3(position[0], 0, position[1]))>=0: target_hint="F Sit and enjoy the view"
+		return
 	client.selected_cell = target_cell
 	var description := describe(target)
 	target_hint = description.text
@@ -110,6 +116,14 @@ func describe(building: Building) -> Dictionary:
 
 func activate() -> void:
 	if not client.session_active() or not client.game_interface.menu.is_empty() or client.gameplay_settings.opened(): return
+	var own_id := str(client.network.multiplayer.get_unique_id())
+	var own: Dictionary = client.network.latest.get("players", {}).get(own_id, {})
+	var position: Array = own.get("position", [0.0, 0.0])
+	var atmosphere: Node3D = client.world.get_node("WorldAtmosphere")
+	var seat: int = atmosphere.nearest_seat(Vector3(position[0], float(own.get("motion", {}).get("y", 0.0)), position[1]))
+	if int(own.get("motion", {}).get("seat", -1))>=0 or seat>=0:
+		client.network.request_seat.rpc_id(1, seat)
+		return
 	client.network.swing_arm.rpc_id(1)
 	client.controller.swing = 0.35
 	refresh_target()
@@ -121,6 +135,9 @@ func activate() -> void:
 	var description := describe(building)
 	if not bool(description.allowed): notify(description.text); return
 	client.request_id += 1
+	if atmosphere.audio!=null:
+		atmosphere.audio.interact.global_position=building.global_position
+		atmosphere.audio.interact.play()
 	if description.action == "care": client.network.use_tool.rpc_id(1, building.grid_position, client.request_id)
 	else: client.network.request_gather.rpc_id(1, building.grid_position, client.request_id)
 

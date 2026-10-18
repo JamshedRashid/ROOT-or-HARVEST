@@ -28,7 +28,8 @@ static func box(parent: Node3D, at: Vector3, size: Vector3, color: Color) -> Mes
 static func hut(parent: Node3D, center: Vector3, width: float, color: Color, roof_color: Color = Color("ab6548")) -> void:
 	box(parent, center + Vector3(0, 1.2, 0), Vector3(width, 2.4, 2.9), color)
 	box(parent, center + Vector3(0, 0.9, 1.46), Vector3(0.75, 1.8, 0.05), Color("423d31"))
-	box(parent, center + Vector3(-width * 0.31, 1.55, 1.48), Vector3(0.55, 0.65, 0.08), Color("325d61"))
+	var window := box(parent, center + Vector3(-width * 0.31, 1.55, 1.48), Vector3(0.55, 0.65, 0.08), Color("325d61"))
+	window.add_to_group("night_windows")
 	for side: float in [-1.0, 1.0]:
 		var roof := box(parent, center + Vector3(0, 2.8, side * 0.8), Vector3(width + 0.5, 0.15, 1.9), roof_color)
 		roof.rotation.x = side * 0.42

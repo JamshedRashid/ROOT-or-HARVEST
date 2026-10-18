@@ -272,6 +272,7 @@ func player_input(sequence: int, direction: Vector2, yaw: float, sprint: bool, s
 	person["sprint"] = sprint
 	person["sneak"] = sneak
 	person["jump"] = jump
+	if direction.length_squared()>0.01 or jump: person.erase("seat")
 	person["last_movement"] = Time.get_ticks_msec()
 
 func _physics_process(delta: float) -> void:
@@ -332,3 +333,29 @@ func equip_offhand(use_left: bool) -> void:
 	account["offhand"] = use_left
 	if not room.world.get_node("SaveManager").save_game(): account["offhand"] = previous
 	publish_players(str(membership[sender]))
+
+@rpc("any_peer", "call_remote", "reliable")
+func request_seat(index: int) -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var code: String = membership[sender]
+	var room: Dictionary = rooms[code]
+	var person: Dictionary = room.players[sender]
+	if int(person.get("seat", -1)) >= 0:
+		person.erase("seat")
+		publish_players(code)
+		return
+	var atmosphere: Node3D = room.world.get_node("WorldAtmosphere")
+	if index<0 or index>=atmosphere.terrain.seats.size(): return
+	var at: Vector3 = atmosphere.terrain.seats[index]
+	if Vector2(person.position[0]-at.x,person.position[1]-at.z).length()>3.0: return
+	for other: Dictionary in room.players.values():
+		if int(other.get("seat",-1))==index: return
+	person["seat"]=index
+	person["yaw"]=-PI/2 if index<2 else 0.0
+	person.position=[at.x,at.z]
+	person["y"]=at.y
+	person.direction=[0.0,0.0]
+	person["velocity"]=[0.0,0.0]
+	publish_players(code)

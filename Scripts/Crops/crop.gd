@@ -50,8 +50,11 @@ func _process(delta: float) -> void:
 		push_error("Crop growth time must be greater than 0.")
 		return
 
+	var rain_bonus: float = 1.0
+	var atmosphere: Node3D = get_parent().get_node_or_null("WorldAtmosphere")
+	if atmosphere != null and get_parent().get_node("SaveManager").authoritative: rain_bonus += 0.1 * atmosphere.rain
 	growth_progress += (
-		delta
+		delta * rain_bonus
 		* growth_speed
 		/ crop_data.growth_time
 	)

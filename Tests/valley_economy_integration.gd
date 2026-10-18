@@ -23,6 +23,7 @@ func run() -> void:
   node.path.clear()
   node.state = "RESTING"
   node.at_home = true
+ save.room_metadata["starting_balances"] = {"player": 0, "village": 5000}
  economy.register("alice", "Alice")
  economy.register("bob", "Bob")
  check(economy.choose_role("alice", "farmer").begins_with("Profession selected"), "first character selects farmer")

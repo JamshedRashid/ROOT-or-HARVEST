@@ -184,6 +184,8 @@ func select_building(data: BuildingData) -> void:
 	placement_mode_active = true
 	
 	selected_building_size = data.preview_size
+	if not data.is_road and data.building_type not in ["crop", "pond", "cow", "goat", "chicken"]:
+		selected_building_size.y = maxf(selected_building_size.y, preload("res://Scripts/World/world_visuals.gd").height_for(data))
 	selected_building_color = data.preview_color
 	selected_building_footprint = data.footprint
 

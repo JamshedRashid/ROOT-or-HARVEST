@@ -6,10 +6,17 @@ const JUMP_SPEED := 8.0
 
 static func clear_at(work: FarmWork, point: Vector3) -> bool:
 	for offset: Vector2 in [Vector2.ZERO, Vector2(RADIUS, RADIUS), Vector2(-RADIUS, RADIUS), Vector2(RADIUS, -RADIUS), Vector2(-RADIUS, -RADIUS)]:
-		if not work.walkable(work.grid.world_to_grid(point + Vector3(offset.x, 0, offset.y))): return false
+		var candidate := point + Vector3(offset.x, 0, offset.y)
+		var cell := work.grid.world_to_grid(candidate)
+		if work.grid.is_inside_grid(cell):
+			if not work.walkable(cell): return false
+		elif not work.get_parent().get_node("WorldAtmosphere").terrain.walkable_point(candidate): return false
 	return true
 
 static func floor_height(world: Node3D, point: Vector3) -> float:
+	var terrain: Node3D = world.get_node("WorldAtmosphere").terrain
+	var grid: GridManager = world.get_node("GridManager")
+	if is_instance_valid(terrain) and not grid.is_inside_grid(grid.world_to_grid(point)): return terrain.height_at(point.x, point.z)
 	var ground: Node = world.get_node("GroundBody")
 	var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 4, point - Vector3.UP * 8)
 	var hit := world.get_world_3d().direct_space_state.intersect_ray(query)
@@ -18,6 +25,11 @@ static func floor_height(world: Node3D, point: Vector3) -> float:
 
 static func step(world: Node3D, person: Dictionary, delta: float, base_speed: float) -> void:
 	var work: FarmWork = world.get_node("FarmWork")
+	if int(person.get("seat", -1))>=0:
+		person["velocity"]=[0.0,0.0]
+		person["grounded"]=true
+		person["processed_input"]=int(person.get("input_sequence",0))
+		return
 	var point := Vector3(float(person.position[0]), float(person.get("y", work.height())), float(person.position[1]))
 	var direction := Vector2(float(person.direction[0]), float(person.direction[1])).limit_length()
 	var sneak := bool(person.get("sneak", false))
@@ -66,6 +78,6 @@ static func step(world: Node3D, person: Dictionary, delta: float, base_speed: fl
 
 static func snapshot(person: Dictionary) -> Dictionary:
 	var result := {}
-	for key: String in ["y", "air", "vertical", "velocity", "grounded", "sneak", "running", "yaw", "swing", "processed_input", "jump_held"]:
+	for key: String in ["y", "air", "vertical", "velocity", "grounded", "sneak", "running", "yaw", "swing", "processed_input", "jump_held", "seat"]:
 		if person.has(key): result[key] = person[key]
 	return result

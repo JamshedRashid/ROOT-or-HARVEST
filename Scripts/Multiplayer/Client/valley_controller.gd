@@ -31,6 +31,7 @@ func apply_mouse_mode() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if gameplay and wants_mouse_lock() else Input.MOUSE_MODE_VISIBLE
 
 func movement_yaw(movement: Vector3) -> float:
+	if int(predicted.get("seat", -1))>=0: return float(predicted.get("yaw", client.camera_yaw))
 	if camera_follow or client.camera_mode == 1: return client.camera_yaw
 	if movement.length_squared() > 0.001: return atan2(-movement.x, -movement.z)
 	return float(predicted.get("yaw", client.camera_yaw))
@@ -67,6 +68,7 @@ func apply_command(state: Dictionary, command: Dictionary) -> void:
 	state["sprint"] = command.sprint
 	state["sneak"] = command.sneak
 	state["jump"] = command.jump
+	if command.direction.length_squared()>0.01 or command.jump: state.erase("seat")
 	state["input_sequence"] = command.seq
 
 func physics(delta: float) -> void:
@@ -112,6 +114,11 @@ func render(delta: float) -> void:
 		var state := "WALKING" if speed > 0.1 else "IDLE"
 		avatar.pose(state, delta * (1.45 if bool(motion.get("running", false)) else 0.45 if bool(motion.get("sneak", false)) else 1), 0, {})
 		avatar.stool.hide()
+		if int(motion.get("seat", -1))>=0:
+			avatar.left_leg.rotation.x=-PI/2
+			avatar.right_leg.rotation.x=-PI/2
+			avatar.left_knee.rotation.x=PI/2
+			avatar.right_knee.rotation.x=PI/2
 		avatar.rig.position.y -= 0.35 if bool(motion.get("sneak", false)) else 0
 		if bool(motion.get("sneak", false)):
 			avatar.torso.rotation.x = 0.15

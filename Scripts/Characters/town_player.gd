@@ -10,6 +10,7 @@ var look_drag := false
 var management_camera: Dictionary = {}
 var first_person_arm: Node3D
 var walk_mode := false
+var scenic_seat := -1
 var avatar: VoxelFarmer
 var controls: VBoxContainer
 var toggle: Button
@@ -97,6 +98,11 @@ func toggle_walk() -> void:
  layout()
 
 func ensure_clear() -> void:
+ if not grid.is_inside_grid(grid.world_to_grid(global_position)):
+  var terrain: Node3D = get_parent().get_node("WorldAtmosphere").terrain
+  if is_instance_valid(terrain) and terrain.walkable_point(global_position):
+   global_position.y = terrain.height_at(global_position.x, global_position.z)
+   return
  if work.walkable(grid.world_to_grid(global_position)):
   global_position.y = work.height()
   return
@@ -115,11 +121,21 @@ func ensure_clear() -> void:
 
 func can_stand(at: Vector3) -> bool:
  for offset: Vector3 in [Vector3.ZERO, Vector3(0.35, 0, 0), Vector3(-0.35, 0, 0), Vector3(0, 0, 0.35), Vector3(0, 0, -0.35)]:
-  if not work.walkable(grid.world_to_grid(at + offset)):
-   return false
+  var candidate := at + offset
+  var cell := grid.world_to_grid(candidate)
+  if grid.is_inside_grid(cell):
+   if not work.walkable(cell): return false
+  elif not get_parent().get_node("WorldAtmosphere").terrain.walkable_point(candidate): return false
  return true
 
 func move_screen(direction: Vector2, delta: float) -> void:
+ if scenic_seat>=0:
+  if direction.length_squared()>0.01: scenic_seat=-1
+  else:
+   avatar.pose("IDLE", delta, 0, {})
+   avatar.left_leg.rotation.x=-PI/2
+   avatar.right_leg.rotation.x=-PI/2
+   return
  var camera: Camera3D = $"../CameraPivot/MainCamera"
  var right := camera.global_basis.x
  right.y = 0
@@ -133,6 +149,8 @@ func move_screen(direction: Vector2, delta: float) -> void:
   if can_stand(next): global_position = next
   next = global_position + Vector3(0, 0, change.z)
   if can_stand(next): global_position = next
+ if not grid.is_inside_grid(grid.world_to_grid(global_position)):
+  global_position.y = get_parent().get_node("WorldAtmosphere").terrain.height_at(global_position.x, global_position.z)
  if velocity.length_squared() > 0.01:
   rotation.y = atan2(velocity.x, velocity.z)
  avatar.pose("WALKING" if velocity.length_squared() > 0.01 else "IDLE", delta, 0, {})
@@ -172,6 +190,19 @@ func nearest_building() -> Building:
 
 func interact() -> void:
  interact_button.release_focus()
+ var atmosphere: Node3D = get_parent().get_node("WorldAtmosphere")
+ if not walk_mode or not camera_controls_free(): return
+ if scenic_seat>=0:
+  scenic_seat=-1
+  ui.notify("Standing up")
+  return
+ var nearby_seat: int = atmosphere.nearest_seat(global_position)
+ if walk_mode and camera_controls_free() and nearby_seat>=0:
+  scenic_seat=nearby_seat
+  global_position=atmosphere.terrain.seats[scenic_seat]
+  rotation.y=PI/2 if scenic_seat<2 else PI
+  ui.notify("Enjoy the view · F or movement to stand")
+  return
  if not walk_mode or ui.overlay.visible: return
  var building := nearest_building()
  if global_position.distance_to($"../TradeBoat".home_position) < 11.0 and building == null:
@@ -180,6 +211,9 @@ func interact() -> void:
  if building == null:
   ui.notify("Walk beside a field, home or workshop to interact.")
   return
+ if atmosphere.audio!=null:
+  atmosphere.audio.interact.global_position=building.global_position
+  atmosphere.audio.interact.play()
  ui.placement.has_inspection = true
  ui.placement.inspected_cell = building.grid_position
  ui.placement.inspected_building = building
@@ -311,6 +345,11 @@ func restore(data: Dictionary) -> void:
   restored_position = work.world(Vector2i(6, 11))
  var low := work.world(Vector2i.ZERO)
  var high := work.world(grid.grid_dimensions - Vector2i.ONE)
+ var terrain: Node3D = get_parent().get_node("WorldAtmosphere").terrain
+ if is_instance_valid(terrain) and terrain.walkable_point(restored_position):
+  has_restored_position = true
+  if is_node_ready(): initialize()
+  return
  restored_position.x = clampf(restored_position.x, low.x, high.x)
  restored_position.z = clampf(restored_position.z, low.z, high.z)
  has_restored_position = true

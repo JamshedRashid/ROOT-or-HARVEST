@@ -122,14 +122,14 @@ func update_preview(pointer: Vector2 = Vector2.INF) -> void:
 
 	ctx.current_world_position = Vector3(
 		snapped_position.x + footprint_offset_x,
-		hit_position.y + building_y,
+		hit_position.y + (ctx.selected_building_data.preview_size.y / 2.0 if ctx.selected_building_data != null else building_y),
 		snapped_position.z + footprint_offset_z
 	)
 
 	# global_position keeps placement correct even if this
 	# BuildingPlacement node is moved later.
 	ctx.preview_building.global_position = (
-		ctx.current_world_position
+		ctx.current_world_position + Vector3(0, building_y - (ctx.selected_building_data.preview_size.y / 2.0 if ctx.selected_building_data != null else building_y), 0)
 	)
 
 	ctx.current_position_is_valid = (
@@ -174,4 +174,3 @@ func update_preview_color() -> void:
 # --------------------------------------------------
 # PLACING BUILDINGS
 # --------------------------------------------------
-

@@ -42,7 +42,8 @@ func _process(delta: float) -> void:
 	update_visual()
 
 func update_visual() -> void:
-	canopy.scale = Vector3.ONE * maxf(0.1, growth_progress) * visual_size
+	canopy.scale = Vector3(1.0, 3.0 + fposmod(grid_position.x * 0.17 + grid_position.y * 0.13, 0.6), 1.0) * maxf(0.1, growth_progress) * visual_size
+	set_meta("visual_height", 10.0 * visual_size)
 	canopy.rotation.z = sin(cut_phase * TAU * 4.0) * 0.05
 
 func ready_for_wood() -> bool:

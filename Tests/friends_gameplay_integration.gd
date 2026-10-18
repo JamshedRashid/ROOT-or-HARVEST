@@ -101,7 +101,7 @@ func run() -> void:
 	var boundary: Vector3 = grid.ground.to_global(Vector3(grid.ground_size.x / 2, 0, 0))
 	var edge := {"position": [boundary.x - 1, origin.z], "direction": [1, 0], "sneak": true}
 	for tick in range(120): Motion.step(room.world, edge, 1.0 / 60, 7)
-	check(edge.position[0] <= boundary.x - Motion.RADIUS + 0.001, "Character radius cannot leave village ledge")
+	check(edge.position[0] <= boundary.x + 1.0 - Motion.RADIUS + 0.001, "Character radius cannot enter the ocean beyond the shoreline")
 	# Water care reuses existing wells and crop resources, with host-owned mutations.
 	var farmer: Dictionary = room.players[host.multiplayer.get_unique_id()]
 	var well: Building = grid.get_building(Vector2i(20, 15))

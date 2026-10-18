@@ -7,6 +7,7 @@ const TIMING_VERSION := 2
 @export var enabled: bool = true
 var day_fraction: float = 0.25
 var day: int = 1
+var shadows_allowed: bool = true
 var refresh_remaining := 0.0
 var sun: DirectionalLight3D
 var environment: Environment
@@ -40,7 +41,7 @@ func apply_lighting() -> void:
 	sun.look_at_from_position(above * 100, Vector3.ZERO, Vector3.UP)
 	sun.light_color = Color("95b5df").lerp(warm, brightness)
 	sun.light_energy = lerpf(0.18, 1.0, brightness)
-	sun.shadow_enabled = sunlight() > 0.04
+	sun.shadow_enabled = sunlight() > 0.04 and shadows_allowed
 	environment.ambient_light_color = Color("899bb8").lerp(Color("dfaa7c").lerp(Color("c7d6ba"), noon), brightness)
 	environment.ambient_light_energy = lerpf(0.42, 0.65, brightness)
 	environment.background_color = Color("263c61").lerp(Color("d5a078").lerp(Color("c7d6ba"), noon), brightness)

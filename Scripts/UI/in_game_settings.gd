@@ -67,6 +67,23 @@ func _ready() -> void:
 	master_slider = audio_control(body, "Overall volume", "master_volume", 100.0)
 	music_slider = audio_control(body, "Music", "music_volume", 80.0)
 	sfx_slider = audio_control(body, "Sound effects", "sfx_volume", 80.0)
+	for category: String in ["Music", "SFX"]:
+		var enabled_toggle := CheckButton.new()
+		enabled_toggle.text = "Music enabled" if category == "Music" else "Sound effects enabled"
+		var key := category.to_lower() + "_enabled"
+		enabled_toggle.button_pressed = bool(GameSettings.read("audio", key, true))
+		body.add_child(enabled_toggle)
+		enabled_toggle.toggled.connect(func(value: bool):
+			preference("audio", key, value)
+			GameSettings.audio())
+	var graphics := OptionButton.new()
+	for caption: String in ["World quality: Low", "World quality: Medium", "World quality: High"]: graphics.add_item(caption)
+	graphics.select(clampi(int(GameSettings.read("display", "world_quality", 1)), 0, 2))
+	body.add_child(graphics)
+	graphics.item_selected.connect(func(index: int):
+		preference("display", "world_quality", index)
+		var world := current_world()
+		if world != null: world.get_node("WorldAtmosphere").quality = index)
 	labels_toggle = CheckButton.new()
 	labels_toggle.text = "Show selected worker status"
 	labels_toggle.button_pressed = bool(GameSettings.read("display", "worker_labels", true))

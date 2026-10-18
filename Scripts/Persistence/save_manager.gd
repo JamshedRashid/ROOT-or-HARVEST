@@ -107,6 +107,7 @@ func capture_state() -> Dictionary:
 	data["room_id"] = room_id
 	if world_kind == "friends_valley": data["room"] = room_metadata.duplicate(true)
 	data["day_cycle"] = get_parent().get_node("DayNightCycle").save_state()
+	data["atmosphere"] = get_parent().get_node("WorldAtmosphere").save_state()
 	data["road_rules_version"] = 1
 	data["map"] = {"columns": grid_manager.grid_dimensions.x, "rows": grid_manager.grid_dimensions.y, "cell_size": grid_manager.cell_size}
 	return data
@@ -182,6 +183,7 @@ func load_data(data: Dictionary) -> bool:
 	building_placement.crops.clear()
 	load_inventory(data)
 	get_parent().get_node("DayNightCycle").restore(data.get("day_cycle", {}))
+	get_parent().get_node("WorldAtmosphere").restore(data.get("atmosphere", {}))
 	get_parent().get_node("TradeBoat").restore(data.get("boat", {}))
 	# Preserve old non-cow buildings first, then find room for each upgraded yard.
 	var entries: Array = data.get("buildings", [])

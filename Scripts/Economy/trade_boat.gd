@@ -38,6 +38,7 @@ var cargo_label: Label3D
 var home_position: Vector3
 var destination: Vector3
 var river_center: Vector3
+var ocean_fade_materials: Array[Dictionary] = []
 var wake: Node3D
 
 func _ready() -> void:
@@ -370,8 +371,13 @@ func update_visual(delta: float) -> void:
 	update_dock_visual()
 	var distance := elapsed * TRAVEL_SPEED if state == "OUTBOUND" else maxf(0, leg_distance - elapsed * TRAVEL_SPEED) if state == "RETURNING" else TRAVEL_DISTANCE if state == "SELLING" else 0.0
 	vessel.position = route_position(distance)
+	# Cosmetic ocean leg uses the existing authoritative journey timer.
+	var ocean_progress := smoothstep(0.0, 1.0, distance / maxf(1.0, leg_distance))
+	vessel.position.x += ocean_progress * 110.0
+	vessel.scale = Vector3.ONE * lerpf(1.0, 0.35, ocean_progress)
 	vessel.visible = state != "SELLING"
 	vessel.position.y += sin(phase * 1.4) * 0.035
+	vessel.rotation.z = sin(phase * 1.1) * 0.025
 	vessel.rotation.y = PI if state == "OUTBOUND" else 0.0
 	var moving := state in ["OUTBOUND", "RETURNING"]
 	boatman.pose("POLING", delta, 0, {})
@@ -388,8 +394,10 @@ func update_visual(delta: float) -> void:
 	cargo_label.text = "%s × %s" % [item_id.replace("_", " "), quantity]
 	wake.visible = moving
 	dock_label.text = status_text()
+	apply_ocean_fade()
 
 func hit_test(screen_position: Vector2, camera: Camera3D) -> bool:
+	if vessel.position.distance_to(home_position)>18.0: return false
 	var origin := camera.project_ray_origin(screen_position)
 	var direction := camera.project_ray_normal(screen_position)
 	var nearest := INF
@@ -431,3 +439,22 @@ func update_dock_visual() -> void:
 		canopy.rotation.x = side * 0.32
 	for i: int in range(dock_level + 1):
 		FarmVisuals.box(dock_extension, base + Vector3(-1.1 + (i % 2) * 0.8, 0.65 + (i / 2) * 0.55, 0), Vector3(0.7, 0.7, 0.7), Color("c1a571"))
+
+
+func apply_ocean_fade() -> void:
+	if DisplayServer.get_name() == "headless": return
+	if ocean_fade_materials.is_empty():
+		for model: Node in vessel.find_children("*", "MeshInstance3D", true, false):
+			if model.mesh == null or model.mesh.get_surface_count() == 0: continue
+			var original: Material = model.get_active_material(0)
+			if not original is StandardMaterial3D: continue
+			var material: StandardMaterial3D = original.duplicate()
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+			model.material_override = material
+			ocean_fade_materials.append({"material": material, "color": material.albedo_color})
+	var progress: float = clampf(absf(vessel.position.x - home_position.x) / 110.0, 0, 1)
+	var opacity: float = 1.0 - smoothstep(0.6, 1.0, progress)
+	for entry: Dictionary in ocean_fade_materials:
+		var color: Color = entry.color
+		color.a *= opacity
+		entry.material.albedo_color = color

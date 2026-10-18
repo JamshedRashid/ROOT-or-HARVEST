@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://t6rdvicqsiam"]
 
+[ext_resource type="Script" path="res://Scripts/World/world_atmosphere.gd" id="world_atmosphere"]
+
 [ext_resource type="Script" path="res://Scripts/World/day_night_cycle.gd" id="day_cycle"]
 
 [ext_resource type="Script" uid="uid://dylaao7bxc6mn" path="res://Scripts/World/camera_pivot.gd" id="1_jjvhh"]
@@ -167,3 +169,6 @@ script = ExtResource("town_player")
 
 [node name="SoloServices" type="Node3D" parent="."]
 script = ExtResource("solo_services")
+
+[node name="WorldAtmosphere" type="Node3D" parent="."]
+script = ExtResource("world_atmosphere")
