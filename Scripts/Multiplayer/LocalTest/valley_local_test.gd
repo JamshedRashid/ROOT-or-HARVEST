@@ -39,6 +39,7 @@ func start_session(lan: bool) -> void:
 	ctx.local_server.name = "Valley"
 	ctx.local_server.local_testing = not lan
 	ctx.local_server.lan_host_mode = lan
+	ctx.local_server.village_name = ctx.village_title.text.strip_edges()
 	ctx.local_server.starting_player_balance = ctx.starting_player_balance
 	ctx.local_server.starting_village_balance = ctx.starting_village_balance
 	ctx.local_container.add_child(ctx.local_server)
@@ -50,7 +51,7 @@ func start_session(lan: bool) -> void:
 		return
 	var previous_code := ctx.room_code.text.strip_edges().to_lower()
 	var prefix := "lan-" if lan else "sandbox-"
-	var resume := previous_code.begins_with(prefix) and ctx.local_server.valid_room(previous_code) and FileAccess.file_exists("user://friends_valley/rooms/" + previous_code + ".json")
+	var resume := (previous_code.begins_with(prefix) or previous_code == ctx.continue_code) and ctx.local_server.valid_room(previous_code) and preload("res://Scripts/Multiplayer/Client/valley_library.gd").exists(previous_code)
 	var code := previous_code if resume else prefix + Crypto.new().generate_random_bytes(8).hex_encode()
 	error = ctx.network.connect_to_server("127.0.0.1", port, ctx.nickname.text if not ctx.nickname.text.strip_edges().is_empty() else "Tester", code, not resume, int(ctx.capacity.value))
 	if error != OK: ctx.status.text = "Local test connection could not start."

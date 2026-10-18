@@ -3,7 +3,9 @@ extends Node
 const SAVE_PATH: String = "user://savegame.json"
 const SAVE_VERSION: int = 7
 @export var save_path: String = SAVE_PATH
+const ValleyLibrary = preload("res://Scripts/Multiplayer/Client/valley_library.gd")
 var authoritative: bool = true
+var load_failed := false
 var world_kind: String = "your_town"
 var room_id: String = ""
 var room_metadata: Dictionary = {}
@@ -37,8 +39,9 @@ func _ready() -> void:
 
 func initialize() -> void:
 	if not authoritative: return
-	if FileAccess.file_exists(save_path):
-		load_game()
+	if FileAccess.file_exists(save_path) or (world_kind == "friends_valley" and ValleyLibrary.exists(room_id)):
+		if world_kind == "friends_valley": load_failed = not load_game()
+		else: load_game()
 	else:
 		if world_kind == "your_town":
 			SoloStarterVillage.populate(self)
@@ -113,7 +116,8 @@ func capture_state() -> Dictionary:
 	return data
 
 func save_game() -> bool:
-	if not authoritative: return false
+	if not authoritative or load_failed: return false
+	if world_kind == "friends_valley": room_metadata["saved_at"] = Time.get_unix_time_from_system()
 	var data := capture_state()
 	if data.is_empty(): return false
 	var file := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
@@ -127,6 +131,12 @@ func save_game() -> bool:
 	if error != OK:
 		push_error("Farm save write failed.")
 		return false
+	if world_kind == "friends_valley" and FileAccess.file_exists(save_path):
+		# Rotate only validated generations. A corrupt primary never replaces a backup.
+		var primary: Variant = ValleyLibrary.parse_file(save_path)
+		if primary is Dictionary and primary.get("room_id", "") == room_id and primary.get("buildings") is Array:
+			if FileAccess.file_exists(save_path + ".bak") and DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path + ".bak"), ProjectSettings.globalize_path(save_path + ".bak2")) != OK: return false
+			if DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path), ProjectSettings.globalize_path(save_path + ".bak")) != OK: return false
 	var renamed := DirAccess.rename_absolute(ProjectSettings.globalize_path(save_path + ".tmp"), ProjectSettings.globalize_path(save_path))
 	if renamed != OK:
 		push_error("Could not finish farm save.")
@@ -141,6 +151,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func load_game() -> bool:
 	if not authoritative: return false
+	if world_kind == "friends_valley":
+		var recovered := ValleyLibrary.read_save(save_path, room_id)
+		return false if recovered.is_empty() else load_data(recovered)
 	if not FileAccess.file_exists(save_path):
 		return false
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path))

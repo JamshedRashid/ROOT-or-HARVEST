@@ -23,6 +23,10 @@ var denied := ""
 var tick := 0.0
 var snapshot_tick := 0.0
 var identity_token := ""
+var village_name := ""
+var connection_address := ""
+var connection_port := PORT
+var connection_deadline := 0
 
 var valley_room_requests: ValleyRoomRequests = ValleyRoomRequests.new(self)
 var valley_job_requests: ValleyJobRequests = ValleyJobRequests.new(self)
@@ -51,14 +55,26 @@ func connect_to_server(address: String, port: int, player_name: String, room_cod
 	requested_capacity = capacity
 	creating = create
 	denied = ""
+	connection_address = address.strip_edges()
+	connection_port = port
+	connection_deadline = Time.get_ticks_msec() + 12000
 	if identity_token.is_empty():
 		var config := ConfigFile.new()
-		config.load("user://valley_identity.cfg")
+		var identity_error := config.load("user://valley_identity.cfg")
+		if identity_error != OK and FileAccess.file_exists("user://valley_identity.cfg"):
+			if config.load("user://valley_identity.cfg.bak") != OK: return ERR_FILE_CORRUPT
 		identity_token = str(config.get_value("player", "token", ""))
 		if identity_token.is_empty():
+			if FileAccess.file_exists("user://valley_identity.cfg"): return ERR_FILE_CORRUPT
 			identity_token = Crypto.new().generate_random_bytes(32).hex_encode()
 			config.set_value("player", "token", identity_token)
-			config.save("user://valley_identity.cfg")
+			if config.save("user://valley_identity.cfg.tmp") != OK:
+				identity_token = ""
+				return ERR_CANT_CREATE
+			if DirAccess.copy_absolute(ProjectSettings.globalize_path("user://valley_identity.cfg.tmp"), ProjectSettings.globalize_path("user://valley_identity.cfg.bak")) != OK or DirAccess.rename_absolute(ProjectSettings.globalize_path("user://valley_identity.cfg.tmp"), ProjectSettings.globalize_path("user://valley_identity.cfg")) != OK:
+				identity_token = ""
+				return ERR_CANT_CREATE
+		if identity_token.length() != 64: return ERR_FILE_CORRUPT
 	peer = ENetMultiplayerPeer.new()
 	var error := peer.create_client(address.strip_edges(), port, 3)
 	if error == OK:
@@ -89,6 +105,7 @@ func request_room(player_name: String, code: String, create: bool, capacity: int
 
 @rpc("authority", "call_remote", "reliable")
 func room_reply(ok: bool, message: String, code: String) -> void:
+	connection_deadline = 0
 	if server_mode: return
 	denied = "" if ok else message
 	if ok: local_room = code
@@ -152,7 +169,12 @@ func players_snapshot(code: String, capacity: int, players: Dictionary) -> void:
 	room_updated.emit()
 
 func _process(delta: float) -> void:
-	if not server_mode: return
+	if not server_mode:
+		if connection_deadline > 0 and Time.get_ticks_msec() > connection_deadline and local_room.is_empty():
+			connection_deadline = 0
+			close()
+			connection_status.emit("Host unavailable. Keep the host game open on the same Wi-Fi, check the address, then try again.")
+		return
 	tick += delta
 	snapshot_tick += delta
 	for code: String in rooms:

@@ -5,6 +5,12 @@ func check(ok: bool, message: String) -> void:
 	if not ok: failures += 1
 func _initialize() -> void: run.call_deferred()
 func click(control: Control) -> void:
+	var ancestor: Node = control.get_parent()
+	while ancestor != null:
+		if ancestor is ScrollContainer: ancestor.ensure_control_visible(control)
+		ancestor = ancestor.get_parent()
+	await process_frame
+	await process_frame
 	var point := control.get_global_rect().get_center()
 	var motion := InputEventMouseMotion.new()
 	motion.position = point
@@ -23,6 +29,7 @@ func run() -> void:
 	root.add_child(host)
 	var ui: ValleyClientUI = host.get_node("ClientUI")
 	ui.host_port = 24841
+	ui.show_library("Create New Village")
 	await process_frame
 	await process_frame
 	await click(ui.nickname)
@@ -35,12 +42,16 @@ func run() -> void:
 	root.push_input(typed)
 	await process_frame
 	check(ui.nickname.text == "t", "Keyboard typing edits the selected name field")
+	ui.show_library("Join Village")
+	await process_frame
 	await click(ui.room_code)
 	for frame in range(3): await process_frame
 	check(root.gui_get_focus_owner() == ui.room_code, "Room code retains mouse-selected focus")
 	ui.address.grab_focus()
 	for frame in range(5): await process_frame
 	check(root.gui_get_focus_owner() == ui.address, "Address field retains focus across idle frames")
+	ui.show_library("Create New Village")
+	await process_frame
 	await click(ui.capacity.get_line_edit())
 	check(root.gui_get_focus_owner() == ui.capacity.get_line_edit(), "Player count field accepts mouse selection")
 	var host_button: Button

@@ -17,7 +17,11 @@ func request_room(player_name: String, code: String, create: bool, capacity: int
 	if not ctx.valid_room(code) or player_name.strip_edges().is_empty() or player_name.length() > 24 or capacity < 2 or capacity > 6:
 		ctx.reject(sender, "Use a valid room code, a player name, and a capacity from 2 to 6.")
 		return
-	var persisted := FileAccess.file_exists("user://friends_valley/rooms/" + code + ".json")
+	var library = preload("res://Scripts/Multiplayer/Client/valley_library.gd")
+	var persisted: bool = library.exists(code)
+	if persisted and library.read_save(library.ROOT + code + ".json", code).is_empty():
+		ctx.reject(sender, "Village save and backups could not be read. The files have been kept.")
+		return
 	if create and (ctx.rooms.has(code) or persisted):
 		ctx.reject(sender, "That valley already exists. Join it instead.")
 		return
@@ -35,10 +39,12 @@ func request_room(player_name: String, code: String, create: bool, capacity: int
 			world.free()
 			return
 		if persisted:
-			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(save.save_path))
+			var data: Dictionary = library.read_save(save.save_path, code)
 			if data is Dictionary: capacity = clampi(int(data.get("room", {}).get("capacity", 6)), 2, 6)
 		save.room_metadata = {"capacity": capacity}
 		if not persisted:
+			save.room_metadata["name"] = ctx.village_name if not ctx.village_name.is_empty() else code
+			save.room_metadata["created_at"] = Time.get_unix_time_from_system()
 			save.room_metadata["starting_balances"] = {"player": maxi(0, ctx.starting_player_balance), "village": maxi(0, ctx.starting_village_balance)}
 		if ctx.lan_host_mode and not persisted:
 			save.room_metadata["personal_mode"] = true
@@ -86,10 +92,15 @@ func request_room(player_name: String, code: String, create: bool, capacity: int
 	var saved_position: Variant = economy.data().accounts[identity].get("position", [])
 	if saved_position is Array and saved_position.size() == 2:
 		var candidate := Vector3(float(saved_position[0]), work.height(), float(saved_position[1]))
-		if candidate.is_finite() and work.walkable(work.grid.world_to_grid(candidate)): spawn = candidate
+		if candidate.is_finite() and preload("res://Scripts/Multiplayer/valley_motion.gd").clear_at(work, candidate): spawn = candidate
 	room.players[sender] = {"identity": identity, "root_identity": identity, "nonce": Crypto.new().generate_random_bytes(8).hex_encode(), "name": player_name.strip_edges(), "position": [spawn.x, spawn.z], "direction": [0.0, 0.0], "last_request": -1, "interactions": 0}
 	ctx.membership[sender] = code
-	world.get_node("SaveManager").save_game()
+	if not world.get_node("SaveManager").save_game():
+		room.players.erase(sender)
+		ctx.membership.erase(sender)
+		economy.disconnect_player(identity)
+		ctx.reject(sender, "Could not save your character. Check host disk space and try again.")
+		return
 	ctx.room_reply.rpc_id(sender, true, "Joined Friends’ Valley.", code)
 	ctx.publish_world(code)
 	ctx.publish_players(code)

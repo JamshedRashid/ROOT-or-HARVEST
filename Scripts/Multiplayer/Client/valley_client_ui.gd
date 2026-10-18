@@ -1,5 +1,15 @@
 extends CanvasLayer
 class_name ValleyClientUI
+const Library = preload("res://Scripts/Multiplayer/Client/valley_library.gd")
+var village_title: LineEdit
+var library_body: VBoxContainer
+var lobby_form: VBoxContainer
+var remembered_room := ""
+var continue_code := ""
+var joined_history_path := Library.HISTORY
+var create_controls: Array[Control] = []
+var join_controls: Array[Control] = []
+var previous_quit := true
 var guidance: Node
 var controller: RefCounted
 var game_interface: Node
@@ -53,6 +63,8 @@ var valley_local_test: ValleyLocalTest = ValleyLocalTest.new(self)
 var valley_replica: ValleyReplica = ValleyReplica.new(self)
 
 func _ready() -> void:
+	previous_quit = get_tree().auto_accept_quit
+	get_tree().auto_accept_quit = false
 	gameplay_settings = InGameSettings.new()
 	gameplay_settings.valley_client = self
 	add_child(gameplay_settings)
@@ -85,48 +97,83 @@ func _ready() -> void:
 	help = helper.label("Host a village on this Wi-Fi, or enter your host’s local IP and room code to join.", 15)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(help)
-	for caption: String in ["Your name", "Server address", "Room code (leave blank to create)"]:
-		body.add_child(helper.label(caption, 14))
+	library_body = VBoxContainer.new()
+	body.add_child(library_body)
+	for title: String in ["Create New Village", "Continue Village", "Join Village", "Previously Joined Villages"]:
+		var choice := title
+		body.add_child(helper.button(title, func(): show_library(choice), true))
+	lobby_form = VBoxContainer.new()
+	lobby_form.add_theme_constant_override("separation", 10)
+	body.add_child(lobby_form)
+	body = lobby_form
+	var village_label: Label = helper.label("Village name", 14)
+	body.add_child(village_label)
+	create_controls.append(village_label)
+	village_title = LineEdit.new()
+	village_title.text = "My Village"
+	village_title.max_length = 48
+	body.add_child(village_title)
+	create_controls.append(village_title)
+	for caption: String in ["Your name", "Server address", "Room code"]:
+		var caption_label: Label = helper.label(caption, 14)
+		body.add_child(caption_label)
+		if caption != "Your name": join_controls.append(caption_label)
 		var field := LineEdit.new()
 		field.custom_minimum_size = Vector2(260, 42)
 		field.max_length = 40
 		body.add_child(field)
+		if caption != "Your name": join_controls.append(field)
 		if caption == "Your name": nickname = field; field.text = "Villager"; field.max_length = 24
 		elif caption == "Server address": address = field; field.text = "127.0.0.1"
 		else: room_code = field
-	body.add_child(helper.label("Maximum human players · 2–6", 14))
+	var capacity_label: Label = helper.label("Maximum human players · 2–6", 14)
+	body.add_child(capacity_label)
+	create_controls.append(capacity_label)
 	capacity = SpinBox.new()
 	capacity.min_value = 2
 	capacity.max_value = 6
 	capacity.value = 6
 	capacity.custom_minimum_size.y = 42
 	body.add_child(capacity)
+	create_controls.append(capacity)
 	for setting: String in ["Player starting balance", "Village starting balance"]:
-		body.add_child(helper.label(setting + " (new accounts / villages only)", 12))
+		var balance_label: Label = helper.label(setting + " (new accounts / villages only)", 12)
+		body.add_child(balance_label)
+		create_controls.append(balance_label)
 		var balance := SpinBox.new()
 		balance.min_value = 0
 		balance.max_value = 100000000
 		balance.step = 100
 		balance.value = starting_player_balance if setting.begins_with("Player") else starting_village_balance
 		body.add_child(balance)
+		create_controls.append(balance)
 		var personal := setting.begins_with("Player")
 		balance.value_changed.connect(func(value: float):
 			if personal: starting_player_balance = int(value)
 			else: starting_village_balance = int(value))
 	var actions := HBoxContainer.new()
 	body.add_child(actions)
-	for entry: Array in [["Create valley", true], ["Join valley", false]]:
+	for entry: Array in [["Join valley", false]]:
 		var create: bool = entry[1]
 		var button: Button = helper.button(entry[0], func(): connect_room(create), true)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		actions.add_child(button)
+		join_controls.append(button)
 	status = helper.label("For Wi-Fi play, one Mac or PC selects Host on Wi-Fi. Friends enter its IP address and room code.", 14)
 	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(status)
-	body.add_child(helper.button("Host on Wi-Fi", start_lan_host, true))
-	body.add_child(helper.button("Test valley alone · All six characters", start_local_test, true))
+	var host_button: Button = helper.button("Host on Wi-Fi", start_lan_host, true)
+	body.add_child(host_button)
+	create_controls.append(host_button)
+	var test_button: Button = helper.button("Test valley alone · All six characters", start_local_test, true)
+	body.add_child(test_button)
+	create_controls.append(test_button)
 	body.add_child(helper.button("Back to world selection", leave))
 	body.add_child(helper.button("Settings", gameplay_settings.open))
+	status.reparent(lobby_form.get_parent())
+	lobby_form.hide()
+	var menu_back: Button = helper.button("Back to world selection", leave)
+	(lobby_form.get_parent() as VBoxContainer).add_child(menu_back)
 	hud = VBoxContainer.new()
 	hud.add_theme_constant_override("separation", 6)
 	hud_panel = PanelContainer.new()
@@ -220,6 +267,7 @@ func layout() -> void:
 		actions_panel.position = Vector2((size.x - actions_panel.size.x) / 2, 48)
 
 func connect_room(create: bool) -> void:
+	remembered_room = ""
 	if controller != null: controller.reset()
 	if nickname.text.strip_edges().is_empty():
 		status.text = "Choose your name."
@@ -236,12 +284,17 @@ func connect_room(create: bool) -> void:
 	applied_world = 0
 	network.received_snapshots = 0
 	network.latest.clear()
-	var error := network.connect_to_server(address.text, ValleyNetwork.PORT, nickname.text, room_code.text, create, int(capacity.value))
+	var error := network.connect_to_server(address.text, host_port, nickname.text, room_code.text, create, int(capacity.value))
 	if error != OK: status.text = "Could not start the connection."
 	get_viewport().gui_release_focus()
 
 func refresh_room() -> void:
 	if network.local_room.is_empty(): return
+	if remembered_room != network.local_room and network.latest.has("world"):
+		remembered_room = network.local_room
+		if not lan_hosting and not network.connection_address.is_empty():
+			if not Library.remember({"code": network.local_room, "address": network.connection_address, "port": network.connection_port, "nickname": nickname.text, "name": network.latest.world.get("room", {}).get("name", network.local_room), "joined_at": Time.get_unix_time_from_system()}, joined_history_path):
+				status.text = "Joined, but connection history could not be saved."
 	panel.hide()
 	hud_panel.show()
 	hud.show()
@@ -488,6 +541,9 @@ func open_actions() -> void:
 	valley_action_board.open_actions()
 
 func start_lan_host() -> void:
+	if village_title.text.strip_edges().is_empty() and continue_code.is_empty():
+		status.text = "Choose a village name."
+		return
 	lan_hosting = true
 	valley_local_test.start_lan_host()
 
@@ -506,12 +562,21 @@ func _input(event: InputEvent) -> void:
 		camera_drag = false
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if is_instance_valid(local_server):
+			for code: String in local_server.rooms:
+				if not local_server.rooms[code].world.get_node("SaveManager").save_game():
+					gameplay_settings.open()
+					gameplay_settings.hint.text = "Could not save village. Free disk space and try closing again."
+					return
+		get_tree().quit()
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		camera_drag = false
 		pad = Vector2.ZERO
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _exit_tree() -> void:
+	get_tree().auto_accept_quit = previous_quit
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	stop_local_test()
 
@@ -589,3 +654,44 @@ func update_compact_controls() -> void:
 	test_profiles.hide()
 	menu_toggle.text = "Fewer controls" if controls_expanded else "Profession, camera & settings"
 	layout()
+
+func show_library(choice: String) -> void:
+	for child: Node in library_body.get_children():
+		library_body.remove_child(child)
+		child.queue_free()
+	for control: Control in create_controls: control.visible = choice == "Create New Village"
+	for control: Control in join_controls: control.visible = choice == "Join Village"
+	lobby_form.visible = choice in ["Create New Village", "Join Village"]
+	if choice == "Create New Village":
+		room_code.text = ""
+		continue_code = ""
+		status.text = "Choose a village name, then Host on Wi-Fi. Starting balances apply once."
+		return
+	if choice == "Join Village":
+		status.text = "Enter the host's Wi-Fi address and room code, then Join valley."
+		return
+	var entries: Array = Library.hosted() if choice == "Continue Village" else Library.history(joined_history_path)
+	var heading := Label.new()
+	heading.text = "No saved villages yet." if entries.is_empty() else "Choose a village to continue." if choice == "Continue Village" else "Host must be online. If its Wi-Fi address changes, join using the new address."
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	library_body.add_child(heading)
+	for entry: Dictionary in entries:
+		var selected := entry.duplicate(true)
+		var button := Button.new()
+		button.text = str(entry.get("name", entry.code)) + (" · " + str(entry.address) if entry.has("address") else "")
+		button.custom_minimum_size.y = 48
+		button.clip_text = true
+		button.tooltip_text = button.text + " · " + str(entry.code)
+		button.disabled = not bool(entry.get("valid", true))
+		button.pressed.connect(func():
+			room_code.text = selected.code
+			remembered_room = ""
+			if choice == "Continue Village":
+				continue_code = selected.code
+				start_lan_host()
+			else:
+				address.text = selected.address
+				host_port = int(selected.port)
+				nickname.text = selected.get("nickname", "Villager")
+				connect_room(false))
+		library_body.add_child(button)
