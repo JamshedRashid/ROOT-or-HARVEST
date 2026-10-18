@@ -176,6 +176,8 @@ func run() -> void:
 	ui.request_id += 1
 	host.personal_transaction.rpc_id(1, "sell", "wheat", 1, ui.request_id)
 	await create_timer(0.12).timeout
+	var sale_boat: TradeBoat = room.world.get_node("TradeBoat")
+	for phase in range(3): sale_boat._process(sale_boat.duration() + 0.01)
 	ui.request_id += 1
 	host.personal_transaction.rpc_id(1, "deposit", "", 10, ui.request_id)
 	await create_timer(0.12).timeout
@@ -212,4 +214,3 @@ func run() -> void:
 	await process_frame
 	print("STABILITY STRESS RESULT: %s failures" % failures)
 	quit(1 if failures else 0)
-

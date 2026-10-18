@@ -180,6 +180,11 @@ func _process(delta: float) -> void:
 	if refresh<=0:
 		refresh=0.5
 		refresh_buildings()
+	var boat: TradeBoat=get_parent().get_node("TradeBoat")
+	if not authoritative():
+		if boat.state!="IDLE": boat.elapsed=minf(boat.elapsed+delta,boat.duration())
+		boat.phase+=delta
+		boat.update_visual(delta)
 	if sky_material==null: return
 	visuals(delta)
 
@@ -279,11 +284,6 @@ func bird_perch(index: int,epoch: int) -> Vector3:
 	return Vector3(x,terrain.height_at(x,z)+rng.randf_range(5,10),z)
 
 func visuals(delta: float) -> void:
-	var boat: TradeBoat=get_parent().get_node("TradeBoat")
-	if not authoritative():
-		if boat.state!="IDLE": boat.elapsed=minf(boat.elapsed+delta,boat.duration())
-		boat.phase+=delta
-		boat.update_visual(delta)
 	var cycle: DayNightCycle=get_parent().get_node("DayNightCycle")
 	cycle.shadows_allowed=quality>0
 	var moon_direction: Vector3=-cycle.sun_direction()

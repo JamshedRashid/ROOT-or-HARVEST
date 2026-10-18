@@ -20,6 +20,8 @@ var quantity: int = 0
 var revenue: int = 0
 var valley_task := ""
 var personal_cargo_limit := 0
+var personal_owner := ""
+var personal_role := ""
 var trade_mode: String = "sell"
 var purchase_cost: int = 0
 var dock_extension: Node3D
@@ -201,6 +203,8 @@ func dispatch(item: ItemData, amount: int, offer: String = "wholesale", task: St
 	if item == null or amount <= 0 or amount > capacity() or inventory.get_resource_amount(item.item_id) < amount:
 		ui.notify("Choose 1–%s available goods for this trip" % capacity())
 		return false
+	personal_owner = ""
+	personal_role = ""
 	trade_mode = "sell"
 	purchase_cost = 0
 	item_id = item.item_id
@@ -243,6 +247,8 @@ func order(item: ItemData, amount: int, task: String = "") -> bool:
 	if not inventory.has_enough_money(total):
 		ui.notify("Not enough money for this order")
 		return false
+	personal_owner = ""
+	personal_role = ""
 	trade_mode = "buy"
 	purchase_cost = total
 	item_id = item.item_id
@@ -274,6 +280,10 @@ func _process(delta: float) -> void:
 		if elapsed >= duration():
 			var economy := get_parent().get_node_or_null("ValleyEconomy")
 			var old_economy: Dictionary = economy.data().duplicate(true) if economy != null else {}
+			# A disconnected seller keeps their saved account; never redirect personal proceeds.
+			if state == "SELLING" and not personal_owner.is_empty() and (economy == null or not economy.data().accounts.has(personal_owner)):
+				elapsed = duration()
+				return
 			var previous := save_state().duplicate(true)
 			var payout := 0
 			var delivered := 0
@@ -293,7 +303,14 @@ func _process(delta: float) -> void:
 				revenue = 0
 				leg_distance = TRAVEL_DISTANCE
 				state = "RETURNING"
-				if payout > 0: inventory.add_money(payout)
+				if payout > 0:
+					if personal_owner.is_empty(): inventory.add_money(payout)
+					else:
+						var wallet: Dictionary = economy.data().accounts[personal_owner]
+						wallet.money = int(wallet.money) + payout
+						if not wallet.has("missions"): wallet["missions"] = {}
+						var key := "sold:" + personal_role
+						wallet.missions[key] = int(wallet.missions.get(key, 0)) + quantity
 			elif state == "RETURNING":
 				if trade_mode == "buy" and not inventory.can_store({item_id: quantity}, self):
 					elapsed = duration()
@@ -302,6 +319,8 @@ func _process(delta: float) -> void:
 				if (personal_cargo_limit > 10 if personal_cargo_limit > 0 else dock_level > 1): hull_condition = maxi(0, hull_condition - 10)
 				delivered = quantity if trade_mode == "buy" else 0
 				state = "IDLE"
+				personal_owner = ""
+				personal_role = ""
 				item_id = ""
 				quantity = 0
 				purchase_cost = 0
@@ -313,7 +332,7 @@ func _process(delta: float) -> void:
 					economy.complete(valley_task)
 				valley_task = ""
 			if not get_parent().get_node("SaveManager").save_game():
-				if payout > 0: inventory.spend_money(payout)
+				if payout > 0 and personal_owner.is_empty(): inventory.spend_money(payout)
 				if delivered > 0: inventory.remove_resource(delivered_id, delivered)
 				if economy != null: economy.save.room_metadata.economy = old_economy
 				restore(previous)
@@ -322,10 +341,12 @@ func _process(delta: float) -> void:
 	update_visual(delta)
 
 func save_state() -> Dictionary:
-	return {"state": state, "elapsed": elapsed, "item_id": item_id, "quantity": quantity, "revenue": revenue, "motion_version": MOTION_VERSION, "leg_distance": leg_distance, "trade_mode": trade_mode, "purchase_cost": purchase_cost, "dock_level": dock_level, "hull_condition": hull_condition, "market_round": market_round, "exports": exports.duplicate(true), "valley_task": valley_task, "personal_cargo_limit": personal_cargo_limit}
+	return {"state": state, "elapsed": elapsed, "item_id": item_id, "quantity": quantity, "revenue": revenue, "motion_version": MOTION_VERSION, "leg_distance": leg_distance, "trade_mode": trade_mode, "purchase_cost": purchase_cost, "dock_level": dock_level, "hull_condition": hull_condition, "market_round": market_round, "exports": exports.duplicate(true), "valley_task": valley_task, "personal_cargo_limit": personal_cargo_limit, "personal_owner": personal_owner, "personal_role": personal_role}
 
 func restore(data: Dictionary) -> void:
 	valley_task = str(data.get("valley_task", ""))
+	personal_owner = str(data.get("personal_owner", ""))
+	personal_role = str(data.get("personal_role", ""))
 	personal_cargo_limit = int(data.get("personal_cargo_limit", 0))
 	market_round = maxi(0, int(data.get("market_round", 0)))
 	var raw_exports: Variant = data.get("exports", {})
@@ -358,6 +379,8 @@ func restore(data: Dictionary) -> void:
 	revenue = maxi(0, int(data.get("revenue", 0))) if state in ["LOADING", "OUTBOUND", "SELLING"] else 0
 	if trade_mode == "buy": revenue = 0
 	if state == "IDLE":
+		personal_owner = ""
+		personal_role = ""
 		trade_mode = "sell"
 		purchase_cost = 0
 		item_id = ""

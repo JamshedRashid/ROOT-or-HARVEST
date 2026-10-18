@@ -3,6 +3,7 @@ extends Node
 const Retro = preload("res://Scripts/Multiplayer/Client/valley_retro.gd")
 var client: ValleyClientUI
 var menu := ""
+var trade_view: TradeScreen
 var overlay: ColorRect
 var bar: HBoxContainer
 var quick: HBoxContainer
@@ -53,7 +54,7 @@ func initialize(context: ValleyClientUI) -> void:
 		button.icon = Retro.pixel_icon(load("res://Assets/Icons/%s.svg" % icon_name))
 		button.expand_icon = true
 		button.add_theme_constant_override("icon_max_width", 24)
-		button.tooltip_text = target
+		button.tooltip_text = "Wallet / Sell at Trade Depot" if target == "Wallet" else target
 		button.custom_minimum_size = Vector2(40, 36)
 		quick.add_child(button)
 	balances = HBoxContainer.new()
@@ -171,6 +172,10 @@ func sync() -> void:
 	prompt.size.x = size.x - 32
 
 func close_menu() -> void:
+	if is_instance_valid(trade_view):
+		trade_view.hide()
+		trade_view.queue_free()
+		trade_view = null
 	menu = ""
 	client.actions_panel.hide()
 	overlay.hide()
@@ -187,6 +192,14 @@ func open_menu(name: String) -> void:
 	client.pad = Vector2.ZERO
 	menu = name
 	client.actions_panel.add_theme_stylebox_override("panel", client.world.get_node("UI").style(Color("f7f3e5"), 22) if name == "Store" else Retro.box(Color("202e26")))
+	if name in ["Wallet", "Market"]:
+		overlay.show()
+		trade_view = TradeScreen.new()
+		trade_view.ui = client.world.get_node("UI")
+		trade_view.valley_client = client
+		client.root_control.add_child(trade_view)
+		trade_view.open()
+		return
 	if name == "Settings":
 		client.gameplay_settings.open()
 		Retro.decorate(client.gameplay_settings.root_control)
@@ -416,7 +429,7 @@ func banking(name: String) -> void:
 
 func _process(_delta: float) -> void:
 	sync()
-	if overlay.visible and not client.actions_panel.visible: close_menu()
+	if overlay.visible and not client.actions_panel.visible and not is_instance_valid(trade_view): close_menu()
 	if menu == "Settings" and not client.gameplay_settings.opened(): close_menu()
 	if not menu.is_empty() or client.world == null: return
 	if client.camera_mode == 1 and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not client.gameplay_settings.opened():

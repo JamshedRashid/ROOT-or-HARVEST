@@ -163,8 +163,20 @@ static func transact(world: Node, person: Dictionary, action: String, item_id: S
 			if action == "sell":
 				if not item_allowed(catalog, str(wallet.role), item_id): return "Your profession cannot sell these goods."
 				if item.sell_price <= 0: return "This product cannot be sold."
-				wallet.money = int(wallet.money) + item.sell_price * amount
-				wallet.missions["sold:" + str(wallet.role)] = int(wallet.missions.get("sold:" + str(wallet.role), 0)) + amount
+				var boat: TradeBoat = world.get_node("TradeBoat")
+				if boat.state != "IDLE": return "Boatman is away. Wait until the shared boat returns."
+				if amount > boat.capacity(): return "One boat trip carries up to %s goods." % boat.capacity()
+				boat.personal_owner = str(person.identity)
+				boat.personal_role = str(wallet.role)
+				boat.trade_mode = "sell"
+				boat.purchase_cost = 0
+				boat.personal_cargo_limit = 0
+				boat.valley_task = ""
+				boat.item_id = item_id
+				boat.quantity = amount
+				boat.revenue = item.sell_price * amount
+				boat.state = "LOADING"
+				boat.elapsed = 0
 			else:
 				if not bank.can_store({item_id: amount}): return "Village storage is full."
 				bank.add_resource(item_id, amount)
@@ -174,6 +186,11 @@ static func transact(world: Node, person: Dictionary, action: String, item_id: S
 			return "Unknown inventory or banking action."
 	if not preload("res://Scripts/Multiplayer/valley_loadout.gd").valid_item(wallet, str(wallet.get("equipped", ""))): wallet["equipped"] = ""
 	if not commit(world, previous): return "Could not save transaction; balances and goods were restored."
+	if action == "sell":
+		var boat: TradeBoat = world.get_node("TradeBoat")
+		boat.changed.emit()
+		boat.update_visual(0)
+		return "Boatman is loading your goods. Proceeds go to your wallet when the sale finishes."
 	return "Transaction saved."
 
 static func item_allowed(catalog: GameCatalog, role: String, id: String) -> bool:

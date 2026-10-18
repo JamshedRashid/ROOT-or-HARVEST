@@ -82,6 +82,9 @@ func refresh_target() -> void:
 		var position: Array = own.get("position", [0.0, 0.0])
 		if int(own.get("motion", {}).get("seat", -1))>=0: target_hint="F Stand up · WASD to leave seat"
 		elif client.world.get_node("WorldAtmosphere").nearest_seat(Vector3(position[0], 0, position[1]))>=0: target_hint="F Sit and enjoy the view"
+		else:
+			var dock: Vector3=client.world.get_node("TradeBoat").home_position
+			if Vector2(position[0]-dock.x,position[1]-dock.z).length()<=10: target_hint="F Trade Depot · Sell goods with the Boatman"
 		return
 	client.selected_cell = target_cell
 	var description := describe(target)
@@ -129,6 +132,10 @@ func activate() -> void:
 	refresh_target()
 	var building: Building = client.world.get_node("GridManager").get_building(target_cell)
 	if not is_instance_valid(building):
+		var dock: Vector3 = client.world.get_node("TradeBoat").home_position
+		if Vector2(position[0]-dock.x, position[1]-dock.z).length() <= 10:
+			client.game_interface.open_menu("Market")
+			return
 		if str(client.game_interface.own().get("equipped", "")) == "tool:hoe": client.game_interface.open_menu("Store")
 		else: notify("Aim at a tree, field or animal facility. Use the crosshair in first person.")
 		return

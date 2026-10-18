@@ -115,6 +115,9 @@ func run() -> void:
 	var wheat_price: int = room.world.get_node("BuildingPlacement").catalog.item_for("wheat").sell_price
 	host.personal_transaction.rpc_id(1, "sell", "wheat", 1, 13)
 	await create_timer(0.15).timeout
+	var sale_boat: TradeBoat = room.world.get_node("TradeBoat")
+	check(sale_boat.state == "LOADING" and int(owner_wallet.money) == 100, "sale loads the boat before crediting a wallet")
+	for phase in range(3): sale_boat._process(sale_boat.duration() + 0.01)
 	check(int(owner_wallet.money) == 100 + wheat_price and int(owner_wallet.inventory.get("wheat", 0)) == 0, "sale consumes personal goods and credits the same player's wallet")
 	# Existing catalog material cost supplied as an isolated test fixture.
 	owner_wallet.inventory["wood"] = 3

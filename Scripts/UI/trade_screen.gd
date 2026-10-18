@@ -2,6 +2,8 @@ extends PanelContainer
 class_name TradeScreen
 
 var ui: VillageUI
+var valley_client: ValleyClientUI
+var pending_until := 0
 var selected: ItemData
 var sidebar: VBoxContainer
 var body_row: HBoxContainer
@@ -34,8 +36,12 @@ func _ready() -> void:
 	heading = title
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	close_button = ui.button("×", close)
-	close_button.custom_minimum_size.x = 44
+	close_button = ui.button("X" if valley_client != null else "×", close)
+	close_button.custom_minimum_size.x = 64 if valley_client != null else 44
+	if valley_client != null:
+		close_button.clip_text = false
+		close_button.add_theme_font_size_override("font_size", 14)
+		close_button.tooltip_text = "Back to village"
 	header.add_child(close_button)
 	trip = ui.label("", 14)
 	trip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -104,7 +110,14 @@ One goods type per trip.", 14)
 	offer.add_child(travel)
 	sell = ui.button("Sell", func():
 		if selected != null:
-			if selected.item_id == "spices" and ui.inventory.get_resource_amount("spices") == 0: ui.order_supply(selected, 1)
+			if valley_client != null:
+				if sell.disabled or Time.get_ticks_msec() < pending_until or not valley_client.session_active(): return
+				pending_until = Time.get_ticks_msec() + 1200
+				valley_client.request_id += 1
+				valley_client.network.personal_transaction.rpc_id(1, "sell", selected.item_id, amount, valley_client.request_id)
+				refresh()
+				return
+			if selected.item_id == "spices" and stock_amount("spices") == 0: ui.order_supply(selected, 1)
 			else: ui.sell_produce(selected, amount)
 		refresh(), true)
 	ui.selection_actions.blue_button(sell)
@@ -113,6 +126,11 @@ One goods type per trip.", 14)
 	hide()
 
 func open() -> void:
+	if valley_client != null:
+		show()
+		signature = ""
+		refresh()
+		return
 	ui.sheet.hide()
 	if is_instance_valid(ui.gameplay_settings): ui.gameplay_settings.gear.hide()
 	ui.overlay.show()
@@ -124,6 +142,9 @@ func open() -> void:
 	refresh()
 
 func close() -> void:
+	if valley_client != null:
+		valley_client.game_interface.close_menu()
+		return
 	hide()
 	ui.overlay.hide()
 	ui.sheet.show()
@@ -150,14 +171,15 @@ func refresh() -> void:
 	picture.custom_minimum_size.y = 70 if compact else 110
 	var keys: Array[String] = []
 	for item: ItemData in ui.catalog.produce:
-		if ui.inventory.get_resource_amount(item.item_id) > 0 or item.item_id == "spices": keys.append(item.item_id + ":" + str(ui.inventory.get_resource_amount(item.item_id)))
+		if can_show(item) and (stock_amount(item.item_id) > 0 or (valley_client == null and item.item_id == "spices")): keys.append(item.item_id + ":" + str(stock_amount(item.item_id)))
+	if valley_client != null: keys.append(str(valley_client.game_interface.own().get("role", "")))
 	var new_signature := "|".join(keys)
 	if signature != new_signature:
 		signature = new_signature
 		for child: Node in sidebar.get_children(): sidebar.remove_child(child); child.queue_free()
 		for item: ItemData in ui.catalog.produce:
-			var count: int = ui.inventory.get_resource_amount(item.item_id)
-			if count <= 0 and item.item_id != "spices": continue
+			var count: int = stock_amount(item.item_id)
+			if not can_show(item) or (count <= 0 and (valley_client != null or item.item_id != "spices")): continue
 			if selected == null: selected = item
 			var button := ui.button("", func(): selected = item; refresh())
 			var content := VBoxContainer.new()
@@ -184,25 +206,34 @@ func refresh() -> void:
 	set_deferred("size", Vector2(viewport.x - 32, viewport.y - 32))
 	var boat: TradeBoat = ui.get_parent().get_node("TradeBoat")
 	trip.text = boat.status_text()
+	if valley_client != null:
+		trip.text += " · Your wallet $%s · Your goods, one shared boat" % valley_client.game_interface.own().get("money", 0)
+		if valley_client.game_interface.notice_until > Time.get_ticks_msec(): trip.text += "\n" + valley_client.game_interface.notice_text
+		if selected != null and (not can_show(selected) or stock_amount(selected.item_id) <= 0): selected = null
+		if selected == null:
+			for item: ItemData in ui.catalog.produce:
+				if can_show(item) and stock_amount(item.item_id) > 0: selected = item; break
 	if selected == null:
-		quantity_label.text = "No goods in storage"
+		quantity_label.text = "No goods to sell" if valley_client != null else "No goods in storage"
+		product_name.text = "Choose goods"
+		picture.texture = null
 		profit.text = "$0"
 		travel.text = ""
 		sell.disabled = true
 		return
-	var stock: int = ui.inventory.get_resource_amount(selected.item_id)
+	var stock: int = stock_amount(selected.item_id)
 	amount = mini(boat.capacity(), stock)
 	product_name.text = selected.display_name
 	picture.texture = selected.icon
 	quantity_label.text = "×%s · %s available" % [amount, stock]
-	profit.text = "$%s" % (boat.quoted_price(selected, ui.trade_offer) * amount)
+	profit.text = "$%s" % ((selected.sell_price if valley_client != null else boat.quoted_price(selected, ui.trade_offer)) * amount)
 	var equipment := maxi(0, (boat.personal_cargo_limit - 10) / 5) if boat.personal_cargo_limit > 0 else 0
 	var speed := (1.0 + equipment * 0.2) * (0.8 if boat.hull_condition < 40 else 1.0)
 	var seconds := TradeBoat.LOAD_TIME / boat.dock_level + 2 * TradeBoat.TRAVEL_DISTANCE / (TradeBoat.TRAVEL_SPEED * speed) + TradeBoat.MARKET_TIME
-	travel.text = "◷ " + BuildingEffects.timer(seconds)
+	travel.text = ("Trip: " if valley_client != null else "◷ ") + BuildingEffects.timer(seconds)
 	sell.text = "Sell %s" % amount
-	sell.disabled = amount <= 0 or boat.state != "IDLE" or not ui.save_manager.authoritative
-	if selected.item_id == "spices" and stock == 0:
+	sell.disabled = amount <= 0 or boat.state != "IDLE" or (not ui.save_manager.authoritative if valley_client == null else not valley_client.session_active() or Time.get_ticks_msec() < pending_until)
+	if valley_client == null and selected.item_id == "spices" and stock == 0:
 		quantity_label.text = "No spices in storage"
 		profit.text = "$%s" % selected.buy_price
 		sell.text = "Order 1 spice"
@@ -212,3 +243,11 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree(): return
 	pulse += delta
 	if pulse >= 0.2: pulse = 0; refresh()
+
+func stock_amount(id: String) -> int:
+	if valley_client != null: return int(valley_client.game_interface.own().get("inventory", {}).get(id, 0))
+	return ui.inventory.get_resource_amount(id)
+
+func can_show(item: ItemData) -> bool:
+	if valley_client == null: return true
+	return item.sell_price > 0 and ValleyPersonalRules.item_allowed(ui.catalog, str(valley_client.game_interface.own().get("role", "")), item.item_id)
