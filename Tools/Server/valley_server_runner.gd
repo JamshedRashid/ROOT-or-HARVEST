@@ -7,6 +7,7 @@ func start() -> void:
  root.add_child(server)
  var port := 24777
  for argument: String in OS.get_cmdline_user_args():
+  if argument == "--automated-test": server.automated_test = true
   if argument.begins_with("--port="): port = int(argument.trim_prefix("--port="))
  var error: Error = server.listen(port)
  if error != OK:

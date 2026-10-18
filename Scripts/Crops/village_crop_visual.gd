@@ -1,4 +1,5 @@
 extends "res://Scripts/Visuals/village_model_tools.gd"
+@export var baked_mesh: ArrayMesh
 @export var kind := "cotton_field"
 @export var stage := 3
 static var stages: Dictionary = {}
@@ -33,6 +34,11 @@ func fruit(at: Vector3,scale_value: float=1.0) -> void:
  else: ball(at,0.06,"ecdfac")
 func _ready() -> void:
  set_process(false)
+ if baked_mesh != null:
+  var model := MeshInstance3D.new()
+  model.mesh = baked_mesh
+  add_child(model)
+  return
  var key := kind+str(stage)
  if stages.has(key):
   var model := MeshInstance3D.new()

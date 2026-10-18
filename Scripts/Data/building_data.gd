@@ -7,6 +7,7 @@ enum InfluenceType {
 	SHADE
 }
 
+@export var walkable_ground_cover := false
 @export var road_required: bool = true
 @export var is_road: bool = false
 @export var drinking_water_source: bool = false:

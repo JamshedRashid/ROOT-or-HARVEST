@@ -47,6 +47,8 @@ func initialize() -> void:
 	get_parent().get_node("TradeBoat").river_passage.hide()
 	var holder: WorldEnvironment=get_parent().get_node("VillageLight")
 	var sky=Sky.new()
+	# Clock/cloud uniforms change every frame; use the dynamic radiance filter.
+	sky.process_mode = Sky.PROCESS_MODE_REALTIME
 	sky_material=ShaderMaterial.new()
 	sky_material.shader=load("res://Assets/Shaders/valley_sky.gdshader")
 	sky.sky_material=sky_material
@@ -385,3 +387,14 @@ func nearest_seat(position: Vector3) -> int:
 			distance=candidate
 			nearest=index
 	return nearest
+
+func _exit_tree() -> void:
+	# Release the generated sky while its viewport/rendering context still exists.
+	var holder := get_parent().get_node_or_null("VillageLight") as WorldEnvironment
+	if holder == null or holder.environment == null or sky_material == null: return
+	var sky: Sky = holder.environment.sky
+	if sky != null and sky.sky_material == sky_material:
+		var camera := get_parent().get_node_or_null("CameraPivot/MainCamera") as Camera3D
+		if camera != null and camera.environment == holder.environment: camera.environment = null
+		holder.environment.sky = null
+	sky_material = null

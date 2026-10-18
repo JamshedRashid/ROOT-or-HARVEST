@@ -11,12 +11,14 @@ func environmental_delta(delta: float) -> float:
 @export var building_data: BuildingData
 
 var construction: Dictionary = {}
+var construction_visual_initialized := false
 var construction_visual: Node3D
 
 var placement_confirmed: bool = true
 var legacy_road_exempt: bool = false
 var drinking_water: int = 0:
 	set(value):
+		if drinking_water == value: return
 		drinking_water=value
 		if is_inside_tree():
 			var placement := get_parent().get_node_or_null("BuildingPlacement") as VillagePlacement
@@ -92,13 +94,16 @@ func is_operational() -> bool:
 	return placement_confirmed and construction.is_empty() and not is_queued_for_deletion()
 
 func set_construction(data: Dictionary) -> void:
+	if construction_visual_initialized and construction == data: return
 	construction = data.duplicate(true)
 	if not is_inside_tree(): return
+	construction_visual_initialized = true
 	for child: Node in get_children():
 		if not child is Node3D or child == construction_visual: continue
 		if not child.has_meta("construction_visible"): child.set_meta("construction_visible", child.visible)
 		child.visible = bool(child.get_meta("construction_visible")) if construction.is_empty() else false
 	refresh_construction_visual()
+	if construction.is_empty(): preload("res://Scripts/World/world_visuals.gd").resize(self)
 	if is_inside_tree():
 		var grid := get_parent().get_node_or_null("GridManager") as GridManager
 		if grid != null: grid.occupancy_changed.emit(grid.get_footprint_cells(grid_position,building_data.footprint))

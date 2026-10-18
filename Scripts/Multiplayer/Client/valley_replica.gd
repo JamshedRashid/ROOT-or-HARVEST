@@ -9,7 +9,7 @@ func _init(context: ValleyClientUI) -> void:
 
 func refresh_replica(data: Dictionary) -> void:
 	var save: Node = ctx.world.get_node("SaveManager")
-	save.load_inventory(data)
+	save.load_inventory(data, false)
 	ctx.world.get_node("DayNightCycle").restore(data.get("day_cycle", {}))
 	ctx.world.get_node("WorldAtmosphere").restore(data.get("atmosphere", {}))
 	ctx.world.get_node("BuildingPlacement").update_all_crop_speeds()
@@ -65,3 +65,43 @@ func refresh_replica(data: Dictionary) -> void:
 	# Client simulation is frozen; rebuild joins only after every site's new state is applied.
 	for item: Node in ctx.world.get_children():
 		if item is MudRoad: item.refresh_connections()
+
+func layout_key(entry: Dictionary) -> String:
+	return "%s:%s:%s:%s" % [entry.get("building_type", ""), entry.get("grid_x", 0), entry.get("grid_y", 0), entry.get("orientation", 0)]
+
+func reconcile_layout(data: Dictionary) -> bool:
+	var save: Node = ctx.world.get_node("SaveManager")
+	if str(data.get("world_kind", "")) != "friends_valley" or str(data.get("room_id", "")) != ctx.network.local_room: return false
+	# The first snapshot still uses the complete, migration-aware loader.
+	if ctx.applied_layout.is_empty(): return save.load_data(data)
+	var grid: GridManager = ctx.world.get_node("GridManager")
+	var placement: VillagePlacement = ctx.world.get_node("BuildingPlacement")
+	var wanted: Dictionary = {}
+	for entry: Dictionary in data.get("buildings", []): wanted[layout_key(entry)] = entry
+	var existing: Dictionary = {}
+	for item: Building in grid.occupied_positions.values():
+		if not is_instance_valid(item) or item.is_queued_for_deletion(): continue
+		var key := "%s:%s:%s:%s" % [item.get_building_type(), item.grid_position.x, item.grid_position.y, item.orientation]
+		existing[key] = item
+	save.loading = true
+	for key: String in existing:
+		if wanted.has(key): continue
+		var item: Building = existing[key]
+		if item is FarmerHome and is_instance_valid(item.worker):
+			item.worker.release_job()
+			item.worker.queue_free()
+		if item is ProductionBuilding and is_instance_valid(item.supply_runner): item.supply_runner.queue_free()
+		if item is Crop: placement.crops.erase(item.grid_position)
+		grid.remove_building(item.grid_position)
+		ctx.world.remove_child(item)
+		item.queue_free()
+	for entry: Dictionary in data.get("buildings", []):
+		if existing.has(layout_key(entry)): continue
+		var definition: BuildingData = save.get_building_data(str(entry.get("building_type", "")))
+		if definition == null or save.create_building(definition, Vector2i(int(entry.grid_x), int(entry.grid_y)), entry) == null:
+			save.loading = false
+			# Unknown/legacy content retains the full loader's safe fallback behavior.
+			return save.load_data(data)
+	save.loading = false
+	refresh_replica(data)
+	return true

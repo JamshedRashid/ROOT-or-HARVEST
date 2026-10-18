@@ -108,7 +108,9 @@ func capture_state() -> Dictionary:
 	data["opening_guide"] = opening_guide.duplicate(true)
 	data["world_kind"] = world_kind
 	data["room_id"] = room_id
-	if world_kind == "friends_valley": data["room"] = room_metadata.duplicate(true)
+	if world_kind == "friends_valley":
+		data["room"] = room_metadata.duplicate(true)
+		if ValleyLibrary.test_context(): data["room"]["automated_test"] = true
 	data["day_cycle"] = get_parent().get_node("DayNightCycle").save_state()
 	data["atmosphere"] = get_parent().get_node("WorldAtmosphere").save_state()
 	data["road_rules_version"] = 1
@@ -253,7 +255,9 @@ func load_data(data: Dictionary) -> bool:
 	get_parent().get_node("UI").sync_placement()
 	return true
 
-func load_inventory(data: Dictionary) -> void:
+func load_inventory(data: Dictionary, notify_unchanged: bool = true) -> void:
+	var old_money: int = inventory.money
+	var old_resources: Dictionary = inventory.resources.duplicate()
 	inventory.money = maxi(0, int(data.get("money", inventory.starting_money)))
 	var resources: Variant = data.get("resources", {})
 	inventory.resources = resources.duplicate(true) if resources is Dictionary else {}
@@ -261,9 +265,12 @@ func load_inventory(data: Dictionary) -> void:
 		inventory.resources["wood"] = 30
 	for item: ItemData in building_placement.catalog.produce:
 		inventory.resources[item.item_id] = maxi(0, int(inventory.resources.get(item.item_id, 0)))
-	inventory.money_changed.emit(inventory.money)
+	if notify_unchanged or old_money != inventory.money: inventory.money_changed.emit(inventory.money)
 	for id: Variant in inventory.resources:
-		inventory.resource_changed.emit(str(id), int(inventory.resources[id]))
+		if notify_unchanged or int(old_resources.get(id, 0)) != int(inventory.resources[id]): inventory.resource_changed.emit(str(id), int(inventory.resources[id]))
+	if not notify_unchanged:
+		for id: Variant in old_resources:
+			if not inventory.resources.has(id) and int(old_resources[id]) != 0: inventory.resource_changed.emit(str(id), 0)
 
 func find_space(preferred: Vector2i, footprint: Vector2i) -> Vector2i:
 	var candidates: Array[Vector2i] = []
@@ -317,6 +324,7 @@ func create_building(data: BuildingData, cell: Vector2i, entry: Dictionary) -> B
 		building.milk_ready = bool(entry.get("milk_ready", building.milk_progress >= building.milk_interval))
 	if building is FarmerHome and entry.get("worker", {}) is Dictionary:
 		building.restored_worker = entry.get("worker", {}).duplicate(true)
+	preload("res://Scripts/World/world_visuals.gd").resize(building)
 	return building
 
 func get_building_data(type: String) -> BuildingData:

@@ -2,6 +2,10 @@ extends RefCounted
 const ROOT := "user://friends_valley/rooms/"
 const HISTORY := "user://friends_valley/joined.json"
 
+static func test_context() -> bool:
+	var script: Script = Engine.get_main_loop().get_script()
+	return script != null and script.resource_path.begins_with("res://Tests/")
+
 static func parse_file(path: String) -> Variant:
 	var parser := JSON.new()
 	if parser.parse(FileAccess.get_file_as_string(path)) != OK: return null
@@ -20,7 +24,7 @@ static func exists(code: String) -> bool:
 		if FileAccess.file_exists(ROOT + code + ".json" + suffix): return true
 	return false
 
-static func hosted() -> Array:
+static func hosted(include_test_fixtures: bool = false) -> Array:
 	var result: Array = []
 	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(ROOT)): return result
 	var codes: Dictionary = {}
@@ -29,6 +33,7 @@ static func hosted() -> Array:
 		if name.ends_with(".json"): codes[name.trim_suffix(".json")] = true
 	for code: String in codes:
 		var data := read_save(ROOT + code + ".json", code)
+		if bool(data.get("room", {}).get("automated_test", false)) and not include_test_fixtures: continue
 		result.append({"code": code, "name": data.get("room", {}).get("name", code), "saved": data.get("room", {}).get("saved_at", 0), "valid": not data.is_empty()})
 	result.sort_custom(func(a: Dictionary, b: Dictionary): return float(a.saved) > float(b.saved))
 	return result
@@ -49,7 +54,7 @@ static func remember(entry: Dictionary, path: String = HISTORY) -> bool:
 	for index in range(entries.size()-1, -1, -1):
 		if entries[index].get("code") == entry.code and entries[index].get("address") == entry.address and entries[index].get("port") == entry.port: entries.remove_at(index)
 	entries.push_front(entry)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://friends_valley"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null: return false
 	file.store_string(JSON.stringify(entries)); file.flush()

@@ -5,12 +5,15 @@ func check(ok: bool, message: String) -> void:
 	if not ok: failures += 1
 func _initialize() -> void: run.call_deferred()
 func click(control: Control) -> void:
-	var ancestor: Node = control.get_parent()
-	while ancestor != null:
-		if ancestor is ScrollContainer: ancestor.ensure_control_visible(control)
-		ancestor = ancestor.get_parent()
-	await process_frame
-	await process_frame
+	# Text fields need their lobby scroll position settled before receiving a click.
+	# Hotbar buttons may refresh during an await; capture their screen point immediately.
+	if control is LineEdit:
+		var ancestor: Node = control.get_parent()
+		while ancestor != null:
+			if ancestor is ScrollContainer: ancestor.ensure_control_visible(control)
+			ancestor = ancestor.get_parent()
+		await process_frame
+		await process_frame
 	var point := control.get_global_rect().get_center()
 	var motion := InputEventMouseMotion.new()
 	motion.position = point

@@ -1,5 +1,7 @@
 extends SceneTree
 var failures := 0
+var run_id := Crypto.new().generate_random_bytes(6).hex_encode()
+var fixture_paths: Array[String] = []
 func check(ok: bool, description: String) -> void:
  if ok: print("PASS: " + description)
  else:
@@ -9,7 +11,9 @@ func make_world(name: String, kind: String, id: String = "") -> Node3D:
  var world: Node3D = load("res://Scenes/Game/main.tscn").instantiate()
  world.name = name
  var save: Node = world.get_node("SaveManager")
+ if kind == "friends_valley": id += "-" + run_id
  check(save.configure_world(kind, id), "valid independent world identity: " + name)
+ if kind == "friends_valley": fixture_paths.append(save.save_path)
  if kind == "your_town": save.save_path = "user://harvest-world-isolation-solo.json"
  DirAccess.remove_absolute(ProjectSettings.globalize_path(save.save_path))
  root.add_child(world)
@@ -60,5 +64,7 @@ func run() -> void:
  check(save.load_game(), "rejected imports leave the original room usable")
  for world: Node3D in [solo, first, second]: world.queue_free()
  await process_frame
+ for path: String in fixture_paths:
+  for suffix: String in ["", ".bak", ".bak2", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix))
  print("WORLD ISOLATION RESULT: %d failures" % failures)
  quit(1 if failures else 0)

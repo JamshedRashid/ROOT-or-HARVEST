@@ -21,7 +21,7 @@ args.output.mkdir(parents=True, exist_ok=True)
 base = [args.godot, '--headless', '--path', str(args.project)]
 flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
 server_log = (args.output / 'server.log').open('w', encoding='utf-8')
-server = subprocess.Popen(base + ['--script', 'res://Tools/Server/valley_server_runner.gd', '--', f'--port={args.port}'], stdout=server_log, stderr=subprocess.STDOUT, creationflags=flags)
+server = subprocess.Popen(base + ['--script', 'res://Tools/Server/valley_server_runner.gd', '--', f'--port={args.port}', '--automated-test'], stdout=server_log, stderr=subprocess.STDOUT, creationflags=flags)
 results = []
 processes = []
 try:

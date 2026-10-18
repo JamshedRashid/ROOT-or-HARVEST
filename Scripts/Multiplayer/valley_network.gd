@@ -24,6 +24,7 @@ var tick := 0.0
 var snapshot_tick := 0.0
 var identity_token := ""
 var village_name := ""
+var automated_test := false
 var connection_address := ""
 var connection_port := PORT
 var connection_deadline := 0
@@ -33,6 +34,7 @@ var valley_job_requests: ValleyJobRequests = ValleyJobRequests.new(self)
 var valley_sandbox_requests: ValleySandboxRequests = ValleySandboxRequests.new(self)
 
 func _ready() -> void:
+	automated_test = automated_test or preload("res://Scripts/Multiplayer/Client/valley_library.gd").test_context()
 	multiplayer.connected_to_server.connect(on_connected)
 	multiplayer.connection_failed.connect(func(): connection_status.emit("Could not reach the valley server."))
 	multiplayer.server_disconnected.connect(func(): local_room = ""; latest.clear(); connection_status.emit("Server disconnected. Your Town is unaffected."))

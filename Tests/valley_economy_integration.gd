@@ -3,7 +3,7 @@ var economy: ValleyEconomy
 func run() -> void:
  main = load("res://Scenes/Game/main.tscn").instantiate()
  var manager: Node = main.get_node("SaveManager")
- manager.configure_world("friends_valley", "economy-integration")
+ manager.configure_world("friends_valley", "economy-integration-" + Crypto.new().generate_random_bytes(6).hex_encode())
  DirAccess.remove_absolute(ProjectSettings.globalize_path(manager.save_path))
  root.add_child(main)
  await process_frame
@@ -120,7 +120,9 @@ func run() -> void:
  check(economy.mystery().solved, "cooperative discovery survives reload")
  inventory.money = 0
  check(not economy.reserve("bob", "poor-trip", "trader", "Export"), "empty vault cannot create unpaid or negative-balance contracts")
+ var fixture_path: String = save.save_path
  main.queue_free()
  await process_frame
+ for suffix: String in ["", ".bak", ".bak2", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(fixture_path + suffix))
  print("VALLEY ECONOMY RESULT: %d failures" % failures)
  quit(1 if failures else 0)

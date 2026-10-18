@@ -29,7 +29,7 @@ func walkable(cell: Vector2i) -> bool:
 	if not grid.is_inside_grid(cell):
 		return false
 	var building := grid.get_building(cell)
-	return building == null or building.is_queued_for_deletion() or building.get_building_type() in ["mud-road", "mud_road"]
+	return building == null or building.is_queued_for_deletion() or building.get_building_type() in ["mud-road", "mud_road"] or (building.building_data != null and building.building_data.walkable_ground_cover and building.construction.is_empty())
 
 func ready(building: Variant) -> bool:
 	if not is_instance_valid(building) or building.is_queued_for_deletion() or not building.is_operational() or not building.road_access_active():

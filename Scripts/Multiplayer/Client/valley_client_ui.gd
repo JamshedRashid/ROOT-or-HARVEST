@@ -7,6 +7,7 @@ var lobby_form: VBoxContainer
 var remembered_room := ""
 var continue_code := ""
 var joined_history_path := Library.HISTORY
+var temporary_test_history := ""
 var create_controls: Array[Control] = []
 var join_controls: Array[Control] = []
 var previous_quit := true
@@ -63,6 +64,9 @@ var valley_local_test: ValleyLocalTest = ValleyLocalTest.new(self)
 var valley_replica: ValleyReplica = ValleyReplica.new(self)
 
 func _ready() -> void:
+	if Library.test_context():
+		temporary_test_history = "user://friends_valley/test-history/" + Crypto.new().generate_random_bytes(8).hex_encode() + ".json"
+		joined_history_path = temporary_test_history
 	previous_quit = get_tree().auto_accept_quit
 	get_tree().auto_accept_quit = false
 	gameplay_settings = InGameSettings.new()
@@ -382,7 +386,7 @@ func apply_world(data: Dictionary) -> void:
 		return
 	var placement: Node = world.get_node("BuildingPlacement")
 	var carried: BuildingData = placement.selected_building_data if placement.placement_mode_active else null
-	if not world.get_node("SaveManager").load_data(data): return
+	if not valley_replica.reconcile_layout(data): return
 	if carried != null: placement.select_building(carried)
 	applied_layout = signature
 	for building: Building in world.get_node("GridManager").occupied_positions.values():
@@ -576,6 +580,8 @@ func _notification(what: int) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _exit_tree() -> void:
+	if not temporary_test_history.is_empty():
+		for suffix: String in ["", ".bak", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(temporary_test_history + suffix))
 	get_tree().auto_accept_quit = previous_quit
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	stop_local_test()

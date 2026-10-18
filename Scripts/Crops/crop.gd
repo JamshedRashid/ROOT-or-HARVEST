@@ -8,6 +8,7 @@ class_name Crop
 @onready var stage_4: Node3D = $Stage4
 
 var shown_stage: int = -1
+var stage_tween: Tween
 var cut_progress: float = 0.0
 var crop_data: CropData
 
@@ -116,13 +117,16 @@ func build_voxel_stages() -> void:
 
 func update_visual() -> void:
 	var index := 0 if growth_progress < 0.33 else 1 if growth_progress < 0.66 else 2 if growth_progress < 1.0 else 3
+	if index == shown_stage: return
+	if stage_tween != null and stage_tween.is_valid(): stage_tween.kill()
 	var stages: Array[Node3D] = [stage_1, stage_2, stage_3, stage_4]
 	for i: int in range(stages.size()):
 		stages[i].visible = i == index
 	if index != shown_stage:
 		shown_stage = index
 		stages[index].scale.y = 0.75
-		create_tween().tween_property(stages[index], "scale:y", 1.0, 0.4).set_trans(Tween.TRANS_SINE)
+		stage_tween = create_tween()
+		stage_tween.tween_property(stages[index], "scale:y", 1.0, 0.4).set_trans(Tween.TRANS_SINE)
 
 func show_cut_progress(progress: float) -> void:
 	cut_progress = clampf(progress, 0, 1)

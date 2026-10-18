@@ -1,7 +1,7 @@
 extends Node3D
 ## Shared static modelling helpers for the chocolate atelier and its products.
 var materials: Dictionary = {}
-var surface_texture: NoiseTexture2D
+var surface_texture: Texture2D
 
 func material(color: String) -> StandardMaterial3D:
  if not materials.has(color):
@@ -10,16 +10,7 @@ func material(color: String) -> StandardMaterial3D:
   m.roughness = 0.78
   m.cull_mode = BaseMaterial3D.CULL_DISABLED
   if surface_texture == null:
-   surface_texture = NoiseTexture2D.new()
-   surface_texture.width = 128
-   surface_texture.height = 128
-   var noise := FastNoiseLite.new()
-   noise.frequency = 0.1
-   surface_texture.noise = noise
-   var ramp := Gradient.new()
-   ramp.set_color(0,Color(0.87,0.87,0.87))
-   ramp.set_color(1,Color.WHITE)
-   surface_texture.color_ramp = ramp
+   surface_texture = preload("res://Assets/Generated/Crops/surface_noise.res")
   m.albedo_texture = surface_texture
   if color == "8eb5b2":
    m.roughness = 0.23
@@ -49,17 +40,22 @@ func beam(at: Vector3, size: Vector3, color: String) -> MeshInstance3D:
  for row in range(3):
   for i in range(8):
    var j := (i+1)%8
-   for v in [rings[row][i],rings[row+1][i],rings[row+1][j],rings[row][i],rings[row+1][j],rings[row][j]]:
+   var triangles := [rings[row][i],rings[row+1][i],rings[row+1][j],rings[row][i],rings[row+1][j],rings[row][j]]
+   for vertex in [0,2,1,3,5,4]:
+    var v: Vector3 = triangles[vertex]
     surface.set_uv(Vector2(v.x,v.z))
     surface.add_vertex(v)
  for i in range(8):
   var j := (i+1)%8
-  for v in [Vector3(0,-size.y/2,0),rings[0][i],rings[0][j],Vector3(0,size.y/2,0),rings[3][j],rings[3][i]]:
+  var triangles := [Vector3(0,-size.y/2,0),rings[0][i],rings[0][j],Vector3(0,size.y/2,0),rings[3][j],rings[3][i]]
+  for vertex in [0,2,1,3,5,4]:
+   var v: Vector3 = triangles[vertex]
    surface.set_uv(Vector2(v.x,v.z))
    surface.add_vertex(v)
  surface.generate_normals()
  surface.index()
  return mesh_at(surface.commit(),at,color)
+
 
 func round_piece(at: Vector3, radius: float, height: float, color: String) -> MeshInstance3D:
  var mesh := CylinderMesh.new()

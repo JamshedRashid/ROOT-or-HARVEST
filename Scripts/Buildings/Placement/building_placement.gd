@@ -379,6 +379,7 @@ func place_selected_building() -> bool:
 	get_parent().add_child(new_building)
 
 	new_building.global_position = current_world_position
+	preload("res://Scripts/World/world_visuals.gd").resize(new_building)
 
 	var building_added: bool = (
 		grid_manager.add_building_footprint(

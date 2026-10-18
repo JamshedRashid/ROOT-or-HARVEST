@@ -1,6 +1,8 @@
 [gd_scene format=3]
 [ext_resource type="Script" path="res://Scripts/Crops/village_crop_visual.gd" id="script"]
+[ext_resource type="ArrayMesh" path="res://Assets/Generated/Crops/strawberry_field_3.res" id="baked_mesh"]
 [node name="Plant" type="Node3D"]
 script = ExtResource("script")
+baked_mesh = ExtResource("baked_mesh")
 kind = "strawberry_field"
 stage = 3

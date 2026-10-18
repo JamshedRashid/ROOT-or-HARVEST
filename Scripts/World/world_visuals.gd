@@ -6,6 +6,8 @@ static func height_for(data: BuildingData) -> float:
 	return 7.5 if data.building_type in ["windmill","silo"] else 5.6
 
 static func resize(building: Building) -> void:
+	if building is WoodTree and is_instance_valid(building.canopy):
+		building.canopy.position.y = building.get_parent().get_node("FarmWork").height() - building.global_position.y
 	if building.has_meta("world_scaled") or not building.construction.is_empty() or building is Crop or building is WoodTree or building is FishingPond or building is MilkCow: return
 	building.set_meta("world_scaled",true)
 	var target=height_for(building.building_data)
@@ -25,7 +27,7 @@ static func resize(building: Building) -> void:
 			found=true
 	if not found or bounds.size.y<1.0: return
 	var grid: GridManager=building.get_parent().get_node("GridManager")
-	var factor=Vector3(minf(1.2,building.building_data.footprint.x*grid.cell_size*0.92/maxf(0.1,bounds.size.x)),maxf(1.0,target/bounds.size.y),minf(1.2,building.building_data.footprint.y*grid.cell_size*0.92/maxf(0.1,bounds.size.z)))
+	var factor=Vector3(minf(1.2,building.base_footprint.x*grid.cell_size*0.92/maxf(0.1,bounds.size.x)),maxf(1.0,target/bounds.size.y),minf(1.2,building.base_footprint.y*grid.cell_size*0.92/maxf(0.1,bounds.size.z)))
 	var wrapper=Node3D.new()
 	wrapper.name="WorldScaleVisual"
 	building.add_child(wrapper)

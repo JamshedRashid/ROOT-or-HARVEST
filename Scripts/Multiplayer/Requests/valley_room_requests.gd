@@ -43,6 +43,7 @@ func request_room(player_name: String, code: String, create: bool, capacity: int
 			if data is Dictionary: capacity = clampi(int(data.get("room", {}).get("capacity", 6)), 2, 6)
 		save.room_metadata = {"capacity": capacity}
 		if not persisted:
+			save.room_metadata["automated_test"] = ctx.automated_test
 			save.room_metadata["name"] = ctx.village_name if not ctx.village_name.is_empty() else code
 			save.room_metadata["created_at"] = Time.get_unix_time_from_system()
 			save.room_metadata["starting_balances"] = {"player": maxi(0, ctx.starting_player_balance), "village": maxi(0, ctx.starting_village_balance)}

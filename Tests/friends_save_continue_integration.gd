@@ -113,7 +113,8 @@ func run() -> void:
 	check(float(Library.read_save(save.save_path, code).room.get("saved_at", 0)) > 0 and save.checkpoint_remaining > 0.01, "automatic checkpoint saves without menu interaction")
 	var count: int = save.capture_state().buildings.size()
 	check(save.save_game() and FileAccess.file_exists(save.save_path + ".bak2"), "rotate two backup generations")
-	check(Library.hosted().any(func(entry: Dictionary): return entry.code == code and entry.name == "Test Golden Fields"), "named village appears in Continue library")
+	check(not Library.hosted().any(func(entry: Dictionary): return entry.code == code), "automated fixtures stay out of the player Continue menu")
+	check(Library.hosted(true).any(func(entry: Dictionary): return entry.code == code and entry.name == "Test Golden Fields"), "named village appears in Continue library")
 	await stop(client)
 	client = launch(true)
 	await wait_join(client)
@@ -154,7 +155,7 @@ func run() -> void:
 	var second := launch(false, "Test Silver Fields")
 	await wait_join(second)
 	var second_code := second.local_room
-	check(not second_code.is_empty() and second_code != code and Library.hosted().any(func(entry: Dictionary): return entry.code == code) and Library.hosted().any(func(entry: Dictionary): return entry.code == second_code and entry.name == "Test Silver Fields"), "multiple named villages remain independently available in Continue")
+	check(not second_code.is_empty() and second_code != code and Library.hosted(true).any(func(entry: Dictionary): return entry.code == code) and Library.hosted(true).any(func(entry: Dictionary): return entry.code == second_code and entry.name == "Test Silver Fields"), "multiple named villages remain independently available in Continue")
 	await stop(second)
 	for suffix: String in ["", ".bak", ".bak2", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(Library.ROOT + second_code + ".json" + suffix))
 	var path := Library.ROOT + code + ".json"

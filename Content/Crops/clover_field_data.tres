@@ -13,6 +13,7 @@ menu_category = "Fields"
 build_cost = 3500
 resource_costs = {}
 road_required = false
+walkable_ground_cover = true
 building_scene = ExtResource("scene")
 icon = ExtResource("icon")
 produced_item = ExtResource("item")
