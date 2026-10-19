@@ -76,7 +76,7 @@ func refresh_target() -> void:
 				nearest = distance
 				target_cell = building.grid_position
 	var target: Building = grid.get_building(target_cell)
-	if not is_instance_valid(target):
+	if not is_instance_valid(target) and not client.game_interface.removal.active:
 		var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
 		var closest := 7.0
 		for value: Variant in grid.occupied_positions.values():
@@ -87,6 +87,9 @@ func refresh_target() -> void:
 				closest = distance; target = value; target_cell = value.grid_position
 	if not is_instance_valid(target):
 		outline.hide()
+		if client.game_interface.removal.active:
+			target_hint = "Point at a crop, building or road."
+			return
 		var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
 		var position: Array = own.get("position", [0.0, 0.0])
 		if int(own.get("motion", {}).get("seat", -1))>=0: target_hint="F Stand up · WASD to leave seat"
@@ -98,7 +101,7 @@ func refresh_target() -> void:
 	client.selected_cell = target_cell
 	var description := describe(target)
 	target_hint = description.text
-	material.albedo_color = Color("8fdd81") if bool(description.allowed) else Color("dc9676")
+	material.albedo_color = Color("ef6658") if client.game_interface.removal.active else Color("8fdd81") if bool(description.allowed) else Color("dc9676")
 	var size := Vector2(target.building_data.footprint.x * grid.cell_size, target.building_data.footprint.y * grid.cell_size)
 	var first := grid.grid_to_world(target_cell)
 	outline.global_position = Vector3(first.x + (size.x - grid.cell_size) / 2, client.world.get_node("FarmWork").height() + 0.12, first.z + (size.y - grid.cell_size) / 2)
@@ -109,6 +112,7 @@ func refresh_target() -> void:
 	outline.show()
 
 func describe(building: Building) -> Dictionary:
+	if client.game_interface.removal.active: return client.game_interface.removal.describe(building)
 	var title := building.building_data.display_name
 	var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
 	if own.is_empty(): return {"text": "Waiting for player state", "allowed": false, "action": ""}

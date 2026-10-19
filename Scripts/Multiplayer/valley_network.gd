@@ -141,6 +141,9 @@ func publish_world(code: String) -> void:
 	var room: Dictionary = rooms[code]
 	var state: Dictionary = room.world.get_node("SaveManager").capture_state()
 	if state.is_empty(): return
+	for entry: Dictionary in state.get("buildings", []):
+		var item: Building = room.world.get_node("GridManager").get_building(Vector2i(int(entry.grid_x), int(entry.grid_y)))
+		if is_instance_valid(item): entry["removal_token"] = str(item.get_instance_id())
 	# Host-only account records never belong in a replicated save snapshot.
 	state.get("room", {}).erase("economy")
 	for id: int in room.players:
@@ -228,8 +231,8 @@ func recipe(cell: Vector2i, id: String, request_id: int) -> void:
 	valley_job_requests.recipe(cell, id, request_id)
 
 @rpc("any_peer", "call_remote", "reliable")
-func demolish(cell: Vector2i, request_id: int) -> void:
-	valley_job_requests.demolish(cell, request_id)
+func demolish(cell: Vector2i, request_id: int, expected_token: String = "") -> void:
+	valley_job_requests.demolish(cell, request_id, expected_token)
 
 @rpc("any_peer", "call_remote", "reliable")
 func test_character(role: String) -> void:

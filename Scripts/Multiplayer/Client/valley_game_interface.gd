@@ -3,6 +3,7 @@ extends Node
 const Retro = preload("res://Scripts/Multiplayer/Client/valley_retro.gd")
 var client: ValleyClientUI
 var menu := ""
+var removal: Node
 var backpack_page := 0
 var storage_cell := Vector2i(-1, -1)
 var trade_view: TradeScreen
@@ -59,6 +60,9 @@ func initialize(context: ValleyClientUI) -> void:
 		button.tooltip_text = "Wallet / Sell at Trade Depot" if target == "Wallet" else target
 		button.custom_minimum_size = Vector2(40, 36)
 		quick.add_child(button)
+	removal = preload("res://Scripts/Multiplayer/Client/valley_removal_ui.gd").new()
+	add_child(removal)
+	removal.initialize(client)
 	balances = HBoxContainer.new()
 	balances.add_theme_constant_override("separation", 8)
 	client.root_control.add_child(balances)
@@ -463,6 +467,7 @@ func _process(_delta: float) -> void:
 		pass
 
 func handle(event: InputEvent) -> bool:
+	if removal != null and removal.handle(event): return true
 	if not client.session_active(): return false
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E:

@@ -227,7 +227,7 @@ func recipe(cell: Vector2i, id: String, request_id: int) -> void:
 		ctx.action_reply.rpc_id(sender, "Production recipe selected." if building.start_recipe(id) else "Recipe unavailable or could not be saved.")
 		ctx.publish_world(code)
 
-func demolish(cell: Vector2i, request_id: int) -> void:
+func demolish(cell: Vector2i, request_id: int, expected_token: String = "") -> void:
 	if not ctx.server_mode: return
 	var sender := ctx.multiplayer.get_remote_sender_id()
 	if not ctx.membership.has(sender): return
@@ -241,7 +241,15 @@ func demolish(cell: Vector2i, request_id: int) -> void:
 		ctx.action_reply.rpc_id(sender, "Only the valley creator can remove shared buildings.")
 		return
 	var building: Building = room.world.get_node("GridManager").get_building(cell)
-	if building == null: return
+	if building == null: ctx.action_reply.rpc_id(sender, "This item has already been removed."); return
+	if not expected_token.is_empty() and expected_token != str(building.get_instance_id()):
+		ctx.action_reply.rpc_id(sender, "This item changed since you selected it. Review the new item before removing.")
+		return
+	if not ValleyPersonalRules.near(room.world, person, building.grid_position, building.building_data.footprint):
+		ctx.action_reply.rpc_id(sender, "Walk closer before removing this item.")
+		return
+	var problem: String = room.world.get_node("BuildingPlacement").removal_problem(building)
+	if not problem.is_empty(): ctx.action_reply.rpc_id(sender, problem); return
 	for task_id: String in room.world.get_node("ValleyEconomy").data().tasks:
 		var task: Dictionary = room.world.get_node("ValleyEconomy").data().tasks[task_id]
 		if task.status == "working" and task_id != str(building.construction.get("task", "")):
@@ -254,7 +262,12 @@ func demolish(cell: Vector2i, request_id: int) -> void:
 	var placement: Node = room.world.get_node("BuildingPlacement")
 	placement.current_grid_position = cell
 	placement.mouse_is_on_ground = true
-	placement.remove_building()
+	if previous.is_empty(): ctx.action_reply.rpc_id(sender, "Finish the current transaction before removing."); return
+	placement.remove_building(false)
+	if room.world.get_node("GridManager").get_building(cell) == building:
+		ctx.action_reply.rpc_id(sender, "This item cannot be removed yet. Finish its current work first.")
+		return
+	save.room_metadata.get("owners", {}).erase("%s,%s" % [building.grid_position.x, building.grid_position.y])
 	if not save.save_game():
 		save.load_data(previous)
 		ctx.action_reply.rpc_id(sender, "Removal could not be saved · The village was restored.")

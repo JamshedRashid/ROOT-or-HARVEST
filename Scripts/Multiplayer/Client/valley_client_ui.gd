@@ -279,6 +279,9 @@ func layout() -> void:
 	if actions_panel != null:
 		actions_panel.size = Vector2(minf(960 if bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)) else 520, size.x - 32), maxf(220, size.y - 96))
 		actions_panel.position = Vector2((size.x - actions_panel.size.x) / 2, 48)
+		if game_interface != null and game_interface.menu.begins_with("Remove "):
+			actions_panel.size = Vector2(minf(760, size.x - 32), minf(360, size.y - 32))
+			actions_panel.position = (size - actions_panel.size) / 2
 
 func connect_room(create: bool) -> void:
 	remembered_room = ""
