@@ -21,6 +21,18 @@ func run() -> void:
 	if ui.world == null: host.close(); ui.stop_local_test(); quit(1); return
 	host.select_profession.rpc_id(1, "woodcutter")
 	await create_timer(0.15).timeout
+	# Equipment keys apply after dismissing the optional host shortcut menu.
+	var dismissed := false
+	for attempt in range(200):
+		await create_timer(0.02).timeout
+		for child: Node in ui.actions_body.find_children("*", "Button", true, false):
+			if child.text == "NOT NOW":
+				child.pressed.emit()
+				dismissed = true
+				break
+		if dismissed: break
+	check(dismissed, "dismiss host shortcut offer before testing hotbar input")
+	await process_frame
 	var room: Dictionary = ui.local_server.rooms[host.local_room]
 	var save: Node = room.world.get_node("SaveManager")
 	var tree: WoodTree = save.create_building(save.get_building_data("rain_tree"), Vector2i(13, 18), {})

@@ -12,6 +12,17 @@ func run() -> void:
 		await create_timer(0.02).timeout
 		if ui.session_active(): break
 	if not ui.session_active(): check(false,"World host starts"); quit(1); return
+	# Movement checks begin after the optional host shortcut dialog is dismissed.
+	var dismissed := false
+	for attempt in range(200):
+		await create_timer(0.02).timeout
+		for child: Node in ui.actions_body.find_children("*", "Button", true, false):
+			if child.text == "NOT NOW":
+				child.pressed.emit()
+				dismissed = true
+				break
+		if dismissed: break
+	check(dismissed, "dismiss host shortcut offer before movement")
 	var code:=host.local_room
 	var second:=guest("WeatherGuest",code)
 	await wait_join(second)

@@ -44,16 +44,7 @@ func _ready() -> void:
     var center := at+Vector3(sin(a)*0.35*growth,height*(0.77+(cluster%2)*0.12),cos(a)*0.35*growth)
     for fan in range(7):
      blade(center,a+fan*TAU/7,0.52*growth,0.18*growth,"9b663f" if plant_kind=="red_oak_tree_farm" and fan%2 else "b77b48" if plant_kind=="red_oak_tree_farm" else "568051" if fan%2 else "799855",true)
- var merged := ArrayMesh.new()
- for color: String in materials:
-  var surface := SurfaceTool.new()
-  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-  for child in get_children():
-   if child is MeshInstance3D and child.material_override==materials[color]: surface.append_from(child.mesh,0,child.transform)
-  surface.set_material(materials[color])
-  surface.commit(merged)
- for child in get_children():
-  if child is MeshInstance3D: child.free()
+ var merged := merge_pieces()
  mesh_cache[key]=merged
  var model := MeshInstance3D.new()
  model.mesh=merged

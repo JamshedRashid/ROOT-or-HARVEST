@@ -314,7 +314,7 @@ func refresh_room() -> void:
 			if not Library.record_play(entry, joined_history_path):
 				status.text = "Connected, but Continue details could not be saved. Check free disk space."
 			continue_button.disabled = Library.latest_session(joined_history_path).is_empty()
-			if not lan_hosting and not Library.shortcuts(joined_history_path).any(func(item: Dictionary): return item.code == entry.code):
+			if not Library.shortcuts(joined_history_path).any(func(item: Dictionary): return item.code == entry.code):
 				pending_shortcut = entry
 				offer_shortcut.call_deferred()
 	panel.hide()
@@ -707,7 +707,7 @@ func show_library(choice: String) -> void:
 		return
 	var entries := Library.shortcuts(joined_history_path)
 	var heading := Label.new()
-	heading.text = "No saved shortcuts yet. Join a village to save one." if entries.is_empty() else "%d / 6 saved villages. The host must be online." % entries.size()
+	heading.text = "No saved shortcuts yet. Host or join a village to save one." if entries.is_empty() else "%d / 6 saved villages. Your worlds reopen as host; friends must be online." % entries.size()
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	library_body.add_child(heading)
 	for entry: Dictionary in entries:
@@ -767,7 +767,7 @@ func offer_shortcut() -> void:
 	if not session_active() or pending_shortcut.is_empty(): return
 	game_interface.open_menu("Save village shortcut")
 	game_interface.text("Save this village for quick joining later?")
-	game_interface.text("Your progress is saved by the host whether or not you save a shortcut.")
+	game_interface.text("Your progress is saved independently of this shortcut.")
 	if Library.shortcuts(joined_history_path).size() >= Library.LIMIT:
 		game_interface.text(Library.FULL_MESSAGE)
 		for entry: Dictionary in Library.shortcuts(joined_history_path):

@@ -1,6 +1,6 @@
 # Friends’ Valley: save and continue
 
-Friends’ Valley now has Create New Village, Continue Village, Join Village and Previously Joined Villages using its existing retro font and theme. New villages have a display name and a stable random room ID. Continue scans existing local saves, including older villages that use their room code as a name. Choosing Continue hosts that same save on Wi-Fi. Separate create/join forms keep unrelated options hidden.
+Friends’ Valley now has Create New Village, Continue Village, Join Village and Previously Joined Villages using its existing retro font and theme. New villages have a display name and a stable random room ID. Continue immediately resumes the latest valid session: local worlds reopen as host, while guest sessions reconnect to their host. It does not open a selection list. Separate create/join forms keep unrelated options hidden.
 
 ## Persistence and safety
 
@@ -31,7 +31,17 @@ Tests create isolated fixture rooms and remove only their own newly generated fi
 2. On Windows select Friends’ Valley → Create New Village, name it Golden Fields and select Host on Wi-Fi. In the multiplayer lobby note the Windows LAN IPv4 address and room code.
 3. On Mac select Join Village, enter that address and code, choose a name and join. Pick different professions. Buy/place a field, collect resources, equip tools, record both personal balances and the bank, and start production.
 4. Leave/rejoin on Mac using Previously Joined Villages. Check that profession, position, inventory, equipment and wallet are restored and no items or buildings appear twice.
-5. Close both games normally. Restart Windows and select Continue Village → Golden Fields. Rejoin from Mac’s history. Verify buildings, roads, crops, production/boat progress, balances and player progress again.
-6. Create a second named village, then continue each in turn. Verify they retain separate progress and the first village’s starting balances were not granted again.
+5. Close both games normally. Restart Windows and select Continue Village. Rejoin from Mac’s history. Verify buildings, roads, crops, production/boat progress, balances and player progress again.
+6. Save a shortcut for the first village, then create a second named village and save its shortcut. Reopen each using its shortcut. Verify they retain separate progress and the first village’s starting balances were not granted again.
 7. Close the Windows host. Try its entry on Mac: it should return a clear offline message within about 12 seconds. Reopen the host’s saved village and retry the same entry.
 8. Open Solo and confirm its existing town and progress remain unchanged. Do not delete identity files or real saves for testing.
+
+## Continue rendering fix and host shortcuts (2026-10-19)
+
+A copied player village reproduced a Direct3D 12 stall during tree-farm material merging. The same copy loaded headless. The merge previously used `SurfaceTool.append_from` on many newly uploaded leaf/stem meshes. Procedural pieces now retain CPU geometry arrays, primitive pieces use their generated CPU arrays, and only the final material surfaces are uploaded. The merge preserves positions, transformed normals, UVs, materials, growth stages and shared mesh caching. Both tree farms and the shared specialty-crop renderer use this path; no renderer setting, world data, economy or Solo save/menu behavior changes.
+
+Hosts now receive the same optional SAVE SHORTCUT / NOT NOW prompt as guests, after profession selection. Both kinds share the six-entry limit, identity deduplication and most-recent ordering. A host shortcut reopens the saved world as host. Removing it only removes the shortcut; Continue, world files and account progress remain independent. An already saved shortcut updates when played and does not prompt again.
+
+Verification includes a successful Direct3D continuation of the isolated player-save copy, rendered procedural models at all four growth stages, host/guest shortcut offers, host reopen, removal safety and existing save/rejoin regression coverage. Physical Windows/Mac LAN behavior still needs the manual checks above; same-machine ENet tests are not a substitute.
+
+Final checks: all 76 integration/stress suites passed across the full run and targeted reruns. Three input fixtures were updated to dismiss the newly required host shortcut offer before exercising gameplay input. Village expansion reported zero failed assertions but returned a nonzero process exit in the full run; its standalone rerun returned exit 0. Godot headless editor import/validation passed. Direct3D 12 runs passed for procedural meshes and the host/guest shortcut, Continue and shortcut-reopen flow. The private copied-save reproduction also completed with exit 0; no player-specific fixture or save was committed.

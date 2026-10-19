@@ -123,10 +123,10 @@ static func latest_session(path: String = HISTORY) -> Dictionary:
 static func shortcuts(path: String = HISTORY) -> Array:
 	var result: Array = []
 	var seen: Dictionary = {}
-	var entries: Array = menu_state(path).shortcuts.filter(func(entry: Variant): return valid_entry(entry) and entry.get("mode", "guest") == "guest")
+	var entries: Array = menu_state(path).shortcuts.filter(func(entry: Variant): return valid_entry(entry))
 	entries.sort_custom(func(a: Dictionary, b: Dictionary): return played_at(a) > played_at(b))
 	for entry: Variant in entries:
-		if not valid_entry(entry) or entry.get("mode", "guest") != "guest": continue
+		if not valid_entry(entry): continue
 		var key := str(entry.code).strip_edges().to_lower()
 		if seen.has(key): continue
 		seen[key] = true
@@ -139,12 +139,12 @@ static func record_play(entry: Dictionary, path: String = HISTORY) -> bool:
 	state.latest = entry.duplicate(true)
 	var entries := shortcuts(path)
 	for index in range(entries.size()):
-		if entry.get("mode", "guest") == "guest" and str(entries[index].code).to_lower() == str(entry.code).to_lower(): entries[index] = entry.duplicate(true)
+		if str(entries[index].code).to_lower() == str(entry.code).to_lower(): entries[index] = entry.duplicate(true)
 	state.shortcuts = entries
 	return write_menu(state, path)
 
 static func save_shortcut(entry: Dictionary, path: String = HISTORY) -> String:
-	if not valid_entry(entry) or entry.get("mode", "guest") != "guest": return "This connection cannot be saved."
+	if not valid_entry(entry): return "This connection cannot be saved."
 	var state := menu_state(path)
 	var entries := shortcuts(path)
 	var key := str(entry.code).to_lower()

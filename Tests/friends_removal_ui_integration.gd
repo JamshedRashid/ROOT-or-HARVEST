@@ -51,6 +51,13 @@ func run() -> void:
 	for attempt in range(200):
 		await create_timer(0.02).timeout
 		if ui.session_active(): break
+	# Dismiss the new optional host shortcut dialog before testing world clicks.
+	for attempt in range(200):
+		await create_timer(0.02).timeout
+		if button("NOT NOW") != null: break
+	check(button("NOT NOW") != null, "host shortcut prompt appears before removal gameplay")
+	if button("NOT NOW") != null: button("NOT NOW").pressed.emit()
+	await process_frame
 	ui.set_process(false)
 	ui.set_physics_process(false)
 	ui.controller.mouse_look_lock = true

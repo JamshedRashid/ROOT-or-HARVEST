@@ -28,6 +28,42 @@ func material(color: String) -> StandardMaterial3D:
   materials[color] = m
  return materials[color]
 
+# Keep procedural geometry on the CPU until the final merged mesh is uploaded.
+# Reading freshly uploaded ArrayMesh surfaces can block the D3D12 render thread.
+func cpu_mesh(surface: SurfaceTool) -> ArrayMesh:
+ var arrays := surface.commit_to_arrays()
+ var mesh := ArrayMesh.new()
+ mesh.set_meta("cpu_arrays", arrays)
+ return mesh
+
+func merge_pieces() -> ArrayMesh:
+ var merged := ArrayMesh.new()
+ for color: String in materials:
+  var surface := SurfaceTool.new()
+  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+  var count := 0
+  for child in get_children():
+   if not child is MeshInstance3D or child.material_override != materials[color]: continue
+   var arrays: Array = child.mesh.get_mesh_arrays() if child.mesh is PrimitiveMesh else child.mesh.get_meta("cpu_arrays")
+   var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+   var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+   var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+   var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+   var normal_basis: Basis = child.transform.basis.inverse().transposed()
+   for index in range(indices.size() if not indices.is_empty() else vertices.size()):
+    var vertex := indices[index] if not indices.is_empty() else index
+    surface.set_normal((normal_basis * normals[vertex]).normalized())
+    surface.set_uv(uv[vertex] if not uv.is_empty() else Vector2.ZERO)
+    surface.add_vertex(child.transform * vertices[vertex])
+    count += 1
+  if count > 0:
+   surface.index()
+   surface.set_material(materials[color])
+   surface.commit(merged)
+ for child in get_children():
+  if child is MeshInstance3D: child.free()
+ return merged
+
 func mesh_at(mesh: Mesh, at: Vector3, color: String) -> MeshInstance3D:
  var n := MeshInstance3D.new()
  n.mesh = mesh
@@ -60,7 +96,7 @@ func beam(at: Vector3, size: Vector3, color: String) -> MeshInstance3D:
    surface.add_vertex(v)
  surface.generate_normals()
  surface.index()
- return mesh_at(surface.commit(),at,color)
+ return mesh_at(cpu_mesh(surface),at,color)
 
 func round_piece(at: Vector3, radius: float, height: float, color: String) -> MeshInstance3D:
  var mesh := CylinderMesh.new()
@@ -106,7 +142,7 @@ func blade(at: Vector3,angle: float,length: float,width: float,color: String,ser
     surface.add_vertex(v)
  surface.generate_normals()
  surface.index()
- var n := mesh_at(surface.commit(),at,color)
+ var n := mesh_at(cpu_mesh(surface),at,color)
  n.rotation.y=angle
  branch(at,at+Vector3(sin(angle)*length,0,cos(angle)*length),0.009,"91a45d")
 
@@ -182,17 +218,7 @@ func _ready() -> void:
     for i in range(5):
      pod(at+Vector3(sin(i*2.1)*0.17,0.6+i*0.28,cos(i*2.1)*0.17),sin(i)*0.3,"c98733" if ripeness==3 else "74934d")
  # Merge each material into a static surface; no per-frame plant rebuilding.
- var merged := ArrayMesh.new()
- for color: String in materials:
-  var surface := SurfaceTool.new()
-  surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-  for child in get_children():
-   if child is MeshInstance3D and child.material_override==materials[color]:
-    surface.append_from(child.mesh,0,child.transform)
-  surface.set_material(materials[color])
-  surface.commit(merged)
- for child in get_children():
-  if child is MeshInstance3D: child.free()
+ var merged := merge_pieces()
  mesh_cache[key]=merged
  var model := MeshInstance3D.new()
  model.mesh=merged
