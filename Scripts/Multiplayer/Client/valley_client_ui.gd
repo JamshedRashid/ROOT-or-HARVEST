@@ -15,6 +15,8 @@ var create_controls: Array[Control] = []
 var join_controls: Array[Control] = []
 var previous_quit := true
 var guidance: Node
+var voice: Node
+var touch_controls: Node
 var controller: RefCounted
 var game_interface: Node
 var root_control: Control
@@ -265,6 +267,13 @@ func _ready() -> void:
 	add_child(guidance)
 	guidance.initialize(self)
 	entry_gate = preload("res://Scripts/Multiplayer/Client/valley_entry.gd").new(self)
+	voice = preload("res://Scripts/Multiplayer/Client/valley_voice.gd").new()
+	add_child(voice)
+	voice.initialize(self)
+	touch_controls = preload("res://Scripts/Multiplayer/Client/valley_touch_controls.gd").new()
+	add_child(touch_controls)
+	touch_controls.initialize(self)
+
 
 func layout() -> void:
 	if entry_gate != null: entry_gate.refresh()
@@ -624,7 +633,7 @@ func update_carry_preview() -> void:
 	var placement: Node = world.get_node("BuildingPlacement")
 	if not placement.placement_mode_active: return
 	var pointer := get_viewport().get_mouse_position()
-	if controller.wants_mouse_lock() or OS.has_feature("mobile"):
+	if controller.wants_mouse_lock() or (touch_controls != null and touch_controls.enabled):
 		pointer = get_viewport().get_visible_rect().size * Vector2(0.5, 0.7)
 	placement.update_preview(pointer)
 	selected_cell = placement.current_grid_position

@@ -4,3 +4,7 @@
 .DS_Store
 Assests/Audio/Always with me -  Spirited Away OST Soundtrack.mp3
 Assests/Audio/Always with me -  Spirited Away OST Soundtrack.mp3.import
+
+# Manually distributed export archives, SDK outputs and local build staging.
+/builds/
+/build-staging/

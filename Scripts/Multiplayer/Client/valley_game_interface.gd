@@ -129,7 +129,7 @@ func sync() -> void:
 	client.hud.hide()
 	client.movement_row.hide()
 	var playing := client.session_active()
-	if OS.has_feature("mobile"):
+	if OS.has_feature("mobile") and client.touch_controls == null:
 		if client.movement_row.get_parent() != client.root_control: client.movement_row.reparent(client.root_control)
 		client.movement_row.visible = playing and menu.is_empty() and not client.gameplay_settings.opened()
 		client.movement_row.position = Vector2(16, client.get_viewport().get_visible_rect().size.y - 180)
@@ -222,6 +222,7 @@ func open_menu(name: String) -> void:
 	var account := own()
 	var role: String = account.get("role", "")
 	match name:
+		"Voice": client.voice.populate(client.actions_body)
 		"Store":
 			if bool(client.network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)):
 				preload("res://Scripts/Multiplayer/Client/valley_store.gd").populate(client, client.world.get_node("UI"), client.world.get_node("BuildingPlacement").catalog, role)
@@ -258,6 +259,7 @@ func open_menu(name: String) -> void:
 						client.network.recipe.rpc_id(1, cell, recipe_id, client.request_id)
 						close_menu()))
 		"Multiplayer lobby":
+			text("Game version · " + ValleyNetwork.GAME_VERSION)
 			text(client.participants.text)
 			text("Room: " + client.network.local_room)
 			client.actions_body.add_child(make_button("Leave village", client.leave))

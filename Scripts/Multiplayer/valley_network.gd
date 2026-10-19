@@ -1,8 +1,18 @@
 extends Node
 class_name ValleyNetwork
+signal voice_received(identity: String, sequence: int, packet: PackedByteArray)
+signal voice_reset
 signal room_updated
 signal connection_status(message: String)
 const PORT := 24777
+# Bump when wire rules change, independently of save formats.
+const PROTOCOL := "friends-valley-2-opus1"
+const GAME_VERSION := "2026.10.19.3"
+var voice_arrivals := 0
+var voice_unmatched := 0
+var game_version_tag := GAME_VERSION
+var protocol_version := PROTOCOL
+var voice_relay: RefCounted = preload("res://Scripts/Multiplayer/valley_voice_relay.gd").new(self)
 @export var starting_player_balance := 70000
 @export var starting_village_balance := 70000
 var server_mode := false
@@ -11,6 +21,7 @@ var lan_host_mode := false
 var rooms: Dictionary = {}
 var membership: Dictionary = {}
 var joining: Dictionary = {}
+var compatible_peers: Dictionary = {}
 var peer: ENetMultiplayerPeer
 var local_room := ""
 var local_name := ""
@@ -35,10 +46,12 @@ var valley_sandbox_requests: ValleySandboxRequests = ValleySandboxRequests.new(s
 
 func _ready() -> void:
 	automated_test = automated_test or preload("res://Scripts/Multiplayer/Client/valley_library.gd").test_context()
+	multiplayer.peer_packet.connect(receive_voice_bytes)
 	multiplayer.connected_to_server.connect(on_connected)
 	multiplayer.connection_failed.connect(func(): connection_status.emit("Could not reach the valley server."))
-	multiplayer.server_disconnected.connect(func(): local_room = ""; latest.clear(); connection_status.emit("Server disconnected. Your Town is unaffected."))
+	multiplayer.server_disconnected.connect(func(): voice_reset.emit(); local_room = ""; latest.clear(); connection_status.emit("Server disconnected. Your Town is unaffected."))
 	multiplayer.peer_disconnected.connect(on_disconnected)
+	multiplayer.peer_connected.connect(configure_low_latency_peer)
 
 func listen(port: int = PORT) -> Error:
 	server_mode = true
@@ -84,8 +97,16 @@ func connect_to_server(address: String, port: int, player_name: String, room_cod
 		connection_status.emit("Connecting to the valley server…")
 	return error
 
+func configure_low_latency_peer(id: int) -> void:
+	if peer == null: return
+	# Join-time RTT fluctuations otherwise reduced LAN UDP delivery to zero.
+	# Voice has separate application-level rate/size caps and bounded buffers.
+	var remote := peer.get_peer(id)
+	if remote != null: remote.throttle_configure(1000, 32, 0)
+
 func on_connected() -> void:
-	request_room.rpc_id(1, local_name, requested_room, creating, requested_capacity, identity_token)
+	configure_low_latency_peer(1)
+	multiplayer.send_bytes(var_to_bytes({"kind":"hello", "protocol":protocol_version, "version":game_version_tag}),1,MultiplayerPeer.TRANSFER_MODE_RELIABLE,0)
 
 func valid_room(code: String) -> bool:
 	if code.length() < 3 or code.length() > 40: return false
@@ -102,8 +123,8 @@ func reject(id: int, message: String) -> void:
 	if connected(id): room_reply.rpc_id(id, false, message, "")
 
 @rpc("any_peer", "call_remote", "reliable")
-func request_room(player_name: String, code: String, create: bool, capacity: int, token: String) -> void:
-	valley_room_requests.request_room(player_name, code, create, capacity, token)
+func request_room(player_name: String, code: String, create: bool, capacity: int, token: String, version: String = "") -> void:
+	valley_room_requests.request_room(player_name, code, create, capacity, token, version)
 
 @rpc("authority", "call_remote", "reliable")
 func room_reply(ok: bool, message: String, code: String) -> void:
@@ -127,6 +148,7 @@ func request_gather(cell: Vector2i, request_id: int) -> void:
 	valley_job_requests.request_gather(cell, request_id)
 
 func on_disconnected(id: int) -> void:
+	compatible_peers.erase(id)
 	joining.erase(id)
 	if not server_mode or not membership.has(id): return
 	var code: String = membership[id]
@@ -160,7 +182,7 @@ func publish_players(code: String) -> void:
 	var players: Dictionary = {}
 	for id: int in room.players:
 		var source: Dictionary = room.players[id]
-		players[str(id)] = {"identity": source.identity, "name": source.name, "position": source.position.duplicate(), "interactions": source.interactions, "role": room.world.get_node("ValleyEconomy").data().accounts[source.identity].role, "equipped": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("equipped", ""), "offhand": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("offhand", false), "motion": preload("res://Scripts/Multiplayer/valley_motion.gd").snapshot(source)}
+		players[str(id)] = {"identity": source.identity, "name": source.name, "position": source.position.duplicate(), "interactions": source.interactions, "role": room.world.get_node("ValleyEconomy").data().accounts[source.identity].role, "equipped": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("equipped", ""), "offhand": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("offhand", false), "microphone": bool(source.get("voice_active", false)), "motion": preload("res://Scripts/Multiplayer/valley_motion.gd").snapshot(source)}
 	for id: int in room.players:
 		if connected(id): packed_players_snapshot.rpc_id(id, code, int(room.capacity), var_to_bytes(players).compress(FileAccess.COMPRESSION_GZIP))
 
@@ -196,6 +218,7 @@ func _process(delta: float) -> void:
 	if snapshot_tick >= 2.0: snapshot_tick = 0
 
 func close() -> void:
+	voice_reset.emit()
 	if server_mode:
 		for code: String in rooms:
 			rooms[code].world.get_node("SaveManager").save_game()
@@ -409,3 +432,57 @@ func storage_transfer(cell: Vector2i, storage_type: String, operation: String, i
 	action_reply.rpc_id(sender, "Storage: " + message)
 	publish_world(code)
 	publish_players(code)
+
+# Voice is isolated from reliable transactions and movement on ENet channel 2.
+@rpc("any_peer", "call_remote", "reliable")
+func voice_toggle(enabled: bool) -> void:
+	voice_relay.toggle(enabled)
+
+@rpc("any_peer", "call_remote", "unreliable", 2)
+func voice_packet(sequence: int, packet: PackedByteArray) -> void:
+	voice_relay.receive(sequence, packet)
+
+@rpc("authority", "call_remote", "unreliable", 2)
+func voice_delivery(code: String, identity: String, sequence: int, packet: PackedByteArray) -> void:
+	voice_arrivals += 1
+	if server_mode or code != local_room or packet.is_empty() or packet.size() > 256 or sequence < 0: return
+	var known := false
+	for person: Dictionary in latest.get("players", {}).values():
+		if str(person.get("identity", "")) == identity: known = true; break
+	if known: voice_received.emit(identity, sequence, packet)
+	else: voice_unmatched += 1
+
+func send_voice(sequence: int, packet: PackedByteArray) -> void:
+	if server_mode or local_room.is_empty() or packet.is_empty() or packet.size() > 256: return
+	multiplayer.send_bytes(var_to_bytes([sequence,packet]),1,MultiplayerPeer.TRANSFER_MODE_UNRELIABLE,2)
+
+func receive_voice_bytes(sender: int, bytes: PackedByteArray) -> void:
+	if bytes.size() > 512 or bytes.is_empty(): return
+	var data: Variant = bytes_to_var(bytes)
+	if data is Dictionary:
+		receive_protocol_message(sender,data)
+		return
+	if not data is Array: return
+	if server_mode:
+		if data.size() != 2 or not data[0] is int or not data[1] is PackedByteArray: return
+		voice_relay.receive_from(sender,data[0],data[1])
+	elif sender == 1:
+		if data.size() != 4 or not data[0] is String or not data[1] is String or not data[2] is int or not data[3] is PackedByteArray: return
+		voice_delivery(data[0],data[1],data[2],data[3])
+
+# Raw reliable negotiation precedes RPCs, so incompatible RPC tables never load a world.
+func receive_protocol_message(sender: int, data: Dictionary) -> void:
+	if server_mode:
+		if sender <= 1 or membership.has(sender) or data.get("kind") != "hello": return
+		var compatible: bool = data.get("protocol", "") == PROTOCOL and data.get("version", "") == GAME_VERSION
+		if compatible: compatible_peers[sender] = true
+		else: compatible_peers.erase(sender)
+		var message := "" if compatible else "Game versions differ. Install the same manual ZIP on every device (host version " + GAME_VERSION + "). Your saved progress is unchanged."
+		multiplayer.send_bytes(var_to_bytes({"kind":"hello_reply","ok":compatible,"message":message}),sender,MultiplayerPeer.TRANSFER_MODE_RELIABLE,0)
+	elif sender == 1 and data.get("kind") == "hello_reply" and local_room.is_empty():
+		if data.get("ok", false) == true:
+			request_room.rpc_id(1, local_name, requested_room, creating, requested_capacity, identity_token, protocol_version)
+		else:
+			connection_deadline = 0
+			denied = str(data.get("message", "Game version mismatch. Install the same manual ZIP."))
+			connection_status.emit(denied)

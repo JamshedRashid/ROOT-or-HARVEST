@@ -24,7 +24,7 @@ func _init(context: ValleyClientUI) -> void:
 	mouse_look_lock = bool(GameSettings.read("camera", "mouse_look_lock", false))
 
 func wants_mouse_lock() -> bool:
-	return client.camera_mode == 1 or (client.camera_mode == 0 and mouse_look_lock)
+	return not (client.touch_controls != null and client.touch_controls.enabled) and (client.camera_mode == 1 or (client.camera_mode == 0 and mouse_look_lock))
 
 func apply_mouse_mode() -> void:
 	var gameplay: bool = client.session_active() and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
@@ -83,7 +83,7 @@ func physics(delta: float) -> void:
 	var back := Vector3(sin(client.camera_yaw), 0, cos(client.camera_yaw))
 	var movement := right * direction.x + back * direction.y
 	sequence += 1
-	var command := {"seq": sequence, "direction": Vector2(movement.x, movement.z).limit_length(), "yaw": movement_yaw(movement), "sprint": active and Input.is_key_pressed(KEY_CTRL), "sneak": active and Input.is_key_pressed(KEY_SHIFT), "jump": active and Input.is_key_pressed(KEY_SPACE), "delta": delta}
+	var command := {"seq": sequence, "direction": Vector2(movement.x, movement.z).limit_length(), "yaw": movement_yaw(movement), "sprint": active and (Input.is_key_pressed(KEY_CTRL) or (client.touch_controls != null and client.touch_controls.sprint)), "sneak": active and (Input.is_key_pressed(KEY_SHIFT) or (client.touch_controls != null and client.touch_controls.sneak)), "jump": active and (Input.is_key_pressed(KEY_SPACE) or (client.touch_controls != null and client.touch_controls.jump)), "delta": delta}
 	client.network.player_input.rpc_id(1, sequence, command.direction, command.yaw, command.sprint, command.sneak, command.jump)
 	apply_command(predicted, command)
 	Motion.step(client.world, predicted, delta, walking_speed())

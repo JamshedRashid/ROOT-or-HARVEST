@@ -17,6 +17,8 @@ var labels_toggle: CheckButton
 var camera_follow_toggle: CheckButton
 var mouse_lock_toggle: CheckButton
 
+var voice_section: VBoxContainer
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 90
@@ -76,6 +78,9 @@ func _ready() -> void:
 		enabled_toggle.toggled.connect(func(value: bool):
 			preference("audio", key, value)
 			GameSettings.audio())
+	if valley_client != null:
+		voice_section = VBoxContainer.new()
+		body.add_child(voice_section)
 	var graphics := OptionButton.new()
 	for caption: String in ["World quality: Low", "World quality: Medium", "World quality: High"]: graphics.add_item(caption)
 	graphics.select(clampi(int(GameSettings.read("display", "world_quality", 1)), 0, 2))
@@ -215,6 +220,7 @@ func opened() -> bool:
 	return is_instance_valid(shade) and shade.visible
 
 func open() -> void:
+	if valley_client != null and is_instance_valid(valley_client.voice): valley_client.voice.populate(voice_section)
 	if opened(): return
 	if valley_client != null and valley_client.game_interface != null:
 		valley_client.game_interface.close_menu()

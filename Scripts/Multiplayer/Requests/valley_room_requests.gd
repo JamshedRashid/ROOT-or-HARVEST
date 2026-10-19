@@ -7,10 +7,13 @@ var ctx: ValleyNetwork
 func _init(context: ValleyNetwork) -> void:
 	ctx = context
 
-func request_room(player_name: String, code: String, create: bool, capacity: int, token: String) -> void:
+func request_room(player_name: String, code: String, create: bool, capacity: int, token: String, version: String = "") -> void:
 	if not ctx.server_mode: return
 	var sender := ctx.multiplayer.get_remote_sender_id()
 	if sender <= 1 or ctx.membership.has(sender) or ctx.joining.has(sender): return
+	if version != ValleyNetwork.PROTOCOL or not ctx.compatible_peers.has(sender):
+		ctx.reject(sender, "Game versions differ. Install the same manual ZIP on every device (host version " + ValleyNetwork.GAME_VERSION + "). Your saved progress is unchanged.")
+		return
 	if token.length() != 64: ctx.reject(sender, "A valid player identity is required."); return
 	var identity := token.sha256_text()
 	if create and code.is_empty(): code = Crypto.new().generate_random_bytes(8).hex_encode()

@@ -1,0 +1,28 @@
+extends "res://Tests/friends_save_continue_integration.gd"
+func run() -> void:
+	test_port = 24869
+	var host := launch(false)
+	await wait_join(host)
+	code = host.local_room
+	host.select_profession.rpc_id(1,"farmer")
+	var ui: ValleyClientUI = host.get_node("ClientUI")
+	for attempt in range(200):
+		await create_timer(0.02).timeout
+		if ui.session_active(): break
+	ui.game_interface.close_menu()
+	print("HARDWARE AUDIO DRIVER: ", AudioServer.get_driver_name())
+	ui.voice.set_microphone(true)
+	await create_timer(2.0).timeout
+	print("HARDWARE MICROPHONE OPENED: ", ui.voice.microphone)
+	print("HARDWARE OPUS PACKETS: ", ui.voice.captured_packets)
+	var opened: bool = ui.voice.microphone
+	var packets: int = ui.voice.captured_packets
+	ui.voice.set_microphone(false)
+	await create_timer(0.2).timeout
+	print("HARDWARE OFF STOPS PACKETS: ", not ui.voice.microphone and packets == ui.voice.captured_packets)
+	if not opened: print("HARDWARE BLOCKER: ", ui.voice.status_text)
+	await stop(host)
+	for suffix: String in ["", ".bak", ".bak2", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(Library.ROOT+code+".json"+suffix))
+	for suffix: String in ["", ".bak", ".tmp", ".menu", ".menu.bak", ".menu.tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(host_history+suffix))
+	print("No audio was recorded or saved. Human audibility and cross-device acoustics are unverified.")
+	quit(0 if opened and packets > 0 else 2)
