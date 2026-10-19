@@ -93,8 +93,8 @@ func open_actions() -> void:
 			ctx.network.trade.rpc_id(1, str(item_choice.get_item_metadata(item_choice.selected)), int(amount.value), "demand" if offer_choice.selected == 1 else "wholesale", buying, ctx.request_id)
 			ctx.actions_panel.hide()))
 	var own_identity: String = ctx.network.latest.get("players", {}).get(str(ctx.network.multiplayer.get_unique_id()), {}).get("identity", "")
-	if valley.get("owner", "") == own_identity or bool(valley.get("local_testing", false)):
-		ctx.actions_body.add_child(helper.button("Creator only · Remove selected building", func():
+	if not own_identity.is_empty():
+		ctx.actions_body.add_child(helper.button("Remove your selected item", func():
 			ctx.ask_demolition.call_deferred(ctx.selected_cell)))
 	ctx.actions_body.add_child(helper.label("PERSONAL ACCOUNTS · separate from shared vault", 14))
 	for identity: String in valley.get("accounts", {}):
@@ -184,18 +184,4 @@ func ask_demolition(cell: Vector2i) -> void:
 	if not is_instance_valid(building):
 		ctx.status.text = "Select a building in the village first."
 		return
-	var helper: Node = ctx.world.get_node("UI")
-	for child: Node in ctx.actions_body.get_children(): child.free()
-	var title: Label = helper.label("Remove " + building.building_data.display_name + "?", 20)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ctx.actions_body.add_child(title)
-	var note: Label = helper.label("Nothing changes until you confirm. Half the building's money and materials return to the village vault. Cancel keeps the building.", 15)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ctx.actions_body.add_child(note)
-	ctx.actions_body.add_child(helper.button("Confirm removal", func():
-		ctx.request_id += 1
-		ctx.network.demolish.rpc_id(1, cell, ctx.request_id)
-		ctx.actions_panel.hide()))
-	ctx.actions_body.add_child(helper.button("Cancel · Keep building", func(): ctx.open_actions.call_deferred()))
-	ctx.settle_actions_layout()
-
+	ctx.game_interface.removal.review(building)

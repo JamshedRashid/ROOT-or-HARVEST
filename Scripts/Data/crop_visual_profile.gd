@@ -17,3 +17,6 @@ class_name CropVisualProfile
 
 # Local model origin correction; does not alter placement, collisions or saved coordinates.
 @export var stage_offset := Vector3.ZERO
+
+# Ground-origin scenes align to the actual ground, including older saved root heights.
+@export var ground_rooted := false

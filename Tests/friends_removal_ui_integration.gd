@@ -67,6 +67,7 @@ func run() -> void:
 	var bank: Node = authority.get_node("Inventory")
 	var cell := Vector2i(14, 22)
 	var crop: Building = save.create_building(save.get_building_data("crop"), cell, {})
+	save.room_metadata["owners"] = {"14,22": person.identity}
 	person.position = [crop.global_position.x, crop.global_position.z + 4]
 	person.direction = [0.0, 0.0]
 	await sync_world()
@@ -93,7 +94,9 @@ func run() -> void:
 	await process_frame
 	var confirm := button("CONFIRM REMOVAL")
 	if confirm != null: await click(confirm.get_global_rect().get_center())
-	await create_timer(0.15).timeout
+	for attempt in range(100):
+		await create_timer(0.02).timeout
+		if authority.get_node("GridManager").get_building(cell) == null: break
 	check(authority.get_node("GridManager").get_building(cell) == null and not ui.actions_panel.visible, "Confirm removes the crop through the host and closes its panel")
 	var refunded: int = bank.money
 	check(refunded == money + int(save.get_building_data("crop").build_cost / 2), "existing half-cost refund reaches shared bank once")
@@ -101,6 +104,7 @@ func run() -> void:
 	await create_timer(0.08).timeout
 	check(bank.money == refunded, "replayed removal does not duplicate refunds")
 	var replacement: Building = save.create_building(save.get_building_data("crop"), cell, {})
+	save.room_metadata.owners["14,22"] = person.identity
 	await sync_world()
 	var replica: Building = ui.world.get_node("GridManager").get_building(cell)
 	removal.review(replica)
@@ -109,10 +113,12 @@ func run() -> void:
 	authority.get_node("GridManager").remove_building(cell)
 	replacement.queue_free()
 	var new_item: Building = save.create_building(save.get_building_data("crop"), cell, {})
+	save.room_metadata.owners["14,22"] = person.identity
 	if stale_confirm != null: stale_confirm.pressed.emit()
 	await create_timer(0.1).timeout
 	check(authority.get_node("GridManager").get_building(cell) == new_item and bank.money == refunded, "stale confirmation cannot remove a replacement item")
 	var road: Building = authority.get_node("GridManager").get_building(Vector2i(14, 16))
+	save.room_metadata.owners["14,16"] = person.identity
 	var before: int = bank.money
 	ui.request_id += 1
 	host.demolish.rpc_id(1, road.grid_position, ui.request_id, str(road.get_instance_id()))
@@ -130,11 +136,62 @@ func run() -> void:
 	await wait_join(remote)
 	# Both test clients share a viewport; keep the guest lobby from intercepting host clicks.
 	remote.get_node("ClientUI").root_control.hide()
-	remote.demolish.rpc_id(1, cell, 1)
+	var guest_id := "b".repeat(64).sha256_text()
+	var guest_person: Dictionary = ui.local_server.rooms[code].players[remote.multiplayer.get_unique_id()]
+	var guest_wallet: Dictionary = authority.get_node("ValleyEconomy").data().accounts[guest_id]
+	guest_wallet.role = "farmer"
+	guest_wallet.inventory = {"wood": 10}
+	guest_wallet.money = 70000
+	var guest_cell := Vector2i(25, 22)
+	var guest_position: Vector3 = authority.get_node("FarmWork").world(guest_cell + Vector2i(0, 1))
+	guest_person.position = [guest_position.x, guest_position.z]
+	remote.build.rpc_id(1, "crop", guest_cell, 100)
+	await create_timer(0.15).timeout
+	check(save.room_metadata.owners.get("25,22") == guest_id, "actual guest placement records persistent player ownership")
+	var guest_crop: Building = authority.get_node("GridManager").get_building(guest_cell)
+	if guest_crop == null:
+		print("Placement response: ", remote.get_node("ClientUI").status.text)
+		quit(1); return
+	person.position = guest_person.position.duplicate()
+	ui.request_id += 1
+	host.demolish.rpc_id(1, guest_cell, ui.request_id)
 	await create_timer(0.1).timeout
-	check(authority.get_node("GridManager").get_building(cell) != null and bank.money == before, "guest cannot bypass host-only removal")
+	check(authority.get_node("GridManager").get_building(guest_cell) == guest_crop, "host cannot remove a guest-owned crop")
+	var remote_ui: ValleyClientUI = remote.get_node("ClientUI")
+	check(remote_ui.game_interface.removal.allowed(), "guest has access to removal mode")
+	await sync_world()
+	check(not ui.game_interface.removal.describe(ui.world.get_node("GridManager").get_building(guest_cell)).allowed, "host UI also blocks another player's item")
+	check(save.save_game(), "ownership saves before reconnect")
+	var persisted := Library.read_save(save.save_path, code)
+	check(persisted.room.owners.get("25,22") == guest_id, "saved world retains guest ownership")
+	await stop_guest(remote)
+	remote = guest(true)
+	await wait_join(remote)
+	remote.get_node("ClientUI").root_control.hide()
+	guest_person = ui.local_server.rooms[code].players[remote.multiplayer.get_unique_id()]
+	guest_person.position = [guest_position.x, guest_position.z]
+	check(str(guest_person.identity) == guest_id and save.room_metadata.owners.get("25,22") == guest_id, "reconnecting guest retains ownership through persistent identity")
+	remote.demolish.rpc_id(1, guest_cell, 101)
+	await create_timer(0.1).timeout
+	check(authority.get_node("GridManager").get_building(guest_cell) == null and not save.room_metadata.owners.has("25,22"), "guest removes their own crop and clears ownership atomically")
+	var guest_refund: int = bank.money
+	remote.demolish.rpc_id(1, guest_cell, 101)
+	await create_timer(0.1).timeout
+	check(bank.money == guest_refund, "guest replay cannot duplicate a removal refund")
+	var shared: Building = authority.get_node("GridManager").get_building(Vector2i(17, 12))
+	ui.request_id += 1
+	host.demolish.rpc_id(1, shared.grid_position, ui.request_id)
+	await create_timer(0.1).timeout
+	check(authority.get_node("GridManager").get_building(shared.grid_position) == shared and bank.money == guest_refund, "host has no override for shared items without an individual owner")
+	before = bank.money
+	var restored_item: Building = authority.get_node("GridManager").get_building(cell)
+	guest_person.position = [restored_item.global_position.x, restored_item.global_position.z + 4]
+	remote.demolish.rpc_id(1, cell, 102)
+	await create_timer(0.1).timeout
+	check(authority.get_node("GridManager").get_building(cell) != null and bank.money == before, "guest cannot remove a host-owned item")
 	for entry: Array in [["woodshed", Vector2i(23, 25)], ["mud-road", Vector2i(26, 26)]]:
 		var item: Building = save.create_building(save.get_building_data(entry[0]), entry[1], {"legacy_road_exempt": true})
+		save.room_metadata.owners["%s,%s" % [item.grid_position.x, item.grid_position.y]] = person.identity
 		person.position = [item.global_position.x, item.global_position.z + 4]
 		await sync_world()
 		pointer = await aim(entry[1])
@@ -144,12 +201,14 @@ func run() -> void:
 		confirm = button("CONFIRM REMOVAL")
 		check(confirm != null, "interactive confirmation exists for " + str(entry[0]))
 		if confirm != null: await click(confirm.get_global_rect().get_center())
-		await create_timer(0.1).timeout
+		for attempt in range(100):
+			await create_timer(0.02).timeout
+			if authority.get_node("GridManager").get_building(entry[1]) == null: break
 		check(authority.get_node("GridManager").get_building(entry[1]) == null, "confirmed host removal works for " + str(entry[0]))
 	for attempt in range(100):
 		await create_timer(0.02).timeout
 		var records: Array = remote.latest.get("world", {}).get("buildings", [])
-		if not records.any(func(entry: Dictionary): return Vector2i(int(entry.grid_x), int(entry.grid_y)) in [Vector2i(23, 25), Vector2i(26, 26)]): break
+		if not records.any(func(entry: Dictionary): return Vector2i(int(entry.grid_x), int(entry.grid_y)) in [Vector2i(23, 25), Vector2i(26, 26)]) and int(remote.latest.world.valley.vault_money) == int(bank.money): break
 	check(not remote.latest.world.buildings.any(func(entry: Dictionary): return Vector2i(int(entry.grid_x), int(entry.grid_y)) in [Vector2i(23, 25), Vector2i(26, 26)]) and int(remote.latest.world.valley.vault_money) == int(bank.money), "connected guest receives removals and updated shared-bank balance")
 	await stop_guest(remote)
 	var expected_bank: int = bank.money
@@ -166,6 +225,7 @@ func run() -> void:
 	ui = host.get_node("ClientUI")
 	var resumed: Node3D = ui.local_server.rooms[code].world
 	check(resumed.get_node("GridManager").get_building(Vector2i(23, 25)) == null and resumed.get_node("GridManager").get_building(Vector2i(26, 26)) == null and int(resumed.get_node("Inventory").money) == expected_bank, "Continue preserves removals and applies no second refund")
+	check(resumed.get_node("SaveManager").room_metadata.owners.get("14,22") == str(person.identity), "host ownership survives Continue")
 	check(not ui.game_interface.removal.active, "restarting returns to normal interaction mode")
 	await stop(host)
 	for suffix: String in ["", ".bak", ".bak2", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(Library.ROOT + code + ".json" + suffix))

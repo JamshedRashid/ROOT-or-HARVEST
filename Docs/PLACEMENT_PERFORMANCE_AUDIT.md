@@ -75,3 +75,13 @@ Key changed files:
 6. Close and continue the hosted village, then rejoin from saved history. Verify buildings, crop/production progress, inventory, profession, wallet and bank without duplicate items or grants. Repeat placement in Solo and verify its existing save still loads normally.
 
 Record the exact object, mode, graphics renderer and hardware if a cold first-use freeze remains. Retain saves and identity files; do not reset them to test.
+
+## Tree-farm grounding and remaining GPU readback (2026-10-19)
+
+An existing village had tree-farm building roots saved at Y=0, while all three visual profiles used a fixed -1.7 local offset intended for a root at half the preview height. This buried their lower geometry. Tree-farm profiles now explicitly mark their stages as ground-rooted. The normal world-visual finalization aligns each stage origin to FarmWork's actual ground height after placement/load, including replicas, instead of assuming a particular saved building root height. Growth sizes, world/grid coordinates, saved progress and art assets are preserved. Other crop profiles keep their existing offsets.
+
+`Tests/tree_farm_ground_integration.gd` verifies pine, oak and red-oak models at root heights 0, 1.7 and -0.5, all four growth-stage origins, save/reopen and the multiplayer replica. It passes headless and with Windows Direct3D 12. The fix applies to both modes through their existing shared tree profiles; it does not rewrite player saves.
+
+The renderer test also exercised another synchronous readback path: PrimitiveMesh.get_mesh_arrays delegates to surface_get_arrays in [Godot's implementation](https://github.com/godotengine/godot/blob/master/scene/resources/3d/primitive_meshes.cpp). Procedural crop cylinder/sphere pieces now generate and cache their CPU vertex/normal/UV/index arrays directly from their existing shape dimensions and segment counts. No intermediate piece is uploaded or read back. Final material surfaces and the established complete-model cache are retained.
+
+Final verification: all 77 integration/stress suites passed across the full run and targeted reruns. The removal fixture now waits for both the replicated removal and its matching bank balance, the legacy action-board test uses the unified confirmation label, and the distance stress fixture pauses outgoing movement while injecting a server position. Godot editor import/script validation passed. Windows Direct3D 12 verified both owner-only interactive removal/reconnect/Continue and tree grounding across save/reopen/replication. Physical Mac LAN testing remains unverified.

@@ -11,13 +11,12 @@ func initialize(context: ValleyClientUI) -> void:
 	button.add_theme_constant_override("icon_max_width", 24)
 	button.custom_minimum_size = Vector2(40, 36)
 	button.toggle_mode = true
-	button.tooltip_text = "Remove crops, buildings and roads · R · Village host only"
+	button.tooltip_text = "Remove crops, buildings and roads · R · Your items only"
 	client.game_interface.quick.add_child(button)
 
 func allowed() -> bool:
 	var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
-	var valley: Dictionary = client.network.latest.get("world", {}).get("valley", {})
-	return not own.is_empty() and (str(own.get("identity", "")) == str(valley.get("owner", "")) or bool(valley.get("local_testing", false)))
+	return not str(own.get("identity", "")).is_empty()
 
 func _process(_delta: float) -> void:
 	if not client.session_active(): active = false
@@ -32,7 +31,7 @@ func _process(_delta: float) -> void:
 
 func toggle() -> void:
 	if not client.session_active(): return
-	if not allowed(): client.guidance.notify("Only the village host can remove crops, buildings and roads."); return
+	if not allowed(): client.guidance.notify("Waiting for your player identity."); return
 	active = not active
 	if active: client.cancel_carry()
 	client.get_viewport().gui_release_focus()
@@ -40,10 +39,10 @@ func toggle() -> void:
 func describe(building: Building) -> Dictionary:
 	var title := building.building_data.display_name
 	var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
-	var error := ""
-	if not allowed(): error = "Village host only"
-	elif not ValleyPersonalRules.near(client.world, own, building.grid_position, building.building_data.footprint): error = "Walk closer"
-	else: error = client.world.get_node("BuildingPlacement").removal_problem(building)
+	var error := ValleyPersonalRules.removal_ownership_problem(client.network.latest.get("world", {}).get("valley", {}).get("owners", {}), str(own.get("identity", "")), building.grid_position)
+	if error.is_empty():
+		if not ValleyPersonalRules.near(client.world, own, building.grid_position, building.building_data.footprint): error = "Walk closer"
+		else: error = client.world.get_node("BuildingPlacement").removal_problem(building)
 	return {"text": title + " · " + ("Click / F: review removal" if error.is_empty() else error), "allowed": error.is_empty(), "action": "remove"}
 
 func review(building: Building) -> void:

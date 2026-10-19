@@ -36,6 +36,56 @@ func cpu_mesh(surface: SurfaceTool) -> ArrayMesh:
  mesh.set_meta("cpu_arrays", arrays)
  return mesh
 
+static var primitive_cache: Dictionary = {}
+
+func primitive_arrays(mesh: PrimitiveMesh) -> Array:
+ # PrimitiveMesh.get_mesh_arrays also reads the RenderingServer. Build the
+ # same cylinder/sphere shapes directly from their parameters before upload.
+ var key := str([mesh.top_radius, mesh.bottom_radius, mesh.height, mesh.radial_segments]) if mesh is CylinderMesh else str([mesh.radius, mesh.height, mesh.radial_segments, mesh.rings])
+ key = mesh.get_class() + key
+ if primitive_cache.has(key): return primitive_cache[key]
+ var surface := SurfaceTool.new()
+ surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+ var segments: int = mesh.radial_segments
+ var rows: int = 1 if mesh is CylinderMesh else mesh.rings + 1
+ for row in range(rows):
+  for column in range(segments):
+   for corner: Vector2i in [Vector2i(0,0),Vector2i(1,0),Vector2i(1,1),Vector2i(0,0),Vector2i(1,1),Vector2i(0,1)]:
+    var u := float(column + corner.x) / segments
+    var v := float(row + corner.y) / rows
+    var angle := u * TAU
+    var radial := Vector3(sin(angle),0,cos(angle))
+    var position: Vector3
+    var normal: Vector3
+    if mesh is CylinderMesh:
+     var radius: float = lerpf(mesh.top_radius,mesh.bottom_radius,v)
+     position = radial * radius + Vector3(0,(0.5-v)*mesh.height,0)
+     normal = (radial + Vector3(0,(mesh.bottom_radius-mesh.top_radius)/mesh.height,0)).normalized()
+    else:
+     position = radial * sin(v*PI)*mesh.radius + Vector3(0,cos(v*PI)*mesh.height/2,0)
+     normal = (radial * sin(v*PI)/mesh.radius + Vector3(0,cos(v*PI)*2/mesh.height,0)).normalized()
+    surface.set_normal(normal)
+    surface.set_uv(Vector2(u,v))
+    surface.add_vertex(position)
+ if mesh is CylinderMesh:
+  for top: bool in [true,false]:
+   var radius: float = mesh.top_radius if top else mesh.bottom_radius
+   if radius <= 0: continue
+   var y: float = mesh.height * (0.5 if top else -0.5)
+   for column in range(segments):
+    var a := float(column) * TAU / segments
+    var b := float(column+1) * TAU / segments
+    var first := Vector3(sin(a)*radius,y,cos(a)*radius)
+    var second := Vector3(sin(b)*radius,y,cos(b)*radius)
+    for position: Vector3 in [Vector3(0,y,0), second if top else first, first if top else second]:
+     surface.set_normal(Vector3.UP if top else Vector3.DOWN)
+     surface.set_uv(Vector2(position.x/radius,position.z/radius)*0.5+Vector2.ONE*0.5)
+     surface.add_vertex(position)
+ surface.index()
+ var arrays := surface.commit_to_arrays()
+ primitive_cache[key] = arrays
+ return arrays
+
 func merge_pieces() -> ArrayMesh:
  var merged := ArrayMesh.new()
  for color: String in materials:
@@ -44,7 +94,7 @@ func merge_pieces() -> ArrayMesh:
   var count := 0
   for child in get_children():
    if not child is MeshInstance3D or child.material_override != materials[color]: continue
-   var arrays: Array = child.mesh.get_mesh_arrays() if child.mesh is PrimitiveMesh else child.mesh.get_meta("cpu_arrays")
+   var arrays: Array = primitive_arrays(child.get_meta("primitive")) if child.has_meta("primitive") else child.mesh.get_meta("cpu_arrays")
    var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
    var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
    var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
@@ -66,7 +116,11 @@ func merge_pieces() -> ArrayMesh:
 
 func mesh_at(mesh: Mesh, at: Vector3, color: String) -> MeshInstance3D:
  var n := MeshInstance3D.new()
- n.mesh = mesh
+ if mesh is PrimitiveMesh:
+  n.set_meta("primitive", mesh)
+  n.mesh = ArrayMesh.new()
+ else:
+  n.mesh = mesh
  n.material_override = material(color)
  n.position = at
  add_child(n)
@@ -120,8 +174,12 @@ func leaf(at: Vector3, size: Vector3) -> void:
 @export_range(0,3) var ripeness := 3
 
 func branch(a: Vector3,b: Vector3,radius: float,color: String) -> void:
- var n := round_piece((a+b)/2,radius,a.distance_to(b),color)
- (n.mesh as CylinderMesh).top_radius=radius*0.62
+ var mesh := CylinderMesh.new()
+ mesh.top_radius = radius*0.62
+ mesh.bottom_radius = radius
+ mesh.height = a.distance_to(b)
+ mesh.radial_segments = 16
+ var n := mesh_at(mesh,(a+b)/2,color)
  n.quaternion=Quaternion(Vector3.UP,(b-a).normalized())
 
 func blade(at: Vector3,angle: float,length: float,width: float,color: String,serrated: bool=false) -> void:

@@ -51,6 +51,12 @@ static func account(world: Node, identity: String) -> Dictionary:
 	if not person.has("inventory"): person["inventory"] = {}
 	return person
 
+static func removal_ownership_problem(owners: Dictionary, identity: String, cell: Vector2i) -> String:
+	var owner := str(owners.get("%s,%s" % [cell.x, cell.y], ""))
+	if owner.is_empty(): return "This is a shared village item; no player owns it."
+	if identity.is_empty() or owner != identity: return "You can only remove items you placed. This belongs to another player."
+	return ""
+
 static func near(world: Node, person: Dictionary, cell: Vector2i, footprint: Vector2i = Vector2i.ONE) -> bool:
 	var grid: GridManager = world.get_node("GridManager")
 	var position := Vector3(float(person.position[0]), 0, float(person.position[1]))

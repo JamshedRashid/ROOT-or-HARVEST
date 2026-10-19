@@ -181,6 +181,8 @@ func build(type: String, cell: Vector2i, request_id: int) -> void:
 		inventory.refund_resources(data.resource_costs)
 		economy.cancel(task_id)
 		return
+	if not save.room_metadata.has("owners"): save.room_metadata["owners"] = {}
+	save.room_metadata.owners["%s,%s" % [cell.x, cell.y]] = person.identity
 	var construction: BuildingConstruction = world.get_node("SoloServices").construction
 	construction.enqueue(building, task_id)
 	if building.construction.is_empty(): economy.complete(task_id)
@@ -190,6 +192,7 @@ func build(type: String, cell: Vector2i, request_id: int) -> void:
 		inventory.add_money(data.build_cost + 60)
 		inventory.refund_resources(data.resource_costs)
 		save.room_metadata.economy = before
+		save.room_metadata.owners.erase("%s,%s" % [cell.x, cell.y])
 		ctx.action_reply.rpc_id(sender, "Construction could not be saved · All costs returned.")
 	else: ctx.action_reply.rpc_id(sender, "Construction queued · Materials reserved · $60 labor paid after completion." if not building.construction.is_empty() else "Building ready · $60 labor paid to your account.")
 	ctx.publish_world(code)
@@ -237,11 +240,12 @@ func demolish(cell: Vector2i, request_id: int, expected_token: String = "") -> v
 	if request_id <= int(person.last_request): return
 	person.last_request = request_id
 	var save: Node = room.world.get_node("SaveManager")
-	if person.root_identity != save.room_metadata.get("owner", ""):
-		ctx.action_reply.rpc_id(sender, "Only the valley creator can remove shared buildings.")
-		return
 	var building: Building = room.world.get_node("GridManager").get_building(cell)
 	if building == null: ctx.action_reply.rpc_id(sender, "This item has already been removed."); return
+	var ownership_error := ValleyPersonalRules.removal_ownership_problem(save.room_metadata.get("owners", {}), str(person.identity), building.grid_position)
+	if not ownership_error.is_empty():
+		ctx.action_reply.rpc_id(sender, ownership_error)
+		return
 	if not expected_token.is_empty() and expected_token != str(building.get_instance_id()):
 		ctx.action_reply.rpc_id(sender, "This item changed since you selected it. Review the new item before removing.")
 		return

@@ -121,11 +121,20 @@ func run() -> void:
 		await process_frame
 	check(is_instance_valid(ui.guidance), "Target guide survives repeated replica object replacement")
 	var far: Vector3 = room.world.get_node("FarmWork").world(Vector2i(1, 1))
+	# Stop test-client movement packets while injecting a distant server position.
+	var physics_enabled: bool = ui.is_physics_processing()
+	ui.set_physics_process(false)
+	await create_timer(0.05).timeout
 	person.position = [far.x, far.z]
 	ui.local_server.publish_players(code)
-	await create_timer(0.12).timeout
+	for attempt in range(100):
+		await create_timer(0.02).timeout
+		var visible: Dictionary = host.latest.get("players", {}).get(str(host.multiplayer.get_unique_id()), {})
+		var current: Array = visible.get("position", [])
+		if current.size() == 2 and Vector2(float(current[0]), float(current[1])).distance_to(Vector2(far.x, far.z)) < 0.1: break
 	replica = ui.world.get_node("GridManager").get_building(Vector2i(13, 20))
 	check(str(ui.guidance.describe(replica).text).contains("closer"), "Distant object explains approach distance")
+	ui.set_physics_process(physics_enabled)
 	# All primary placement blockers are explicit and use the host's helper.
 	var crop: BuildingData = save.get_building_data("crop")
 	var position: Vector3 = room.world.get_node("FarmWork").world(Vector2i(14, 23))

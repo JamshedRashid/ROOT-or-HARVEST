@@ -103,6 +103,7 @@ func run() -> void:
   if room.world.get_node("GridManager").get_building(Vector2i(14, 18)) != null: break
  var crop: Crop = room.world.get_node("GridManager").get_building(Vector2i(14, 18))
  check(crop != null and economy.data().accounts[builder_id].money == builder_before_crop + 60, "real client construction creates a shared crop and pays builder labor")
+ check(server_save.room_metadata.get("owners", {}).get("14,18") == builder_id, "shared-economy construction also saves the placing player as owner")
  var vault_after_build: int = room.world.get_node("Inventory").money
  for attempt: int in range(100):
   if ui.world != null and ui.world.get_node("GridManager").get_building(Vector2i(14, 18)) != null: break
@@ -110,7 +111,7 @@ func run() -> void:
  ui.ask_demolition(Vector2i(14, 18))
  var cancel_removal: Button
  for control: Node in ui.actions_body.get_children():
-  if control is Button and control.text.begins_with("Cancel"): cancel_removal = control
+  if control is Button and control.text == "CANCEL · KEEP ITEM": cancel_removal = control
  check(cancel_removal != null and crop != null, "Friends Valley asks for confirmation before sending a demolition request")
  if cancel_removal != null: cancel_removal.pressed.emit()
  await create_timer(0.1).timeout

@@ -6,6 +6,10 @@ static func height_for(data: BuildingData) -> float:
 	return 7.5 if data.building_type in ["windmill","silo"] else 5.6
 
 static func resize(building: Building) -> void:
+	if building is Crop and building.crop_data != null and building.crop_data.visual_profile != null and building.crop_data.visual_profile.ground_rooted:
+		var ground: float = building.get_parent().get_node("FarmWork").height()
+		for stage: Node3D in [building.stage_1, building.stage_2, building.stage_3, building.stage_4]:
+			stage.position.y = ground - building.global_position.y
 	if building is WoodTree and is_instance_valid(building.canopy):
 		building.canopy.position.y = building.get_parent().get_node("FarmWork").height() - building.global_position.y
 	if building.has_meta("world_scaled") or not building.construction.is_empty() or building is Crop or building is WoodTree or building is FishingPond or building is MilkCow: return
