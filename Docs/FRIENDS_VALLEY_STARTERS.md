@@ -42,3 +42,9 @@ For the physical cross-device check, host a fresh village on Windows, choose Bui
 At the user's request, the active Friends' Valley save directory and menu history on this Windows computer are moved into a dated recovery archive outside the active `friends_valley` directory after testing. Solo saves and `valley_identity.cfg` are preserved. Archives stay local and are not committed to GitHub. Other computers' local saves and shortcut lists are not modified remotely.
 
 Final verified coverage: **73/73 integration/stability tests passed across the broad regression run and corrected focused reruns**. Eight affected gameplay tests passed in the focused pass; the updated 2,160-selection stress scenario passed separately. Godot editor/import validation completed without script errors. Physical Windows/Mac testing remains pending.
+
+## Atmosphere after profession selection
+
+Fixed an initialization bug where the temporary hidden client world caused atmosphere setup to return permanently. Hidden graphical client replicas now initialize the existing ocean, sky shader, weather visuals and meteor trails; hidden authoritative server worlds still skip rendering setup. The setup is idempotent. Existing Solo visuals, host clock/weather authority and day/night timing are preserved.
+
+Validated with a rendered Friends’ Valley host/client entry test: ocean visible after selection, gameplay camera using the sky, synchronized sunrise/sunset/night shader times, and host-triggered shooting stars visible at night. Six affected headless regression scenarios passed, including world synchronization, day/night, Solo starters and profession entry. The world networking test now waits for confirmed profession admission instead of a fixed delay. Physical Mac testing remains unverified.

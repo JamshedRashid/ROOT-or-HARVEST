@@ -39,9 +39,11 @@ func _ready() -> void:
 	initialize.call_deferred()
 
 func initialize() -> void:
+	if sky_material != null: return
 	terrain.configure()
 	quality=clampi(int(GameSettings.read("display","world_quality",1)),0,2)
-	if DisplayServer.get_name()=="headless" or not get_parent().visible: return
+	# A replica is temporarily hidden by profession selection, not a headless room.
+	if DisplayServer.get_name()=="headless" or (authoritative() and not get_parent().visible): return
 	var old: Node3D=get_parent().get_node("VillageLandscape")
 	old.hide()
 	get_parent().get_node("TradeBoat").river_passage.hide()
