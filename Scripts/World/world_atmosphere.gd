@@ -58,7 +58,7 @@ func initialize() -> void:
 	holder.environment.background_mode=Environment.BG_SKY
 	get_parent().get_node("CameraPivot/MainCamera").environment=holder.environment
 	holder.environment.fog_enabled=true
-	holder.environment.fog_density=0.0012
+	holder.environment.fog_density=atmospheric_density(0.0012)
 	holder.environment.fog_sky_affect=0.08
 	holder.environment.fog_light_color=Color("a5b6c1")
 	var ocean=MeshInstance3D.new()
@@ -322,6 +322,8 @@ func visuals(delta: float) -> void:
 		was_wet=false
 		if weather_round%3==0: rainbow_until=elapsed+90
 	rainbow.visible=elapsed<rainbow_until and quality>0
+	var env: Environment=get_parent().get_node("VillageLight").environment
+	env.fog_density=atmospheric_density(0.0012+rain*0.002+maxf(0,1-absf(cycle.day_fraction-0.04)*15)*0.002)
 	light_refresh-=delta
 	if light_refresh<=0:
 		light_refresh=1.0
@@ -331,8 +333,6 @@ func visuals(delta: float) -> void:
 			mat.emission_enabled=daylight<0.3
 			mat.emission=Color("dca65a")*(1.0-daylight)*0.55
 		get_parent().get_node("SunLight").shadow_enabled=quality>0 and cycle.sunlight()>0.04
-		var env: Environment=get_parent().get_node("VillageLight").environment
-		env.fog_density=0.0012+rain*0.002+maxf(0,1-absf(cycle.day_fraction-0.04)*15)*0.002
 		# Wet road materials remain local to their existing meshes.
 		for building: Variant in get_parent().get_node("GridManager").occupied_positions.values():
 			if not is_instance_valid(building) or not building.building_data.is_road: continue
@@ -400,3 +400,11 @@ func _exit_tree() -> void:
 		if camera != null and camera.environment == holder.environment: camera.environment = null
 		holder.environment.sky = null
 	sky_material = null
+
+func atmospheric_density(base: float) -> float:
+	# Orthographic management views put the eye hundreds of metres from the map.
+	# Match near-village optical depth instead of fogging that empty camera offset.
+	var camera: Camera3D = get_parent().get_node("CameraPivot/MainCamera")
+	if camera.projection != Camera3D.PROJECTION_ORTHOGONAL: return base
+	var focus: Vector3 = get_parent().get_node("CameraPivot").global_position
+	return base * minf(1.0, 35.0 / maxf(35.0, camera.global_position.distance_to(focus)))

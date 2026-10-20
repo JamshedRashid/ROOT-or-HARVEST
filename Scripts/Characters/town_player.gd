@@ -1,6 +1,18 @@
 extends Node3D
 class_name TownPlayer
 
+const Motion = preload("res://Scripts/Multiplayer/valley_motion.gd")
+var motion: Dictionary = {}
+var camera_height := 2.1
+var camera_fov := 70.0
+var camera_follow := true
+var mouse_look_lock := false
+var cursor_released := false
+var inventory_view: Node
+var held_resource: Sprite3D
+var held_id := ""
+var swing := 0.0
+
 enum View { THIRD_PERSON, FIRST_PERSON, ISOMETRIC }
 var view: View = View.THIRD_PERSON
 var camera_button: Button
@@ -24,6 +36,8 @@ var has_restored_position := false
 
 func _ready() -> void:
  add_to_group("town_player")
+ camera_follow = bool(GameSettings.read("camera", "follow_character", true))
+ mouse_look_lock = bool(GameSettings.read("camera", "mouse_look_lock", false))
  avatar = VoxelFarmer.new()
  avatar.role = "visitor"
  add_child(avatar)
@@ -50,12 +64,16 @@ func _ready() -> void:
   key.button_down.connect(func(): pad = direction)
   key.button_up.connect(func(): pad = Vector2.ZERO)
   row.add_child(key)
- camera_button = ui.button("Camera · Third person · C", cycle_camera)
+ camera_button = ui.button("View · Third · C", cycle_camera)
  camera_button.add_theme_font_size_override("font_size", 13)
  controls.add_child(camera_button)
  controls.add_child(ui.button("Village projects", func(): $"../SoloServices".open_projects()))
  get_viewport().size_changed.connect(layout)
  layout()
+ if $"../SaveManager".authoritative and $"../SaveManager".world_kind == "your_town":
+  inventory_view = preload("res://Scripts/UI/solo_inventory_view.gd").new()
+  inventory_view.player = self
+  add_child(inventory_view)
  initialize.call_deferred()
 
 func initialize() -> void:
@@ -69,7 +87,7 @@ func layout() -> void:
  var size := get_viewport().get_visible_rect().size
  controls.position = Vector2(16, 98)
  controls.size = Vector2(minf(216, size.x - 32), 0)
- controls.get_child(2).visible = walk_mode
+ controls.get_child(2).visible = walk_mode and OS.has_feature("mobile")
  interact_button.visible = walk_mode
  camera_button.visible = walk_mode
 
@@ -81,6 +99,8 @@ func toggle_walk() -> void:
  walk_mode = not walk_mode
  visible = walk_mode
  pad = Vector2.ZERO
+ motion.clear()
+ cursor_released = false
  toggle.text = "Manage village" if walk_mode else "Walk village"
  toggle.release_focus()
  if walk_mode:
@@ -92,10 +112,11 @@ func toggle_walk() -> void:
   camera_yaw = rotation.y + PI
   camera_pitch = -0.3
   update_walk_camera()
-  ui.notify("WASD to walk · Right-drag to look · C changes camera · E/F interacts · You are a visitor")
+  ui.notify("WASD Walk · Ctrl Sprint · Space Jump · Shift Sneak · E Inventory · F Interact · C/F5 Camera")
  else:
   restore_management_camera()
  layout()
+ apply_mouse_mode()
 
 func ensure_clear() -> void:
  if not grid.is_inside_grid(grid.world_to_grid(global_position)):
@@ -128,47 +149,56 @@ func can_stand(at: Vector3) -> bool:
   elif not get_parent().get_node("WorldAtmosphere").terrain.walkable_point(candidate): return false
  return true
 
-func move_screen(direction: Vector2, delta: float) -> void:
- if scenic_seat>=0:
-  if direction.length_squared()>0.01: scenic_seat=-1
+func move_screen(direction: Vector2, delta: float, sprinting: bool = false, sneaking: bool = false, jumping: bool = false) -> void:
+ if scenic_seat >= 0:
+  if direction.length_squared() > 0.01 or jumping: scenic_seat = -1
   else:
    avatar.pose("IDLE", delta, 0, {})
-   avatar.left_leg.rotation.x=-PI/2
-   avatar.right_leg.rotation.x=-PI/2
+   avatar.left_leg.rotation.x = -PI/2
+   avatar.right_leg.rotation.x = -PI/2
    return
  var camera: Camera3D = $"../CameraPivot/MainCamera"
  var right := camera.global_basis.x
  right.y = 0
  var down := camera.global_basis.z
  down.y = 0
- var velocity := (right.normalized() * direction.x + down.normalized() * direction.y).limit_length() * 7.0
- var steps := maxi(1, ceili(delta / 0.03))
- for step: int in range(steps):
-  var change := velocity * delta / steps
-  var next := global_position + Vector3(change.x, 0, 0)
-  if can_stand(next): global_position = next
-  next = global_position + Vector3(0, 0, change.z)
-  if can_stand(next): global_position = next
- if not grid.is_inside_grid(grid.world_to_grid(global_position)):
-  global_position.y = get_parent().get_node("WorldAtmosphere").terrain.height_at(global_position.x, global_position.z)
- if velocity.length_squared() > 0.01:
-  rotation.y = atan2(velocity.x, velocity.z)
- avatar.pose("WALKING" if velocity.length_squared() > 0.01 else "IDLE", delta, 0, {})
- avatar.sickle.hide()
- avatar.axe.hide()
- avatar.stool.hide()
+ var movement := (right.normalized() * direction.x + down.normalized() * direction.y).limit_length()
+ # Reconcile external restore/teleport positions without carrying stale velocity.
+ if not motion.is_empty():
+  var old := Vector3(float(motion.position[0]), float(motion.get("y", global_position.y)), float(motion.position[1]))
+  if old.distance_to(global_position) > 0.02: motion.clear()
+ motion.merge({"position": [global_position.x, global_position.z], "y": global_position.y, "direction": [movement.x, movement.z], "sprint": sprinting, "sneak": sneaking, "jump": jumping}, true)
+ var steps := maxi(1, ceili(delta / 0.02))
+ for index in range(steps): Motion.step(get_parent(), motion, delta / steps, 7.0)
+ global_position = Vector3(float(motion.position[0]), float(motion.y), float(motion.position[1]))
+ var velocity: Array = motion.get("velocity", [0, 0])
+ var moving := Vector2(float(velocity[0]), float(velocity[1])).length_squared() > 0.01
+ var target_yaw := atan2(movement.x, movement.z)
+ if perspective_active() and (camera_follow or view == View.FIRST_PERSON): target_yaw = camera_yaw + PI
+ if moving or (perspective_active() and (camera_follow or view == View.FIRST_PERSON)):
+  rotation.y = lerp_angle(rotation.y, target_yaw, 1 - exp(-18 * delta))
+ avatar.pose("WALKING" if moving else "IDLE", delta * (1.45 if bool(motion.get("running", false)) else 0.45 if sneaking else 1.0), 0, {})
+ avatar.rig.position.y -= 0.35 if sneaking else 0.0
+ avatar.rig.rotation.x = 0.12 if sneaking else 0.0
+ if not bool(motion.get("grounded", true)):
+  avatar.left_leg.rotation.x = -0.25
+  avatar.right_leg.rotation.x = 0.25
+ swing = maxf(0, swing - delta)
+ update_equipment()
+ camera_height = lerpf(camera_height, 1.7 if sneaking else 2.1, 1 - exp(-14 * delta))
+ camera_fov = lerpf(camera_fov, 78.0 if bool(motion.get("running", false)) else 70.0, 1 - exp(-9 * delta))
 
 func _process(delta: float) -> void:
  controls.visible = not ui.overlay.visible and not $"../SoloServices".panel.visible
  if not camera_controls_free(): look_drag = false
- if not walk_mode or ui.overlay.visible or $"../SoloServices".panel.visible or not $"../BuildingPlacement".session_buildings.is_empty():
+ apply_mouse_mode()
+ if not walk_mode or ui.overlay.visible or $"../SoloServices".panel.visible or $"../BuildingPlacement".placement_mode_active or $"../BuildingPlacement".removal_mode:
   pad = Vector2.ZERO
   return
- ensure_clear()
  var direction := pad
  if get_viewport().gui_get_focus_owner() == null:
   direction += Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)), float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
- move_screen(direction.limit_length(), delta)
+ move_screen(direction.limit_length(), minf(delta, 0.1), Input.is_key_pressed(KEY_CTRL), Input.is_key_pressed(KEY_SHIFT), Input.is_key_pressed(KEY_SPACE))
  if perspective_active():
   update_walk_camera()
   return
@@ -190,6 +220,7 @@ func nearest_building() -> Building:
 
 func interact() -> void:
  interact_button.release_focus()
+ swing = 0.35
  var atmosphere: Node3D = get_parent().get_node("WorldAtmosphere")
  if not walk_mode or not camera_controls_free(): return
  if scenic_seat>=0:
@@ -235,17 +266,28 @@ func _unhandled_input(event: InputEvent) -> void:
  if not walk_mode or not camera_controls_free(): return
  if event is InputEventKey and event.pressed and not event.echo:
   if get_viewport().gui_get_focus_owner() is LineEdit: return
-  if event.keycode == KEY_C:
+  if event.keycode == KEY_ESCAPE:
+   cursor_released = true
+   apply_mouse_mode()
+   get_viewport().set_input_as_handled()
+  elif event.keycode in [KEY_C, KEY_F5]:
    cycle_camera()
    get_viewport().set_input_as_handled()
-  elif event.keycode in [KEY_E, KEY_F] and not event.shift_pressed:
+  elif event.keycode == KEY_E and is_instance_valid(inventory_view):
+   inventory_view.open()
+   get_viewport().set_input_as_handled()
+  elif event.keycode == KEY_F and not event.shift_pressed:
    interact()
    get_viewport().set_input_as_handled()
  if not perspective_active(): return
+ if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and cursor_released and wants_mouse_lock():
+  resume_mouse_look()
+  get_viewport().set_input_as_handled()
+  return
  if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
   look_drag = event.pressed
   get_viewport().set_input_as_handled()
- if event is InputEventMouseMotion and look_drag:
+ if event is InputEventMouseMotion and (look_drag or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED):
   look_around(event.relative)
   get_viewport().set_input_as_handled()
  if event is InputEventScreenDrag:
@@ -256,7 +298,19 @@ func _input(event: InputEvent) -> void:
  if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed: look_drag = false
 
 func camera_controls_free() -> bool:
- return not $"../CameraPivot".blocked()
+ return not $"../CameraPivot".blocked() and not $"../BuildingPlacement".placement_mode_active and not $"../BuildingPlacement".removal_mode and not (is_instance_valid(ui.gameplay_settings) and ui.gameplay_settings.opened())
+
+func wants_mouse_lock() -> bool:
+ return not OS.has_feature("mobile") and perspective_active() and (view == View.FIRST_PERSON or mouse_look_lock)
+
+func apply_mouse_mode() -> void:
+ if not $"../SaveManager".authoritative or $"../SaveManager".world_kind != "your_town": return
+ Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if wants_mouse_lock() and camera_controls_free() and not cursor_released else Input.MOUSE_MODE_VISIBLE
+
+func resume_mouse_look() -> void:
+ cursor_released = false
+ apply_mouse_mode()
+
 
 func perspective_active() -> bool:
  return walk_mode and view != View.ISOMETRIC and $"../SaveManager".world_kind == "your_town"
@@ -274,6 +328,7 @@ func capture_management_camera() -> void:
 
 func restore_management_camera() -> void:
  look_drag = false
+ Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
  avatar.show()
  if is_instance_valid(first_person_arm): first_person_arm.hide()
  if management_camera.is_empty(): return
@@ -290,6 +345,7 @@ func restore_management_camera() -> void:
 func cycle_camera() -> void:
  if not walk_mode: return
  view = ((int(view) + 1) % 3) as View
+ cursor_released = false
  look_drag = false
  camera_button.release_focus()
  if view == View.ISOMETRIC:
@@ -299,7 +355,8 @@ func cycle_camera() -> void:
   pivot.global_position.z = global_position.z
   pivot.camera.size = minf(pivot.camera.size, 42)
  else: update_walk_camera()
- camera_button.text = "Camera · " + ["Third person", "First person", "Isometric"][view] + " · C"
+ camera_button.text = "View · " + ["Third", "First", "Map"][view] + " · C"
+ apply_mouse_mode()
 
 func look_around(relative: Vector2) -> void:
  camera_yaw = wrapf(camera_yaw - relative.x * 0.006, -PI, PI)
@@ -310,36 +367,49 @@ func update_walk_camera() -> void:
  if not perspective_active(): return
  var pivot: Node3D = $"../CameraPivot"
  var camera: Camera3D = pivot.camera
- camera_button.text = "Camera · " + ["Third person", "First person", "Isometric"][view] + " · C"
+ camera_button.text = "View · " + ["Third", "First", "Map"][view] + " · C"
  if is_instance_valid(pivot.navigation): pivot.navigation.hide()
  avatar.visible = view != View.FIRST_PERSON
  if not is_instance_valid(first_person_arm):
   first_person_arm = avatar.right_arm.duplicate() as Node3D
   camera.add_child(first_person_arm)
-  first_person_arm.position = Vector3(0.4, -0.35, -0.55)
-  first_person_arm.rotation = Vector3(-PI / 2, 0, 0)
-  first_person_arm.scale = Vector3.ONE * 0.6
+  first_person_arm.position = Vector3(0.6, -1.05, -0.3)
+  first_person_arm.rotation = Vector3(-1.05, 0, PI + 0.15)
+  first_person_arm.scale = Vector3(0.9, 1.1, 0.9)
+  strip_arm_tools(first_person_arm)
  first_person_arm.visible = view == View.FIRST_PERSON
  pivot.global_position = global_position
  pivot.rotation = Vector3.ZERO
  camera.projection = Camera3D.PROJECTION_PERSPECTIVE
- camera.fov = 70
+ camera.fov = camera_fov
  camera.near = 0.08
  var pitch := minf(camera_pitch, -0.05) if view == View.THIRD_PERSON else camera_pitch
  var behind := Vector3(sin(camera_yaw) * cos(pitch), -sin(pitch), cos(camera_yaw) * cos(pitch))
- var eye := global_position + Vector3(0, 2.1, 0)
- camera.global_position = eye + behind * (9.0 if view == View.THIRD_PERSON else 0.0)
+ var eye := global_position + Vector3(0, camera_height, 0)
+ var goal := eye + behind * (9.0 if view == View.THIRD_PERSON else 0.0)
+ if view == View.THIRD_PERSON:
+  var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, goal))
+  if not hit.is_empty(): goal = hit.position + hit.normal * 0.25
+ camera.global_position = goal
  camera.look_at(eye if view == View.THIRD_PERSON else eye - behind)
+ update_equipment()
 
 func _notification(what: int) -> void:
  if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
   look_drag = false
+  cursor_released = true
+  Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
   pad = Vector2.ZERO
 
 func save_state() -> Dictionary:
- return {"x": global_position.x, "z": global_position.z}
+ var data := {"x": global_position.x, "z": global_position.z}
+ if is_instance_valid(inventory_view): data["quick_slots"] = inventory_view.order.duplicate(); data["selected_slot"] = inventory_view.selected
+ return data
 
 func restore(data: Dictionary) -> void:
+ motion.clear()
+ if is_instance_valid(inventory_view):
+  inventory_view.restore_layout(data)
  restored_position = Vector3(float(data.get("x", work.world(Vector2i(6, 11)).x)), work.height(), float(data.get("z", work.world(Vector2i(6, 11)).z)))
  if not is_finite(restored_position.x) or not is_finite(restored_position.z):
   restored_position = work.world(Vector2i(6, 11))
@@ -355,3 +425,44 @@ func restore(data: Dictionary) -> void:
  has_restored_position = true
  global_position = restored_position
  ensure_clear()
+
+func strip_arm_tools(arm: Node) -> void:
+ # Reuse the Friends Valley arm hierarchy rule; generated tool pivots have no names.
+ for child: Node in arm.get_children():
+  if child is Sprite3D:
+   arm.remove_child(child)
+   child.queue_free()
+  elif child is Node3D and not child is MeshInstance3D:
+   for tool: Node in child.get_children():
+    if tool is Node3D and not tool is MeshInstance3D:
+     child.remove_child(tool)
+     tool.queue_free()
+
+func update_equipment() -> void:
+ avatar.sickle.hide()
+ avatar.axe.hide()
+ avatar.stool.hide()
+ avatar.hammer.hide()
+ avatar.milk_pail.hide()
+ avatar.fishing_rod.hide()
+ var id: String = inventory_view.selected_item() if is_instance_valid(inventory_view) else ""
+ if id != held_id:
+  held_id = id
+  if is_instance_valid(held_resource):
+   held_resource.get_parent().remove_child(held_resource)
+   held_resource.queue_free()
+   held_resource = null
+  var item: ItemData = ui.catalog.item_for(id)
+  if item != null and item.icon != null:
+   held_resource = Sprite3D.new()
+   held_resource.texture = item.icon
+   held_resource.pixel_size = 0.45 / maxf(1, item.icon.get_width())
+   avatar.right_arm.add_child(held_resource)
+ if is_instance_valid(held_resource):
+  var hand: Node3D = first_person_arm if view == View.FIRST_PERSON and is_instance_valid(first_person_arm) else avatar.right_arm
+  if held_resource.get_parent() != hand: held_resource.reparent(hand, false)
+  held_resource.position = Vector3(0, -0.7, 0.2)
+ if is_instance_valid(first_person_arm): first_person_arm.rotation.x = -1.05 - sin(swing * 12) * 0.15
+
+func _exit_tree() -> void:
+ Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

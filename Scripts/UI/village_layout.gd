@@ -42,3 +42,9 @@ func resize() -> void:
 	ctx.sheet_title.add_theme_font_size_override("font_size", 23 if compact else 28)
 	ctx.content.add_theme_constant_override("separation", 8 if compact else 12)
 
+
+	if ctx.solo_retro:
+		ctx.brand_title.add_theme_font_size_override("font_size", 12)
+		ctx.money.add_theme_font_size_override("font_size", 12)
+		ctx.sheet_title.add_theme_font_size_override("font_size", 12)
+		for action: Button in [ctx.shop_button, ctx.market_button, ctx.remove_button]: action.add_theme_font_size_override("font_size", 12)

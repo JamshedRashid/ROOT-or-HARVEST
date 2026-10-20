@@ -8,3 +8,6 @@ Assests/Audio/Always with me -  Spirited Away OST Soundtrack.mp3.import
 # Manually distributed export archives, SDK outputs and local build staging.
 /builds/
 /build-staging/
+
+# Godot GDExtension hot-reload copies, never source dependencies.
+/addons/opus/bin/windows/~*

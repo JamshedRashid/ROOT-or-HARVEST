@@ -45,6 +45,7 @@ func _ready() -> void:
  body.add_child(guide)
  status = ui.label("", 14)
  status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
  body.add_child(status)
  for entry: Array in [["dock", "Expand dock"], ["repair", "Repair own boat"], ["farmer", "Farmer equipment"], ["woodcutter", "Woodcutter equipment"], ["dairy", "Dairy equipment"], ["fisherman", "Fishing equipment"]]:
   var id: String = entry[0]
@@ -137,6 +138,8 @@ func refresh_panel() -> void:
  for id: String in project_buttons:
   var offer := quote(id)
   var caption := "Dock level %s · Faster loading" % (boat.dock_level + 1) if id == "dock" else "Boat repair" if id == "repair" else id.capitalize() + " equipment"
+  project_buttons[id].clip_text = true
+  project_buttons[id].add_theme_font_size_override("font_size", 10 if size.x < 620 and ui.solo_retro else 12 if ui.solo_retro else 14)
   project_buttons[id].text = ("%s" + String.chr(10) + "$%s · %s wood%s") % [caption, offer.money, offer.resources.get("wood", 0), " · %s rope" % offer.resources.get("rope") if offer.resources.has("rope") else ""]
   project_buttons[id].disabled = not available(id) or not inventory.has_enough_money(int(offer.money)) or not inventory.has_resources(offer.resources)
 

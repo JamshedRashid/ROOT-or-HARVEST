@@ -33,7 +33,7 @@ func _ready() -> void:
 	theme.set_color("font_color", "CheckButton", Color("315c48"))
 	theme.set_color("font_hover_color", "CheckButton", Color("315c48"))
 	theme.set_color("font_pressed_color", "CheckButton", Color("315c48"))
-	root_control.theme = theme
+	root_control.theme = preload("res://Scripts/Multiplayer/Client/valley_retro.gd").theme() if not main_menu_mode else theme
 	add_child(root_control)
 	gear = button("", open)
 	gear.icon = load("res://Assets/Icons/settings.svg")
@@ -104,33 +104,33 @@ func _ready() -> void:
 			preference("display", "fullscreen", value))
 	if not main_menu_mode:
 		body.add_child(label("Camera", 18))
-		if valley_client != null:
-			camera_follow_toggle = CheckButton.new()
-			camera_follow_toggle.text = "Camera follows character"
-			camera_follow_toggle.tooltip_text = "On: character faces the camera direction. Off: right-drag to look around your character freely. First person keeps mouse-look."
-			camera_follow_toggle.button_pressed = bool(GameSettings.read("camera", "follow_character", true))
-			camera_follow_toggle.focus_mode = Control.FOCUS_NONE
-			body.add_child(camera_follow_toggle)
-			var camera_help := label("Off: hold right mouse and move it to look around your character. First person keeps mouse-look.", 14)
-			camera_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			body.add_child(camera_help)
-			camera_follow_toggle.toggled.connect(func(value: bool):
-				preference("camera", "follow_character", value)
-				if valley_client.controller != null: valley_client.controller.camera_follow = value
-				valley_client.camera_drag = false)
-		if valley_client != null:
-			mouse_lock_toggle = CheckButton.new()
-			mouse_lock_toggle.text = "Lock mouse for camera look"
-			mouse_lock_toggle.focus_mode = Control.FOCUS_NONE
-			mouse_lock_toggle.button_pressed = bool(GameSettings.read("camera", "mouse_look_lock", false))
-			body.add_child(mouse_lock_toggle)
-			var lock_help := label("On: move the mouse to look without holding a button in third person. Esc releases the cursor. Off: right-drag to look.", 14)
-			lock_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			body.add_child(lock_help)
-			mouse_lock_toggle.toggled.connect(func(value: bool):
-				preference("camera", "mouse_look_lock", value)
-				if valley_client.controller != null: valley_client.controller.mouse_look_lock = value
-				valley_client.camera_drag = false)
+		camera_follow_toggle = CheckButton.new()
+		camera_follow_toggle.text = "Camera follows character"
+		camera_follow_toggle.button_pressed = bool(GameSettings.read("camera", "follow_character", true))
+		camera_follow_toggle.focus_mode = Control.FOCUS_NONE
+		body.add_child(camera_follow_toggle)
+		camera_follow_toggle.toggled.connect(func(value: bool):
+			preference("camera", "follow_character", value)
+			if valley_client != null and valley_client.controller != null:
+				valley_client.controller.camera_follow = value
+				valley_client.camera_drag = false
+			elif game_world != null:
+				game_world.get_node("TownPlayer").camera_follow = value)
+		mouse_lock_toggle = CheckButton.new()
+		mouse_lock_toggle.text = "Lock mouse for camera look"
+		mouse_lock_toggle.focus_mode = Control.FOCUS_NONE
+		mouse_lock_toggle.button_pressed = bool(GameSettings.read("camera", "mouse_look_lock", false))
+		body.add_child(mouse_lock_toggle)
+		var lock_help := label("On: move the mouse to look without holding a button. Esc releases the cursor. Off: right-drag to look. First person uses mouse-look.", 12)
+		lock_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(lock_help)
+		mouse_lock_toggle.toggled.connect(func(value: bool):
+			preference("camera", "mouse_look_lock", value)
+			if valley_client != null and valley_client.controller != null:
+				valley_client.controller.mouse_look_lock = value
+				valley_client.camera_drag = false
+			elif game_world != null:
+				game_world.get_node("TownPlayer").mouse_look_lock = value)
 		var camera_actions := HBoxContainer.new()
 		body.add_child(camera_actions)
 		for entry in [["−", 1.2], ["+", 1.0 / 1.2]]:
@@ -142,7 +142,8 @@ func _ready() -> void:
 			var world := current_world()
 			if world != null: world.get_node("CameraPivot").fit_town()))
 	var controls := label("Controls\nMove / pan: WASD or arrows\nInteract while walking: F\nRotate view: Q / E · Zoom: wheel or pinch\nPlacement: Enter to confirm · Escape to cancel\nTouch: drag the map and use onscreen buttons", 14)
-	if valley_client != null: controls.text = "WASD Move\nCtrl Sprint / Shift Sneak\nSpace Jump / F Use tool\nE Backpack / 1-9 or wheel Hotbar\nF5 or C Camera / G Offhand\nRight-drag: rotate third-person camera\nLeft click Use or place / Right click Cancel preview\nEscape Menu"
+	if not main_menu_mode: controls.text = "WASD Move\nCtrl Sprint / Shift Sneak\nSpace Jump / F Use tool\nE Backpack / 1-9 or wheel Hotbar\nF5 or C Camera / G Offhand\nRight-drag: rotate third-person camera\nLeft click Use or place / Right click Cancel preview\nEscape Menu"
+	if valley_client == null and not main_menu_mode: controls.text = "Walk village: WASD / arrows\nCtrl Sprint / Shift Sneak / Space Jump\nE Village inventory / 1-9 or wheel Hotbar\nF Interact or request a worker\nC / F5 Cycle camera perspectives\nRight-drag: orbit / Settings: mouse-look lock\nPlacement: Enter Confirm / Esc Cancel\nManagement: drag Pan / wheel Zoom"
 	controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(button("Controls guide", func(): controls.visible = not controls.visible))
 	body.add_child(controls)
@@ -158,6 +159,7 @@ func _ready() -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	get_viewport().size_changed.connect(resize)
 	resize()
+	if not main_menu_mode: preload("res://Scripts/Multiplayer/Client/valley_retro.gd").decorate(root_control)
 
 func current_world() -> Node3D:
 	return valley_client.world if is_instance_valid(valley_client) else game_world
@@ -226,6 +228,10 @@ func open() -> void:
 		valley_client.game_interface.close_menu()
 		valley_client.camera_drag = false
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if game_world != null and valley_client == null:
+		game_world.get_node("UI").overlay.hide()
+		game_world.get_node("SoloServices").panel.hide()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	previously_paused = get_tree().paused
 	if game_world != null and valley_client == null: get_tree().paused = true
 	shade.show()
@@ -238,6 +244,7 @@ func close() -> void:
 	if valley_client != null and valley_client.controller != null: valley_client.controller.apply_mouse_mode()
 	if game_world != null and valley_client == null: get_tree().paused = previously_paused
 	get_viewport().gui_release_focus()
+	if game_world != null and valley_client == null: game_world.get_node("TownPlayer").resume_mouse_look()
 
 func return_to_menu() -> bool:
 	if valley_client != null:

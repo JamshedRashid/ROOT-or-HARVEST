@@ -1,6 +1,9 @@
 extends CanvasLayer
 class_name VillageUI
 
+const Retro = preload("res://Scripts/Multiplayer/Client/valley_retro.gd")
+var solo_retro := false
+
 const INK := Color("243c32")
 const GREEN := Color("2f614d")
 const EARTH := Color("a65338")
@@ -67,6 +70,7 @@ var village_menu: VillageMenu = VillageMenu.new(self)
 var village_layout: VillageLayout = VillageLayout.new(self)
 
 func style(color: Color, radius: int = 16, border: Color = Color.TRANSPARENT) -> StyleBoxFlat:
+	if solo_retro: return Retro.box(Color("202e26"))
 	var box := StyleBoxFlat.new()
 	box.bg_color = color
 	box.set_corner_radius_all(radius)
@@ -78,7 +82,7 @@ func style(color: Color, radius: int = 16, border: Color = Color.TRANSPARENT) ->
 func label(text: String, size: int = 18, color: Color = INK) -> Label:
 	var node := Label.new()
 	node.text = text
-	node.add_theme_font_size_override("font_size", size)
+	node.add_theme_font_size_override("font_size", mini(size, 12) if solo_retro else size)
 	node.add_theme_color_override("font_color", color)
 	return node
 
@@ -111,9 +115,11 @@ func button(text: String, action: Callable, primary: bool = false) -> Button:
 		node.scale = Vector2.ONE * 0.96
 		node.create_tween().tween_property(node, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK)
 		action.call())
+	if solo_retro: Retro.decorate(node)
 	return node
 
 func _ready() -> void:
+	solo_retro = save_manager.authoritative and save_manager.world_kind == "your_town"
 	var alerts := StorageAlerts.new()
 	alerts.inventory = inventory
 	add_child(alerts)
@@ -125,7 +131,7 @@ func _ready() -> void:
 	font.font_names = PackedStringArray(["Avenir Next", "Arial", "sans-serif"])
 	theme.default_font = font
 	theme.default_font_size = 18
-	root_control.theme = theme
+	root_control.theme = Retro.theme() if solo_retro else theme
 	add_child(root_control)
 	var proximity := CropPlacementEffects.new()
 	proximity.ui = self
@@ -163,6 +169,9 @@ func _ready() -> void:
 		opening_guide = preload("res://Scripts/UI/solo_opening_guide.gd").new()
 		opening_guide.ui = self
 		root_control.add_child(opening_guide)
+		var presentation := preload("res://Scripts/UI/solo_presentation.gd").new()
+		presentation.ui = self
+		add_child(presentation)
 
 func make_hud() -> void:
 	village_hud.make_hud()
@@ -174,10 +183,13 @@ func card(title: String, detail: String, icon_texture: Texture2D, large_preview:
 	return village_menu.card(title, detail, icon_texture, large_preview)
 
 func open_menu(next_mode: String) -> void:
+	var player := get_parent().get_node_or_null("TownPlayer")
+	if player != null and is_instance_valid(player.inventory_view): player.inventory_view.panel.hide()
 	if selection_actions != null: selection_actions.close_recipes()
 	if trade_screen != null: trade_screen.close()
 	village_menu.open_menu(next_mode)
 	if next_mode == "market": trade_screen.open()
+	if player != null: player.apply_mouse_mode()
 
 func buy_building(data: BuildingData) -> void:
 	if inventory.money < data.build_cost or not inventory.has_resources(data.resource_costs):
