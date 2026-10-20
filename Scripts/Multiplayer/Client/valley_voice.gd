@@ -31,6 +31,11 @@ var player_controls: Array = []
 var roster_signature := ""
 var panel_body: Node
 var status_text := ""
+var status_labels: Array = []
+var input_peak := 0.0
+var capture_started := 0
+var last_input := 0
+var decoded_frames := 0
 
 func initialize(context: Node) -> void:
 	client = context
@@ -116,6 +121,16 @@ func permission_result(permission: String, granted: bool) -> void:
 
 func start_capture() -> void:
 	if microphone or permission_pending or suspended or not client.session_active(): return
+	if not AudioServer.has_method("set_input_device_active") or not AudioServer.has_method("get_input_mix_rate"):
+		status_text = "Voice input needs Godot 4.7.2 or a runtime with microphone frame capture. Update Godot on this device."
+		mic_wanted = false
+		save_preferences()
+		return
+	if OS.has_feature("macos") and not bool(ProjectSettings.get_setting_with_override("audio/driver/enable_input")):
+		status_text = "Mac microphone input was not initialized. Pull the latest project, then restart Godot and the game."
+		mic_wanted = false
+		save_preferences()
+		return
 	if not available() or AudioServer.get_driver_name() == "Dummy":
 		status_text = "Microphone input is unavailable on this runtime." if available() else "This build needs its native voice codec. Gameplay is still available."
 		mic_wanted = false
@@ -127,15 +142,18 @@ func start_capture() -> void:
 		if OS.request_permission("android.permission.RECORD_AUDIO"):
 			permission_pending = false
 		else: return
-	input_setting_before = bool(ProjectSettings.get_setting("audio/driver/enable_input", false))
+	input_setting_before = bool(ProjectSettings.get_setting_with_override("audio/driver/enable_input"))
 	ProjectSettings.set_setting("audio/driver/enable_input", true)
 	var selected := str(config.get_value("voice", "device", "Default"))
 	AudioServer.input_device = selected if AudioServer.get_input_device_list().has(selected) else "Default"
 	var error := AudioServer.set_input_device_active(true)
 	if error != OK:
+		# Godot may mark the input active even when the native driver failed.
+		AudioServer.set_input_device_active(false)
 		ProjectSettings.set_setting("audio/driver/enable_input", input_setting_before)
 		mic_wanted = false
-		status_text = "Microphone could not start. Check system permission and the selected device."
+		status_text = "Microphone could not start (error %s). Check system permission and the selected device." % error
+		if OS.has_feature("macos"): status_text += " macOS System Settings > Privacy & Security > Microphone: enable Godot (or the exported game), then restart it."
 		save_preferences()
 		return
 	encoder = ClassDB.instantiate("OpusEncoderNode")
@@ -144,6 +162,9 @@ func start_capture() -> void:
 	encoder.set("bit_rate", 16000)
 	encoder.set("application", 2048)
 	microphone = true
+	capture_started = Time.get_ticks_msec()
+	last_input = capture_started
+	input_peak = 0
 	status_text = ""
 	client.network.voice_toggle.rpc_id(1, true)
 
@@ -154,6 +175,7 @@ func stop_capture() -> void:
 		if not client.network.server_mode and not client.network.local_room.is_empty() and client.network.multiplayer.multiplayer_peer is ENetMultiplayerPeer:
 			client.network.voice_toggle.rpc_id(1, false)
 	microphone = false
+	input_peak = 0
 	if is_instance_valid(encoder): encoder.free()
 	encoder = null
 	resample_frames.clear()
@@ -172,8 +194,14 @@ func pump_capture() -> void:
 	if count > int(input_rate * 0.16):
 		AudioServer.get_input_frames(count - int(input_rate * 0.08))
 		count = AudioServer.get_input_frames_available()
-	if count <= 0: return
+	if count <= 0:
+		if Time.get_ticks_msec() - last_input > 6000: status_text = "No microphone data. Check OS microphone permission and choose the correct input device, then switch OFF and ON."
+		return
 	var frames := AudioServer.get_input_frames(mini(count, int(input_rate * 0.08)))
+	if not frames.is_empty():
+		last_input = Time.get_ticks_msec()
+		status_text = ""
+	for sample: Vector2 in frames: input_peak = maxf(input_peak, maxf(absf(sample.x), absf(sample.y)))
 	if is_equal_approx(input_rate, RATE): encoder.push_audio(frames)
 	else:
 		resample_frames.append_array(frames)
@@ -248,7 +276,7 @@ func pump_playback() -> void:
 			state.due = int(state.due) + 20
 			if frames.size() != FRAME: rejected_packets += 1; continue
 			if not state.playback.can_push_buffer(frames.size()): drop_speaker(identity); break
-			state.playback.push_buffer(frames)
+			if state.playback.push_buffer(frames): decoded_frames += frames.size()
 
 func update_gains() -> void:
 	for identity: String in speakers:
@@ -276,6 +304,11 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_RESUMED: suspended = false
 
 func _process(_delta: float) -> void:
+	input_peak = move_toward(input_peak, 0, _delta * 0.8)
+	for index in range(status_labels.size()-1,-1,-1):
+		var label: Node = status_labels[index].get_ref()
+		if label == null: status_labels.remove_at(index)
+		elif label.is_visible_in_tree(): label.text = diagnostic_text()
 	var active: bool = client.session_active()
 	hud.visible = active and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
 	hud.position = Vector2(12, 58)
@@ -337,7 +370,11 @@ func populate(body: Node) -> void:
 	heading(body, "TEAM VOICE")
 	heading(body, "Your listening choices affect only you.")
 	if not available(): heading(body, "Voice codec is unavailable on this build. Gameplay remains available.")
-	if not status_text.is_empty(): heading(body, status_text)
+	var diagnostic := Label.new()
+	diagnostic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	diagnostic.text = diagnostic_text()
+	body.add_child(diagnostic)
+	status_labels.append(weakref(diagnostic))
 	var mic := CheckButton.new()
 	mic.text = "Microphone ON / OFF"
 	mic.button_pressed = mic_wanted
@@ -390,3 +427,9 @@ func _exit_tree() -> void:
 	clear_speakers()
 	if test_owned:
 		for suffix: String in ["", ".tmp"]: DirAccess.remove_absolute(ProjectSettings.globalize_path(config_path + suffix))
+
+func diagnostic_text() -> String:
+	var level := int(clampf(input_peak, 0, 1) * 100)
+	var text := "Microphone %s · Input level %d%%\nSent %d · Received %d · Played %d frames" % ["ON" if microphone else "OFF", level, captured_packets, received_packets, decoded_frames]
+	if not status_text.is_empty(): text += "\n" + status_text
+	return text

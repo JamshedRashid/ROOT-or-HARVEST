@@ -35,6 +35,9 @@ func send_frames(source: ValleyNetwork, start: int, count: int, skip: int = -1) 
 	await create_timer(0.15).timeout
 
 func run() -> void:
+	check(bool(ProjectSettings.get_setting("audio/driver/enable_input.macos", false)), "Mac input unit is enabled before CoreAudio driver startup")
+	var exports := ConfigFile.new()
+	check(exports.load("res://export_presets.cfg") == OK and not str(exports.get_value("preset.2.options", "privacy/microphone_usage_description", "")).is_empty() and bool(exports.get_value("preset.2.options", "codesign/entitlements/audio_input", false)), "Mac exported app declares microphone purpose and audio-input entitlement")
 	test_port = 24867
 	var host := launch(false)
 	await wait_join(host)
@@ -80,6 +83,8 @@ func run() -> void:
 	await create_timer(0.1).timeout
 	await send_frames(source,1,10,4)
 	check(local.received_packets > 0 and listener.received_packets > 0, "team voice reaches multiple listeners through the host relay")
+	check(listener.decoded_frames > 0 and local.decoded_frames > 0, "received Opus audio reaches both listener playback buffers")
+	check("Played" in listener.diagnostic_text(), "voice panel exposes live capture, receive and playback diagnostics")
 	check(local.concealed_packets > 0, "missing voice packets invoke Opus packet-loss concealment")
 	for peer: ValleyNetwork in clients:
 		if peer != source: check(peer.voice_arrivals > 0, "voice reaches each of the five other network peers")

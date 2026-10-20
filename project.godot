@@ -15,6 +15,11 @@ run/main_scene="uid://c3l8dk4pk6v7k"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
 
+[audio]
+
+; CoreAudio creates the input unit at driver startup; capture stays OFF until enabled in Friends Valley.
+driver/enable_input.macos=true
+
 [autoload]
 
 BackgroundMusic="*uid://dq1rndncns7tr"
