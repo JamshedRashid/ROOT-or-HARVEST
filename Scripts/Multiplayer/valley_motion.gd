@@ -13,6 +13,32 @@ static func clear_at(work: FarmWork, point: Vector3) -> bool:
 		elif not work.get_parent().get_node("WorldAtmosphere").terrain.walkable_point(candidate): return false
 	return true
 
+static func overlaps_placement(grid: GridManager,cell: Vector2i,footprint: Vector2i,point: Vector3) -> bool:
+	var first := grid.grid_to_world(cell)
+	var low := Vector2(first.x,first.z)-Vector2.ONE*grid.cell_size*0.5
+	var area := Rect2(low,Vector2(footprint)*grid.cell_size).grow(RADIUS+0.02)
+	return area.has_point(Vector2(point.x,point.z))
+
+static func recover_point(world: Node3D,point: Vector3) -> Vector3:
+	var work: FarmWork = world.get_node("FarmWork")
+	if clear_at(work,point): return point
+	var grid: GridManager = work.grid
+	var best := point
+	var distance := INF
+	var inset := grid.cell_size*0.5-RADIUS-0.02
+	# Only used for an existing overlap, never for ordinary collision against a wall.
+	for x in range(grid.grid_dimensions.x):
+		for z in range(grid.grid_dimensions.y):
+			var cell := Vector2i(x,z)
+			if not work.walkable(cell): continue
+			var center := grid.grid_to_world(cell)
+			var candidate := Vector3(clampf(point.x,center.x-inset,center.x+inset),work.height(),clampf(point.z,center.z-inset,center.z+inset))
+			var next := Vector2(candidate.x-point.x,candidate.z-point.z).length_squared()
+			if next >= distance or not clear_at(work,candidate): continue
+			best = candidate
+			distance = next
+	return best
+
 static func floor_height(world: Node3D, point: Vector3) -> float:
 	var terrain: Node3D = world.get_node("WorldAtmosphere").terrain
 	var grid: GridManager = world.get_node("GridManager")
@@ -31,6 +57,12 @@ static func step(world: Node3D, person: Dictionary, delta: float, base_speed: fl
 		person["processed_input"]=int(person.get("input_sequence",0))
 		return
 	var point := Vector3(float(person.position[0]), float(person.get("y", work.height())), float(person.position[1]))
+	var recovered := recover_point(world,point)
+	if not recovered.is_equal_approx(point):
+		point = recovered
+		person["velocity"] = [0.0,0.0]
+		person["vertical"] = 0.0
+		person["air"] = 0.0
 	var direction := Vector2(float(person.direction[0]), float(person.direction[1])).limit_length()
 	var sneak := bool(person.get("sneak", false))
 	var sprint := bool(person.get("sprint", false)) and not sneak and direction.length() > 0.1

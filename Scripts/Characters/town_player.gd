@@ -8,6 +8,7 @@ var camera_fov := 70.0
 var camera_follow := true
 var mouse_look_lock := false
 var cursor_released := false
+var temporary_mouse_lock := false
 var inventory_view: Node
 var held_resource: Sprite3D
 var held_id := ""
@@ -66,6 +67,7 @@ func _ready() -> void:
   row.add_child(key)
  camera_button = ui.button("View · Third · C", cycle_camera)
  camera_button.add_theme_font_size_override("font_size", 13)
+ camera_button.tooltip_text = "C: change view · Tab: release / capture mouse"
  controls.add_child(camera_button)
  controls.add_child(ui.button("Village projects", func(): $"../SoloServices".open_projects()))
  get_viewport().size_changed.connect(layout)
@@ -173,7 +175,9 @@ func move_screen(direction: Vector2, delta: float, sprinting: bool = false, snea
  global_position = Vector3(float(motion.position[0]), float(motion.y), float(motion.position[1]))
  var velocity: Array = motion.get("velocity", [0, 0])
  var moving := Vector2(float(velocity[0]), float(velocity[1])).length_squared() > 0.01
- var target_yaw := atan2(movement.x, movement.z)
+ # No input has no facing direction; keep the last angle during deceleration.
+ var target_yaw := rotation.y
+ if not movement.is_zero_approx(): target_yaw = atan2(movement.x, movement.z)
  if perspective_active() and (camera_follow or view == View.FIRST_PERSON): target_yaw = camera_yaw + PI
  if moving or (perspective_active() and (camera_follow or view == View.FIRST_PERSON)):
   rotation.y = lerp_angle(rotation.y, target_yaw, 1 - exp(-18 * delta))
@@ -295,13 +299,21 @@ func _unhandled_input(event: InputEvent) -> void:
   get_viewport().set_input_as_handled()
 
 func _input(event: InputEvent) -> void:
+ if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB and walk_mode and $"../SaveManager".authoritative and camera_controls_free() and perspective_active():
+  if not wants_mouse_lock(): temporary_mouse_lock = true; cursor_released = false
+  else: cursor_released = not cursor_released
+  look_drag = false
+  get_viewport().gui_release_focus()
+  apply_mouse_mode()
+  get_viewport().set_input_as_handled()
+  return
  if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed: look_drag = false
 
 func camera_controls_free() -> bool:
  return not $"../CameraPivot".blocked() and not $"../BuildingPlacement".placement_mode_active and not $"../BuildingPlacement".removal_mode and not (is_instance_valid(ui.gameplay_settings) and ui.gameplay_settings.opened())
 
 func wants_mouse_lock() -> bool:
- return not OS.has_feature("mobile") and perspective_active() and (view == View.FIRST_PERSON or mouse_look_lock)
+ return not OS.has_feature("mobile") and perspective_active() and (view == View.FIRST_PERSON or mouse_look_lock or temporary_mouse_lock)
 
 func apply_mouse_mode() -> void:
  if not $"../SaveManager".authoritative or $"../SaveManager".world_kind != "your_town": return

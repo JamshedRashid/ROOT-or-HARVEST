@@ -198,7 +198,7 @@ func placement_problem(origin: Vector2i, footprint: Vector2i, type: String) -> S
 	var new_cells := grid.get_footprint_cells(origin, footprint)
 	for player: Node3D in get_tree().get_nodes_in_group("town_player"):
 		if player.get_parent() != get_parent(): continue
-		if player.walk_mode and new_cells.has(grid.world_to_grid(player.global_position)):
+		if player.walk_mode and preload("res://Scripts/Multiplayer/valley_motion.gd").overlaps_placement(grid,origin,footprint,player.global_position):
 			return "You are standing here · Move before building"
 	for building: Building in grid.occupied_positions.values():
 		if building is FarmerHome or building is MilkCow or building is BuilderYard:

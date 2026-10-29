@@ -17,7 +17,6 @@ config/icon="res://icon.svg"
 
 [audio]
 
-; CoreAudio creates the input unit at driver startup; capture stays OFF until enabled in Friends Valley.
 driver/enable_input.macos=true
 
 [autoload]

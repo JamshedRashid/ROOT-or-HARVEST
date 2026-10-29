@@ -70,14 +70,20 @@ func animal(at: Vector3,type: String) -> void:
    var feather := ball(at+Vector3(sin(a)*0.31,0.62+cos(a)*0.35,0.3),0.12,"a5744a" if i%2 else "77533e",Vector3(0.6,2,0.3))
    feather.rotation.z=-a
   for x: float in [-0.09,0.09]: rod(at+Vector3(x,0,0),at+Vector3(x,0.35,0),0.015,"b39b62")
+func friends_visual() -> bool:
+ var ancestor: Node = self
+ while ancestor != null and not ancestor is Building: ancestor = ancestor.get_parent()
+ return ancestor is Building and preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(ancestor)
+func visual_key() -> String:
+ return kind+":friends" if friends_visual() and kind in ["sheep_pen","turkey_ranch"] else kind
 func _ready() -> void:
  set_process(false)
  # Static models are cached; only pump sails animate independently.
- if models.has(kind) and kind!="wind_pump":
+ if models.has(visual_key()) and kind!="wind_pump":
   var cached := MeshInstance3D.new()
-  cached.mesh=models[kind]
+  cached.mesh=models[visual_key()]
   add_child(cached)
-  for info: Dictionary in captions.get(kind,[]):
+  for info: Dictionary in captions.get(visual_key(),[]):
    var label := Label3D.new()
    label.text=info.text
    label.position=info.position
@@ -100,7 +106,11 @@ func _ready() -> void:
    var shelter := beam(Vector3(-1.55,2.32,-1.85),Vector3(3.1,0.1,2.4),"668579")
    shelter.rotation.z=-0.14
    beam(Vector3(1.6,0.32,-1.8),Vector3(2,0.35,1.5),"b6a075")
-   for i in range(3): ball(Vector3(1+i*0.5,0.65,-1.8),0.24,"e6ddc8",Vector3(1.0,0.8,1.2))
+   for i in range(3):
+    if friends_visual():
+     beam(Vector3(1+i*0.5,0.65,-1.8),Vector3(0.43,0.35,0.5),"d4b96d")
+     beam(Vector3(1+i*0.5,0.83,-1.8),Vector3(0.045,0.025,0.51),"886d46")
+    else: ball(Vector3(1+i*0.5,0.65,-1.8),0.24,"e6ddc8",Vector3(1.0,0.8,1.2))
   else:
    for x: float in [-2.5,0,2.5]: rod(Vector3(x,0,-1.8),Vector3(x,2,-1.8),0.07,"a38b62")
    for x: float in [-2.5,2.5]: beam(Vector3(x,0.9,-2.3),Vector3(0.12,1.8,1.2),"a58d65")
@@ -256,25 +266,31 @@ func _ready() -> void:
  var model := merge_static()
  spawn_livestock()
  if kind!="wind_pump":
-  models[kind]=model
-  captions[kind]=[]
+  models[visual_key()]=model
+  captions[visual_key()]=[]
   for child in get_children():
-   if child is Label3D: captions[kind].append({"text":child.text,"position":child.position})
+   if child is Label3D: captions[visual_key()].append({"text":child.text,"position":child.position})
 func spawn_livestock() -> void:
  if kind not in ["turkey_ranch","sheep_pen"]: return
  for i in range(4):
   var creature := Node3D.new()
-  creature.set_script(load("res://Scripts/Visuals/village_pen_animal.gd"))
+  creature.set_script(load("res://Scripts/Visuals/friends_pen_animal.gd" if friends_visual() else "res://Scripts/Visuals/village_pen_animal.gd"))
   creature.species="sheep" if kind=="sheep_pen" else "turkey"
   add_child(creature)
-  creature.position=Vector3(-1.6+(i%2)*2.5,0,(i/2)*1.4)
+  creature.position=Vector3(-1.5+(i%2)*3.0,0,-0.35+floori(i/2.0)*1.5) if friends_visual() else Vector3(-1.6+(i%2)*2.5,0,(i/2)*1.4)
   livestock.append(creature)
  set_process(true)
 func _process(delta: float) -> void:
  phase=fmod(phase+delta,TAU*30)
  for i in range(livestock.size()):
   var creature := livestock[i]
-  creature.position.x=-1.6+(i%2)*2.5+sin(phase*0.35+i)*0.2
-  creature.rotation.y=sin(phase*0.18+i)*0.45
+  if friends_visual():
+   if creature.eating_remaining <= 0:
+    creature.position.x=-1.5+(i%2)*3.0+sin(phase*0.7+i)*0.35
+    creature.rotation.y=lerp_angle(creature.rotation.y,-PI/2 if cos(phase*0.7+i)>0 else PI/2,minf(1,delta*4))
+  else:
+   creature.position.x=-1.6+(i%2)*2.5+sin(phase*0.35+i)*0.2
+   creature.rotation.y=sin(phase*0.18+i)*0.45
   creature.rotation.x=sin(phase*0.7+i)*0.035
+  if creature.has_method("animate"): creature.animate(delta,absf(cos(phase*0.7+i))>0.4)
  for rotor in moving: rotor.rotation.z=fmod(rotor.rotation.z+delta*0.5,TAU)

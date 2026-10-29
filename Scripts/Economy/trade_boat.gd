@@ -420,17 +420,25 @@ func update_visual(delta: float) -> void:
 	apply_ocean_fade()
 
 func hit_test(screen_position: Vector2, camera: Camera3D) -> bool:
-	if vessel.position.distance_to(home_position)>18.0: return false
 	var origin := camera.project_ray_origin(screen_position)
 	var direction := camera.project_ray_normal(screen_position)
 	var nearest := INF
+	# Separate plank boxes preserve the gaps; the full dock rectangle is not a target.
+	for z in range(8):
+		var plank := AABB(Vector3(home_position.x-5.6,home_position.y+0.18,home_position.z-1.345+z*0.34),Vector3(4.4,0.14,0.29))
+		var plank_hit: Variant = plank.intersects_ray(origin,direction)
+		if plank_hit is Vector3: nearest = minf(nearest,origin.distance_to(plank_hit))
 	for node: Node in vessel.find_children("*", "MeshInstance3D", true, false):
+		if vessel.position.distance_to(home_position)>18.0: break
 		var mesh := node as MeshInstance3D
 		if not mesh.is_visible_in_tree(): continue
 		var inverse := mesh.global_transform.affine_inverse()
 		var hit: Variant = mesh.get_aabb().intersects_ray(inverse * origin, inverse.basis * direction)
 		if hit is Vector3:
-			nearest = minf(nearest, origin.distance_to(mesh.global_transform * hit))
+			var faces := mesh.mesh.get_faces()
+			for triangle in range(0,faces.size(),3):
+				var exact: Variant = Geometry3D.ray_intersects_triangle(inverse*origin,inverse.basis*direction,faces[triangle],faces[triangle+1],faces[triangle+2])
+				if exact is Vector3: nearest = minf(nearest,origin.distance_to(mesh.global_transform*exact))
 	if is_inf(nearest):
 		return false
 	# The covered boat cannot be selected through the passage roof or walls.

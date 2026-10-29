@@ -115,6 +115,9 @@ func _input(event: InputEvent) -> void:
 				button.pressed.emit()
 				get_viewport().set_input_as_handled()
 				return
+		if client.building_actions != null and client.building_actions.handle(event):
+			get_viewport().set_input_as_handled()
+			return
 		var size := get_viewport().get_visible_rect().size
 		if look_finger < 0 and event.position.x > size.x*0.4 and event.position.y > 110 and event.position.y < size.y-90:
 			look_finger = event.index

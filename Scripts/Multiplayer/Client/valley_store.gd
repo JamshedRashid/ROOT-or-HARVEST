@@ -53,6 +53,9 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 				line.add_child(ui.label("%s (have %s)" % [data.resource_costs[resource], held], 14, ui.EARTH))
 				line.tooltip_text = item.display_name if item != null else resource.replace("_", " ")
 			var buy := ui.button("Place · $%s" % data.build_cost, func():
+				# Placement keeps the cursor released until the next explicit TAB.
+				client.controller.cursor_released = true
+				client.camera_drag = false
 				client.world.get_node("BuildingPlacement").select_building(data)
 				client.game_interface.close_menu() if client.game_interface != null else client.actions_panel.hide()
 				client.get_viewport().gui_release_focus(), true)

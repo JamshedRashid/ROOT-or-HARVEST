@@ -162,7 +162,7 @@ func open() -> void:
 func close() -> void:
  panel.hide()
  ui.overlay.hide()
- player.resume_mouse_look()
+ player.apply_mouse_mode()
 
 func layout() -> void:
  if not is_inside_tree() or not is_instance_valid(panel): return

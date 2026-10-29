@@ -244,7 +244,7 @@ func close() -> void:
 	if valley_client != null and valley_client.controller != null: valley_client.controller.apply_mouse_mode()
 	if game_world != null and valley_client == null: get_tree().paused = previously_paused
 	get_viewport().gui_release_focus()
-	if game_world != null and valley_client == null: game_world.get_node("TownPlayer").resume_mouse_look()
+	if game_world != null and valley_client == null: game_world.get_node("TownPlayer").apply_mouse_mode()
 
 func return_to_menu() -> bool:
 	if valley_client != null:

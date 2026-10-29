@@ -122,6 +122,27 @@ func run() -> void:
 	for frame in range(60): controller.update_camera(avatar, walking, 1.0 / 60.0, "")
 	check(absf(controller.camera_height - 1.7) < 0.001, "Sneaking still lowers camera smoothly")
 	avatar.global_position = original_position
+	ui.camera_mode = 0
+	controller.mouse_look_lock = true
+	controller.cursor_released = false
+	check(controller.toggle_cursor() and controller.cursor_released, "Tab releases locked mouse without changing preference")
+	check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and controller.mouse_look_lock, "Released cursor is visible and preference stays enabled")
+	for menu_name: String in ["Store", "Backpack", "Profession", "Missions"]:
+		ui.game_interface.open_menu(menu_name)
+		check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, menu_name + " automatically releases cursor")
+		check(not controller.toggle_cursor(), "Tab cannot capture the mouse inside " + menu_name)
+		ui.game_interface.close_menu()
+		check(controller.cursor_released and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Closing " + menu_name + " preserves manually released cursor")
+	check(controller.toggle_cursor() and not controller.cursor_released, "Tab recaptures gameplay mouse")
+	settings.open()
+	check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Settings automatically frees cursor")
+	settings.close()
+	check(not controller.cursor_released, "Closing settings preserves prior capture intent")
+	controller.mouse_look_lock = false
+	controller.temporary_mouse_lock = false
+	check(controller.toggle_cursor() and controller.temporary_mouse_lock and not controller.mouse_look_lock, "Tab can capture temporarily without changing disabled preference")
+	controller.toggle_cursor()
+	check(controller.cursor_released, "Tab releases temporary capture")
 	host.close()
 	ui.stop_local_test()
 	host.queue_free()

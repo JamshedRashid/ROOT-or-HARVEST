@@ -4,19 +4,26 @@ var center = Vector3.ZERO
 var base_y = 0.0
 var village: Rect2
 var ocean_x = 100.0
+var dock_z = 0.0
 var batches = {}
+var seat_yaws: Array[float] = []
 var seats: Array[Vector3] = []
 var waterfall = Vector3.ZERO
 var perches: Array[Vector3] = []
 var cave_bounds: Array[Rect2] = []
 var foliage: Array[ShaderMaterial] = []
 
-func configure() -> void:
-	var ground: MeshInstance3D = get_parent().get_node("Ground")
+func configure_bounds(world: Node3D) -> void:
+	# Save restoration can query bounds before deferred terrain attachment.
+	var ground: MeshInstance3D = world.get_node("Ground")
 	center = ground.global_position
 	base_y = center.y + ground.mesh.size.y / 2.0
 	village = Rect2(Vector2(center.x,center.z)-Vector2(ground.mesh.size.x,ground.mesh.size.z)/2,Vector2(ground.mesh.size.x,ground.mesh.size.z))
 	ocean_x = village.end.x + 12.0
+	dock_z = world.get_node("TradeBoat").home_position.z
+
+func configure() -> void:
+	configure_bounds(get_parent())
 	build_land()
 	FarmVisuals.box(self,Vector3(village.end.x-2000,base_y-0.13,center.z),Vector3(4000,0.2,4000),Color("60784b"))
 	build_details()
@@ -42,7 +49,6 @@ func walkable_point(point: Vector3) -> bool:
 	if point.x < center.x-190 or point.x > ocean_x-1 or point.z < center.z-190 or point.z > center.z+190: return false
 	# Ocean and the existing river channel are not walkable; the dock remains accessible.
 	if point.x > village.end.x+1.0:
-		var dock_z: float = get_parent().get_node("TradeBoat").home_position.z
 		return absf(point.z-dock_z)<1.3 and point.x<village.end.x+4.8
 	return true
 
@@ -61,6 +67,25 @@ func build_land() -> void:
 						var px = minf(x+offset.x,village.end.x)
 						var pz = z+offset.y
 						st.add_vertex(Vector3(px,height_at(px,pz)-0.015,pz))
+			if get_parent().get_node("SaveManager").world_kind == "friends_valley":
+				# Seal each terrain tile beneath its sampled surface, including its back.
+				var bottom: float = base_y-40.0
+				for side in range(4):
+					for step in range(8):
+						var a: Vector2
+						var b: Vector2
+						if side == 0: a=origin+Vector2(step*4,0); b=a+Vector2(4,0)
+						elif side == 1: a=origin+Vector2(32,step*4); b=a+Vector2(0,4)
+						elif side == 2: a=origin+Vector2(32-step*4,32); b=a-Vector2(4,0)
+						else: a=origin+Vector2(0,32-step*4); b=a-Vector2(0,4)
+						a.x=minf(a.x,village.end.x); b.x=minf(b.x,village.end.x)
+						var top_a:=Vector3(a.x,height_at(a.x,a.y)-0.015,a.y)
+						var top_b:=Vector3(b.x,height_at(b.x,b.y)-0.015,b.y)
+						var low_a:=Vector3(a.x,bottom,a.y)
+						var low_b:=Vector3(b.x,bottom,b.y)
+						for vertex: Vector3 in [top_a,low_a,top_b,top_b,low_a,low_b]: st.add_vertex(vertex)
+				var x_end: float = minf(origin.x+32,village.end.x)
+				for vertex: Vector3 in [Vector3(origin.x,bottom,origin.y),Vector3(x_end,bottom,origin.y),Vector3(origin.x,bottom,origin.y+32),Vector3(x_end,bottom,origin.y),Vector3(x_end,bottom,origin.y+32),Vector3(origin.x,bottom,origin.y+32)]: st.add_vertex(vertex)
 			st.generate_normals()
 			var mesh = st.commit()
 			var body = StaticBody3D.new()
@@ -149,6 +174,9 @@ func build_details() -> void:
 		box(Vector3(cave_x+side*4,cave_y+2.4,cave_z),Vector3(2,5,16),Color("686f70"),true)
 		cave_bounds.append(Rect2(Vector2(cave_x+side*4-1.35,cave_z-8.35),Vector2(2.7,16.7)))
 	box(Vector3(cave_x,cave_y+5,cave_z),Vector3(10,1.5,16),Color("667171"),true)
+	if get_parent().get_node("SaveManager").world_kind == "friends_valley":
+		box(Vector3(cave_x,cave_y+2.4,cave_z-8),Vector3(10,5,1.0),Color("686f70"),true)
+		cave_bounds.append(Rect2(Vector2(cave_x-5,cave_z-8.8),Vector2(10,1.6)))
 	for side in [-1,1]:
 		for segment in range(5):
 			rock(Vector3(cave_x+side*4.5,cave_y+2,cave_z-7+segment*3.5),Vector3(2.4,4,3))
@@ -202,7 +230,9 @@ func build_details() -> void:
 
 	var sitting_points: Array[Vector3]=[]
 	for center_point: Vector3 in seats:
-		for side in [-1,1]: sitting_points.append(center_point+(Vector3(0,0,side*0.55) if center_point==seats[0] else Vector3(side*0.55,0,0)))
+		for side in [-1,1]:
+			sitting_points.append(center_point+(Vector3(0,0,side*0.55) if center_point==seats[0] else Vector3(side*0.55,0,0)))
+			seat_yaws.append(-PI/2 if center_point==seats[0] else 0.0)
 	seats=sitting_points
 
 func batch(key: String,at: Vector3,size: Vector3,color: Color) -> void:

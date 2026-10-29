@@ -16,6 +16,8 @@ var offhand := false
 var camera_follow := true
 var mouse_look_lock := false
 var mouse_initialized := false
+var cursor_released := false
+var temporary_mouse_lock := false
 var arm_owner := 0
 
 func _init(context: ValleyClientUI) -> void:
@@ -24,11 +26,24 @@ func _init(context: ValleyClientUI) -> void:
 	mouse_look_lock = bool(GameSettings.read("camera", "mouse_look_lock", false))
 
 func wants_mouse_lock() -> bool:
-	return not (client.touch_controls != null and client.touch_controls.enabled) and (client.camera_mode == 1 or (client.camera_mode == 0 and mouse_look_lock))
+	return not (client.touch_controls != null and client.touch_controls.enabled) and (client.camera_mode == 1 or (client.camera_mode == 0 and (mouse_look_lock or temporary_mouse_lock)))
 
 func apply_mouse_mode() -> void:
-	var gameplay: bool = client.session_active() and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if gameplay and wants_mouse_lock() else Input.MOUSE_MODE_VISIBLE
+	var gameplay: bool = client.session_active() and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened() and not client.world.get_node("BuildingPlacement").placement_mode_active
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if gameplay and wants_mouse_lock() and not cursor_released else Input.MOUSE_MODE_VISIBLE
+
+func aim_locked() -> bool:
+	return wants_mouse_lock() and not cursor_released and not client.world.get_node("BuildingPlacement").placement_mode_active
+
+func toggle_cursor() -> bool:
+	if not client.session_active() or not client.game_interface.menu.is_empty() or client.gameplay_settings.opened(): return false
+	if client.camera_mode == 2 or client.world.get_node("BuildingPlacement").placement_mode_active: return false
+	if not wants_mouse_lock(): temporary_mouse_lock = true; cursor_released = false
+	else: cursor_released = not cursor_released
+	client.camera_drag = false
+	client.get_viewport().gui_release_focus()
+	apply_mouse_mode()
+	return true
 
 func movement_yaw(movement: Vector3) -> float:
 	if int(predicted.get("seat", -1))>=0: return float(predicted.get("yaw", client.camera_yaw))
@@ -38,6 +53,8 @@ func movement_yaw(movement: Vector3) -> float:
 
 func reset() -> void:
 	mouse_initialized = false
+	cursor_released = false
+	temporary_mouse_lock = false
 	pending.clear()
 	predicted.clear()
 	sequence = 0
@@ -105,16 +122,18 @@ func render(delta: float) -> void:
 		if id == own and not predicted.is_empty(): motion = predicted
 		var position: Array = predicted.position if id == own and not predicted.is_empty() else person.get("position", [avatar.position.x, avatar.position.z])
 		var target := Vector3(float(position[0]), float(motion.get("y", client.world.get_node("FarmWork").height())), float(position[1]))
-		avatar.global_position = avatar.global_position.lerp(target, 1.0 - exp(-22 * delta))
+		var seated: bool = int(motion.get("seat",-1)) >= 0
+		avatar.global_position = target if seated else avatar.global_position.lerp(target, 1.0 - exp(-22 * delta))
 		var velocity: Array = motion.get("velocity", [0, 0])
 		var speed := Vector2(float(velocity[0]), float(velocity[1])).length()
 		var yaw: float = float(motion.get("yaw", avatar.rotation.y - PI)) + PI
 		if speed > 0.1: yaw = atan2(float(velocity[0]), float(velocity[1]))
-		avatar.rotation.y = lerp_angle(avatar.rotation.y, yaw, 1.0 - exp(-16 * delta))
+		avatar.rotation.y = yaw if seated else lerp_angle(avatar.rotation.y, yaw, 1.0 - exp(-16 * delta))
 		var state := "WALKING" if speed > 0.1 else "IDLE"
 		avatar.pose(state, delta * (1.45 if bool(motion.get("running", false)) else 0.45 if bool(motion.get("sneak", false)) else 1), 0, {})
 		avatar.stool.hide()
 		if int(motion.get("seat", -1))>=0:
+			avatar.rig.position.y = 0.1
 			avatar.left_leg.rotation.x=-PI/2
 			avatar.right_leg.rotation.x=-PI/2
 			avatar.left_knee.rotation.x=PI/2
@@ -293,15 +312,12 @@ func handle(event: InputEvent) -> bool:
 		client.camera_pitch = clampf(client.camera_pitch - event.relative.y * 0.003, -1.45, 1.45)
 		return true
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if wants_mouse_lock() and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-			return true
 		swing = 0.35
 		if not client.world.get_node("BuildingPlacement").placement_mode_active:
 			var camera: Camera3D = client.world.get_node("CameraPivot/MainCamera")
-			var pointer: Vector2 = client.get_viewport().get_visible_rect().size / 2 if wants_mouse_lock() else event.position
+			var pointer: Vector2 = client.get_viewport().get_visible_rect().size / 2 if aim_locked() else event.position
 			var target: Variant = Plane(Vector3.UP, client.world.get_node("FarmWork").height()).intersects_ray(camera.project_ray_origin(pointer), camera.project_ray_normal(pointer))
 			if target is Vector3: client.selected_cell = client.world.get_node("GridManager").world_to_grid(target)
-			client.interact()
+			client.guidance.activate(true)
 			return true
 	return false

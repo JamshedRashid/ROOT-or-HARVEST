@@ -47,7 +47,7 @@ func run() -> void:
 	code = host.local_room
 	if code.is_empty(): check(false, "host starts"); quit(1); return
 	ui = host.get_node("ClientUI")
-	host.select_profession.rpc_id(1, "builder")
+	host.select_profession.rpc_id(1, "farmer")
 	for attempt in range(200):
 		await create_timer(0.02).timeout
 		if ui.session_active(): break
@@ -117,6 +117,8 @@ func run() -> void:
 	if stale_confirm != null: stale_confirm.pressed.emit()
 	await create_timer(0.1).timeout
 	check(authority.get_node("GridManager").get_building(cell) == new_item and bank.money == refunded, "stale confirmation cannot remove a replacement item")
+	host.select_profession.rpc_id(1,"builder")
+	await create_timer(0.12).timeout
 	var road: Building = authority.get_node("GridManager").get_building(Vector2i(14, 16))
 	save.room_metadata.owners["14,16"] = person.identity
 	var before: int = bank.money
@@ -125,6 +127,8 @@ func run() -> void:
 	await create_timer(0.08).timeout
 	check(authority.get_node("GridManager").get_building(road.grid_position) == road and bank.money == before, "host rejects removing an essential supporting road")
 	person.position = [new_item.global_position.x, new_item.global_position.z + 4]
+	host.select_profession.rpc_id(1,"farmer")
+	await create_timer(0.12).timeout
 	var original_path: String = save.save_path
 	save.save_path = "user://missing-removal-save-directory/blocked.json"
 	ui.request_id += 1
@@ -132,6 +136,8 @@ func run() -> void:
 	await create_timer(0.1).timeout
 	check(authority.get_node("GridManager").get_building(cell) != null and bank.money == before, "save failure restores removed item and refund atomically")
 	save.save_path = original_path
+	host.select_profession.rpc_id(1,"builder")
+	await create_timer(0.12).timeout
 	var remote := guest()
 	await wait_join(remote)
 	# Both test clients share a viewport; keep the guest lobby from intercepting host clicks.
@@ -156,11 +162,11 @@ func run() -> void:
 	ui.request_id += 1
 	host.demolish.rpc_id(1, guest_cell, ui.request_id)
 	await create_timer(0.1).timeout
-	check(authority.get_node("GridManager").get_building(guest_cell) == guest_crop, "host cannot remove a guest-owned crop")
+	check(authority.get_node("GridManager").get_building(guest_cell) == guest_crop, "Builder cannot remove a Farmer crop")
 	var remote_ui: ValleyClientUI = remote.get_node("ClientUI")
 	check(remote_ui.game_interface.removal.allowed(), "guest has access to removal mode")
 	await sync_world()
-	check(not ui.game_interface.removal.describe(ui.world.get_node("GridManager").get_building(guest_cell)).allowed, "host UI also blocks another player's item")
+	check(not ui.game_interface.removal.describe(ui.world.get_node("GridManager").get_building(guest_cell)).allowed, "host UI blocks an item outside current profession")
 	check(save.save_game(), "ownership saves before reconnect")
 	var persisted := Library.read_save(save.save_path, code)
 	check(persisted.room.owners.get("25,22") == guest_id, "saved world retains guest ownership")
@@ -182,16 +188,20 @@ func run() -> void:
 	ui.request_id += 1
 	host.demolish.rpc_id(1, shared.grid_position, ui.request_id)
 	await create_timer(0.1).timeout
-	check(authority.get_node("GridManager").get_building(shared.grid_position) == shared and bank.money == guest_refund, "host has no override for shared items without an individual owner")
+	check(authority.get_node("GridManager").get_building(shared.grid_position) == shared and bank.money == guest_refund, "wrong profession cannot remove shared items")
 	before = bank.money
+	remote.select_profession.rpc_id(1,"woodcutter")
+	await create_timer(0.12).timeout
 	var restored_item: Building = authority.get_node("GridManager").get_building(cell)
 	guest_person.position = [restored_item.global_position.x, restored_item.global_position.z + 4]
 	remote.demolish.rpc_id(1, cell, 102)
 	await create_timer(0.1).timeout
-	check(authority.get_node("GridManager").get_building(cell) != null and bank.money == before, "guest cannot remove a host-owned item")
+	check(authority.get_node("GridManager").get_building(cell) != null and bank.money == before, "Woodcutter cannot remove the host crop without switching to Farmer")
 	for entry: Array in [["woodshed", Vector2i(23, 25)], ["mud-road", Vector2i(26, 26)]]:
 		var item: Building = save.create_building(save.get_building_data(entry[0]), entry[1], {"legacy_road_exempt": true})
 		save.room_metadata.owners["%s,%s" % [item.grid_position.x, item.grid_position.y]] = person.identity
+		host.select_profession.rpc_id(1,ValleyPersonalRules.store_role(item.building_data))
+		await create_timer(0.12).timeout
 		person.position = [item.global_position.x, item.global_position.z + 4]
 		await sync_world()
 		pointer = await aim(entry[1])

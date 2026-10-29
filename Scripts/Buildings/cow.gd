@@ -13,13 +13,16 @@ var pickup: MeshInstance3D
 var production_phase: float = 0.0
 var yard_target: Vector3 = Vector3(2, 0, 0)
 var wait_remaining: float = 1.0
+var previous_feed := 0
+var previous_reserved := false
+var eating_remaining := 0.0
 
 func _ready() -> void:
 	var goat_shed := building_data.building_type == "goat_shed"
 	FarmVisuals.hut(self, Vector3(-2, 0, 0), 2.5 if goat_shed else 3.0, Color("a78861") if goat_shed else Color("dcc5a0"), Color("899079") if goat_shed else Color("91583c"))
 	for i in range(3):
 		FarmVisuals.box(self, Vector3(-3.15, 0.4 + i * 0.27, 1.5), Vector3(0.45, 0.23, 0.42), Color("a8ad69") if goat_shed else Color("d2b35c"))
-	if goat_shed:
+	if goat_shed and not preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self):
 		FarmVisuals.box(self, Vector3(2.8, 0.18, 0.7), Vector3(0.8, 0.36, 0.7), Color("929581"))
 	FarmVisuals.box(self, Vector3(2, 0.025, 0), Vector3(3.8, 0.05, 3.6), Color("8d9961"))
 	for x: float in [0.2, 3.8]:
@@ -49,6 +52,10 @@ func _ready() -> void:
 	add_child(LivestockWaterMarker.new())
 
 func _process(delta: float) -> void:
+	if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self):
+		if is_operational(): update_animal_motion(delta)
+		preload("res://Scripts/Multiplayer/valley_livestock.gd").tick(self,delta)
+		return
 	if not is_operational():
 		milk_label.text = "Confirm to start"
 		return
@@ -80,6 +87,12 @@ func _process(delta: float) -> void:
 	milk_label.modulate = Color("fbe4a1") if milk_ready else Color.WHITE
 
 func update_animal_motion(delta: float) -> void:
+	if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self) and (feed_stock > previous_feed or (feed_reserved and not previous_reserved)):
+		eating_remaining = 2.5
+		wait_remaining = maxf(wait_remaining,2.5)
+	previous_feed = feed_stock
+	previous_reserved = feed_reserved
+	eating_remaining = maxf(0.0,eating_remaining-delta)
 	production_phase += delta
 	pickup.position.y = 0.2 + (sin(production_phase * 3.0) * 0.05 if milk_ready else 0.0)
 	var walking := false
@@ -90,12 +103,14 @@ func update_animal_motion(delta: float) -> void:
 		direction.y = 0.0
 		if direction.length() < 0.08:
 			wait_remaining = randf_range(1.5, 3.5)
-			yard_target = Vector3(randf_range(1.3, 2.7), 0, randf_range(-0.4, 0.4))
+			yard_target = Vector3(randf_range(1.5, 2.5), 0, randf_range(-0.25, 0.25)) if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self) else Vector3(randf_range(1.3, 2.7), 0, randf_range(-0.4, 0.4))
 		else:
 			walking = true
 			cow_visual.position = cow_visual.position.move_toward(yard_target, delta * 0.6)
 			cow_visual.rotation.y = lerp_angle(cow_visual.rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 5.0))
 	cow_visual.animate(delta, walking, milk_ready)
+	if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self) and not walking: cow_visual.head.rotation.x = maxf(0.0,sin(production_phase))*0.65
+	if eating_remaining > 0: cow_visual.head.rotation.x = 0.55+sin(production_phase*8)*0.08
 
 func try_collect_milk() -> bool:
 	if not is_operational() or not road_access_active() or not milk_ready:
@@ -104,4 +119,5 @@ func try_collect_milk() -> bool:
 	feed_exempt = false
 	feed_reserved = false
 	milk_progress = 0.0
+	livestock_suppliers.clear()
 	return true

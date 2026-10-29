@@ -21,6 +21,7 @@ func busy_problem(item: Building) -> String:
 	var work: FarmWork = ctx.get_parent().get_node("FarmWork")
 	if work.claims.has(item.get_instance_id()): return "Finish the worker's current collection first"
 	if item is FarmerHome and is_instance_valid(item.worker) and item.worker.state != "RESTING": return "Wait for this worker to return home"
+	if item is ProductionBuilding and not item.manual_orders.is_empty() and not preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(item): return "Finish or cancel queued workshop orders first"
 	if item is ProductionBuilding and is_instance_valid(item.supply_runner) and item.supply_runner.state != "RESTING": return "Wait for the ingredient delivery to finish"
 	var services: SoloServices = ctx.get_parent().get_node("SoloServices")
 	if item is BuilderYard and (services.busy() or services.construction.busy()): return "Finish the builder's project first"
@@ -59,7 +60,7 @@ func problem(cell: Vector2i, turn: int = -1) -> String:
 	item.apply_orientation(old_turn if turn < 0 else turn)
 	var issue := ""
 	if not ctx.grid_manager.can_place_footprint(cell, item.building_data.footprint): issue = "Needs clear space inside the farm"
-	elif item.building_data.road_required and not ctx.grid_manager.has_adjacent_road(cell, item.building_data.footprint): issue = "Needs a road beside it"
+	elif item.building_data.road_required and not item.legacy_road_exempt and not ctx.grid_manager.has_adjacent_road(cell, item.building_data.footprint): issue = "Needs a road beside it"
 	else:
 		var work: FarmWork = ctx.get_parent().get_node("FarmWork")
 		issue = work.placement_problem(cell, item.building_data.footprint, item.get_building_type() if item.building_data.is_road else "")

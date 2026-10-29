@@ -2,6 +2,8 @@ extends Building
 class_name ProductionBuilding
 
 var selected_recipe: String = ""
+var manual_user := ""
+var manual_orders: Array = []
 var enabled: bool = false
 var supply_logistics := true
 var supplies: Dictionary = {}
@@ -51,7 +53,7 @@ func _ready() -> void:
 	production_label.pixel_size = 0.009
 	production_label.font_size = 32
 	add_child(production_label)
-	if building_data.needs_drinking_water: add_child(LivestockWaterMarker.new())
+	if building_data.needs_drinking_water or preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self): add_child(LivestockWaterMarker.new())
 
 func context() -> String:
 	if not placement_confirmed: return "Confirm to start"
@@ -101,7 +103,13 @@ func goods_text(goods: Dictionary) -> String:
 		parts.append("%s %s" % [goods[id], item_name(str(id))])
 	return " + ".join(parts)
 
+func manual_mode() -> bool:
+	if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self): return not manual_orders.is_empty()
+	var save: Node = get_parent().get_node("SaveManager")
+	return save.world_kind == "friends_valley" and bool(save.room_metadata.get("personal_mode", false))
+
 func ensure_runner() -> void:
+	if manual_mode(): return
 	if not supply_logistics or is_instance_valid(supply_runner): return
 	var work: FarmWork = get_parent().get_node("FarmWork")
 	var cells := work.access_cells(self)
@@ -170,14 +178,14 @@ func inventory_inputs(recipe: Dictionary) -> Dictionary:
 	return inputs
 
 func production_status() -> String:
-	if not pending_outputs.is_empty(): return "Awaiting Storehouse delivery · " + goods_text(pending_outputs)
+	if not pending_outputs.is_empty(): return "Awaiting Storehouse delivery Â· " + goods_text(pending_outputs)
 	if is_instance_valid(supply_runner) and supply_runner.output_delivery: return "Delivering " + goods_text(supply_runner.cargo) + " to Storehouse"
 	var blocked := context()
 	if not blocked.is_empty(): return blocked
-	if not batch.is_empty(): return "Producing %s · %ss remaining" % [goods_text(batch.outputs), ceili(maxf(0, float(batch.duration) - float(batch.elapsed))/maxf(0.001,environment_efficiency))]
+	if not batch.is_empty(): return "Producing %s Â· %ss remaining" % [goods_text(batch.outputs), ceili(maxf(0, float(batch.duration) - float(batch.elapsed))/maxf(0.001,environment_efficiency))]
 	var inventory: Node = get_parent().get_node("Inventory")
 	var recipe := supply_recipe() if supply_logistics else active_recipe()
-	if not inventory.can_store(recipe.outputs, self, {} if supply_logistics else recipe.inputs): return "Storage full · Sell goods to make space"
+	if not inventory.can_store(recipe.outputs, self, {} if supply_logistics else recipe.inputs): return "Storage full Â· Sell goods to make space"
 	if get_building_type() == "chicken_coop" and feed_stock < int(recipe.inputs.get("animal_feed", 0)): return "Waiting for dairy keeper to deliver feed"
 	for id: Variant in inventory_inputs(recipe):
 		if (int(supplies.get(id, 0)) if supply_logistics else inventory.get_resource_amount(str(id))) < int(recipe.inputs[id]):
@@ -186,12 +194,18 @@ func production_status() -> String:
 
 func recipe_text() -> String:
 	var recipe := active_recipe() if batch.is_empty() else batch
-	var text := "%s → %s · %ss" % [goods_text(recipe.inputs), goods_text(recipe.outputs), recipe.duration]
+	var text := "%s â†’ %s Â· %ss" % [goods_text(recipe.inputs), goods_text(recipe.outputs), recipe.duration]
 	if not batch.is_empty() and str(batch.get("id", "")) != str(active_recipe().id):
 		text += "\nNext: " + goods_text(active_recipe().outputs)
 	return text
 
 func _process(delta: float) -> void:
+	if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self):
+		preload("res://Scripts/Multiplayer/valley_livestock.gd").tick(self,delta)
+		return
+	if manual_mode():
+		preload("res://Scripts/Multiplayer/valley_manual_production.gd").tick(self, delta)
+		return
 	if is_instance_valid(rotor):
 		rotor.rotation.z += delta * (0.8 if not batch.is_empty() and context().is_empty() else 0.15)
 	label_refresh_remaining -= delta
@@ -231,7 +245,7 @@ func _process(delta: float) -> void:
 				for id: String in inputs: supplies[id] = int(supplies.get(id, 0)) + int(inputs[id])
 			else: inventory.refund_resources(inputs)
 			batch.clear()
-			get_parent().get_node("UI").notify("Production could not be saved · Ingredients returned")
+			get_parent().get_node("UI").notify("Production could not be saved Â· Ingredients returned")
 		return
 	batch.elapsed = minf(float(batch.duration), float(batch.elapsed) + environmental_delta(delta))
 	if float(batch.elapsed) >= float(batch.duration):
@@ -252,14 +266,25 @@ func _process(delta: float) -> void:
 			batch = completed
 			collecting_recipe = old_collecting
 			drinking_water = previous_water
-			get_parent().get_node("UI").notify("Production could not be saved · Batch kept for retry")
+			get_parent().get_node("UI").notify("Production could not be saved Â· Batch kept for retry")
 
 func build_workshop_visual() -> void:
 	var type := get_building_type()
 	var colors := {"fermentation_workshop": Color("987e65"), "rice_mill": Color("a6ae77"), "jute_workshop": Color("9a945c"), "oil_mill": Color("c1aa52"), "gur_workshop": Color("956044"), "feed_mill": Color("7f9962"), "tomato_workshop": Color("a75342"), "pickle_workshop": Color("709255"), "dairy_workshop": Color("8ea5a0"), "chicken_coop": Color("a68050")}
 	FarmVisuals.hut(self, Vector3(0, 0, -0.7), 4.7, Color("dac39a"), colors.get(type, Color("849065")))
-	FarmVisuals.box(self, Vector3(0, 0.6, 1.8), Vector3(4.3, 0.18, 1.2), Color("82623f"))
-	if type == "chicken_coop":
+	if type != "chicken_coop" or not preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self): FarmVisuals.box(self, Vector3(0, 0.6, 1.8), Vector3(4.3, 0.18, 1.2), Color("82623f"))
+	if type == "chicken_coop" and preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self):
+		for side: float in [-1,1]:
+			for z: float in [1.6,3.1]: FarmVisuals.box(self,Vector3(side*2.35,0.4,z),Vector3(0.08,0.8,0.08),Color("b4945e"))
+			for y: float in [0.3,0.6]: FarmVisuals.box(self,Vector3(side*2.35,y,2.35),Vector3(0.06,0.06,1.5),Color("b4945e"))
+		for y: float in [0.3,0.6]: FarmVisuals.box(self,Vector3(0,y,3.1),Vector3(4.7,0.06,0.06),Color("b4945e"))
+		for x: float in [-1.4, 0, 1.4]:
+			var bird := preload("res://Scripts/Visuals/friends_pen_animal.gd").new()
+			bird.species = "chicken"
+			bird.set_meta("yard_x",x)
+			add_child(bird)
+			bird.position = Vector3(x,0,2.4)
+	elif type == "chicken_coop":
 		for x: float in [-1.4, 0, 1.4]:
 			FarmVisuals.box(self, Vector3(x, 0.95, 1.7), Vector3(0.65, 0.55, 0.8), Color("eee3bd"))
 			FarmVisuals.box(self, Vector3(x, 1.3, 2.0), Vector3(0.35, 0.45, 0.35), Color("f0e9cf"))
@@ -349,9 +374,11 @@ func cancel_batch() -> void:
 		batch.clear()
 
 func production_save() -> Dictionary:
-	return {"enabled": enabled, "selected_recipe": selected_recipe, "batch": batch.duplicate(true), "supplies": supplies.duplicate(true), "pending_outputs": pending_outputs.duplicate(true), "collecting_recipe": collecting_recipe.duplicate(true), "runner": supply_runner.save_state() if is_instance_valid(supply_runner) else restored_runner.duplicate(true)}
+	return {"manual_orders": manual_orders.duplicate(true), "manual_user": manual_user, "enabled": enabled, "selected_recipe": selected_recipe, "batch": batch.duplicate(true), "supplies": supplies.duplicate(true), "pending_outputs": pending_outputs.duplicate(true), "collecting_recipe": collecting_recipe.duplicate(true), "runner": supply_runner.save_state() if is_instance_valid(supply_runner) else restored_runner.duplicate(true)}
 
 func restore_production(data: Dictionary) -> void:
+	manual_user = str(data.get("manual_user", ""))
+	manual_orders = data.get("manual_orders", []).duplicate(true)
 	enabled = bool(data.get("enabled", false))
 	supplies = data.get("supplies", {}).duplicate(true)
 	pending_outputs = data.get("pending_outputs", {}).duplicate(true)
@@ -385,4 +412,5 @@ func collect_worker_output() -> Dictionary:
 	if (building_data.harvest_worker_role.is_empty() and not ValleyPersonalRules.enabled(get_parent())) or not is_operational(): return {}
 	var goods := pending_outputs.duplicate(true)
 	pending_outputs.clear()
+	if not goods.is_empty(): livestock_suppliers.clear()
 	return goods

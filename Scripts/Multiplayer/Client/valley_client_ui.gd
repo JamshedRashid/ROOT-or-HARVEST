@@ -15,6 +15,8 @@ var create_controls: Array[Control] = []
 var join_controls: Array[Control] = []
 var previous_quit := true
 var guidance: Node
+var rotation_ui: Node
+var building_actions: Node
 var voice: Node
 var touch_controls: Node
 var controller: RefCounted
@@ -266,6 +268,12 @@ func _ready() -> void:
 	guidance = preload("res://Scripts/Multiplayer/Client/valley_interaction_guide.gd").new()
 	add_child(guidance)
 	guidance.initialize(self)
+	rotation_ui = preload("res://Scripts/Multiplayer/Client/valley_rotation_ui.gd").new()
+	add_child(rotation_ui)
+	rotation_ui.initialize(self)
+	building_actions = preload("res://Scripts/Multiplayer/Client/valley_building_actions.gd").new()
+	add_child(building_actions)
+	building_actions.initialize(self)
 	entry_gate = preload("res://Scripts/Multiplayer/Client/valley_entry.gd").new(self)
 	voice = preload("res://Scripts/Multiplayer/Client/valley_voice.gd").new()
 	add_child(voice)
@@ -359,7 +367,13 @@ func refresh_room() -> void:
 		var owner_name := ""
 		for person: Dictionary in valley.get("accounts", {}).values():
 			if person.role == role: owner_name = str(person.name)
-		professions.set_item_text(index + 1, role.capitalize() + (" · NPC fallback" if owner_name.is_empty() else " · " + owner_name))
+		var caption := "Dairy Farmer" if role == "dairy" else role.capitalize()
+		if personal_mode:
+			var count := 0
+			for participant: Dictionary in players.values():
+				if str(participant.get("role","")) == role: count += 1
+			professions.set_item_text(index+1,caption+" · Shared (%s)" % count)
+		else: professions.set_item_text(index + 1, caption + (" · NPC fallback" if owner_name.is_empty() else " · " + owner_name))
 		professions.set_item_disabled(index + 1, not personal_mode and not owner_name.is_empty() and account.get("role", "") != role)
 	economy_label.text = "Shared vault $%s · Your earnings $%s\nGathering labor $10 · Builder $60 · Boat service $25\nSelect a profession; Interact requests work and accepts its fee." % [valley.get("vault_money", 0), account.get("money", 0)]
 	var selected_role: int = available_roles.find(str(account.get("role", "")))
@@ -422,6 +436,7 @@ func apply_world(data: Dictionary) -> void:
 		if building is FarmerHome and not is_instance_valid(building.worker): building.spawn_worker()
 	for child: Node in world.get_children():
 		child.set_process(false)
+		if child is MilkCow and preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(child): child.set_process(true)
 		if child is TownPlayer: child.hide()
 		if not child is Camera3D: child.set_process_unhandled_input(false)
 	world.get_node("DayNightCycle").set_process(false)
@@ -514,6 +529,9 @@ func interact() -> void:
 	if guidance != null: guidance.activate()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if building_actions != null and building_actions.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if game_interface != null and game_interface.handle(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -525,7 +543,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		var placement: Node = world.get_node("BuildingPlacement")
 		if placement.placement_mode_active:
 			if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-				if event.button_index == MOUSE_BUTTON_LEFT: confirm_carry()
+				if event.button_index == MOUSE_BUTTON_LEFT:
+					update_carry_preview(event.position)
+					confirm_carry()
 				else: cancel_carry()
 				get_viewport().set_input_as_handled()
 				return
@@ -592,6 +612,8 @@ func stop_local_test() -> void:
 	valley_local_test.stop_local_test()
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB and controller != null:
+		if controller.toggle_cursor(): get_viewport().set_input_as_handled(); return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and not event.pressed:
 		camera_drag = false
 
@@ -628,15 +650,19 @@ func settle_actions_layout() -> void:
 func open_personal_actions() -> void:
 	if game_interface != null: game_interface.open_menu("Store")
 
-func update_carry_preview() -> void:
+func update_carry_preview(pointer_position: Vector2 = Vector2.INF) -> void:
 	if not session_active(): return
 	var placement: Node = world.get_node("BuildingPlacement")
 	if not placement.placement_mode_active: return
-	var pointer := get_viewport().get_mouse_position()
-	if controller.wants_mouse_lock() or (touch_controls != null and touch_controls.enabled):
+	var pointer := get_viewport().get_mouse_position() if pointer_position == Vector2.INF else pointer_position
+	if pointer_position == Vector2.INF and (controller.aim_locked() or (touch_controls != null and touch_controls.enabled)):
 		pointer = get_viewport().get_visible_rect().size * Vector2(0.5, 0.7)
 	placement.update_preview(pointer)
 	selected_cell = placement.current_grid_position
+	if building_actions != null and building_actions.is_moving():
+		placement.current_position_is_valid = building_actions.move_problem(selected_cell).is_empty()
+		placement.preview_material.albedo_color = Color(0.2,0.9,0.3,0.45) if placement.current_position_is_valid else Color(1,0.2,0.2,0.45)
+		return
 	var own: Dictionary = network.latest.get("players", {}).get(str(network.multiplayer.get_unique_id()), {})
 	if not own.is_empty() and not ValleyPersonalRules.near(world, own, selected_cell, placement.selected_building_data.footprint): placement.current_position_is_valid = false
 	if game_interface != null and bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)):
@@ -645,6 +671,9 @@ func update_carry_preview() -> void:
 
 func confirm_carry() -> void:
 	if not session_active(): return
+	if building_actions != null and building_actions.is_moving():
+		building_actions.confirm_move()
+		return
 	if controller != null: controller.swing = 0.35
 	if world == null: return
 	var placement: Node = world.get_node("BuildingPlacement")
@@ -658,9 +687,11 @@ func confirm_carry() -> void:
 	if not placement.current_position_is_valid: return
 	request_id += 1
 	network.build.rpc_id(1, placement.selected_building_data.building_type, selected_cell, request_id)
-	cancel_carry()
+	# Keep the chosen item active for repeated placement; right-click/Esc ends it.
+	placement.current_position_is_valid = false
 
 func cancel_carry() -> void:
+	if building_actions != null: building_actions.cancel_move()
 	if world == null: return
 	var placement: Node = world.get_node("BuildingPlacement")
 	placement.placement_mode_active = false

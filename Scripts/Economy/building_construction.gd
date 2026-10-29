@@ -106,6 +106,17 @@ func cancel(item: Building) -> void:
 	services.inventory.refund_resources(item.construction.get("costs", item.building_data.resource_costs))
 	item.set_construction({})
 
+func advance_manual(delta: float) -> void:
+	for item: Building in sites():
+		if not bool(item.construction.get("manual_assembly",false)): continue
+		var previous := item.construction.duplicate(true)
+		item.construction.elapsed = minf(float(item.construction.duration),float(item.construction.elapsed)+delta)
+		if float(item.construction.elapsed) < float(item.construction.duration): continue
+		item.set_construction({})
+		if not services.get_parent().get_node("SaveManager").save_game(): item.set_construction(previous); continue
+		services.get_parent().get_node("BuildingPlacement").update_all_crop_speeds()
+		services.ui.notify(item.building_data.display_name+" complete")
+
 func advance(delta: float) -> void:
 	var hut := services.yard()
 	services.builder.visible = hut != null
@@ -116,9 +127,9 @@ func advance(delta: float) -> void:
 		services.global_position = services.work.world(hut.entrance_cell())
 		at_home = true
 		positioned = true
-	if not is_instance_valid(target) or target.is_queued_for_deletion() or target.construction.is_empty():
+	if not is_instance_valid(target) or target.is_queued_for_deletion() or target.construction.is_empty() or bool(target.construction.get("manual_assembly",false)):
 		target = null
-		var queue := sites()
+		var queue := sites().filter(func(item: Building): return not bool(item.construction.get("manual_assembly",false)))
 		if not queue.is_empty():
 			target = queue[0]
 			route_check_remaining = 0.0
@@ -135,7 +146,7 @@ func advance(delta: float) -> void:
 	if not target.road_access_active():
 		if cargo.is_empty():
 			for site: Building in sites():
-				if site.building_data.is_road and site != target:
+				if site.building_data.is_road and site != target and not bool(site.construction.get("manual_assembly",false)):
 					target = site
 					path.clear()
 					supply = null

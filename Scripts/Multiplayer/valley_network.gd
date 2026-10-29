@@ -7,7 +7,7 @@ signal connection_status(message: String)
 const PORT := 24777
 # Bump when wire rules change, independently of save formats.
 const PROTOCOL := "friends-valley-2-opus1"
-const GAME_VERSION := "2026.10.20.2"
+const GAME_VERSION := "2026.10.30.4"
 var voice_arrivals := 0
 var voice_unmatched := 0
 var game_version_tag := GAME_VERSION
@@ -324,7 +324,7 @@ func player_input(sequence: int, direction: Vector2, yaw: float, sprint: bool, s
 	if sequence <= int(person.get("input_sequence", -1)): return
 	person["input_sequence"] = sequence
 	person.direction = [direction.limit_length().x, direction.limit_length().y]
-	person["yaw"] = wrapf(yaw, -PI, PI)
+	if int(person.get("seat",-1)) < 0 or direction.length_squared()>0.01 or jump: person["yaw"] = wrapf(yaw, -PI, PI)
 	person["sprint"] = sprint
 	person["sneak"] = sneak
 	person["jump"] = jump
@@ -406,14 +406,109 @@ func request_seat(index: int) -> void:
 	if index<0 or index>=atmosphere.terrain.seats.size(): return
 	var at: Vector3 = atmosphere.terrain.seats[index]
 	if Vector2(person.position[0]-at.x,person.position[1]-at.z).length()>3.0: return
+	var occupied := {}
 	for other: Dictionary in room.players.values():
-		if int(other.get("seat",-1))==index: return
+		if int(other.get("seat",-1))>=0: occupied[int(other.seat)] = true
+	if occupied.has(index):
+		index = index+1 if index%2 == 0 else index-1
+		if occupied.has(index): return
+		at = atmosphere.terrain.seats[index]
+		if Vector2(person.position[0]-at.x,person.position[1]-at.z).length()>3.0: return
 	person["seat"]=index
-	person["yaw"]=-PI/2 if index<2 else 0.0
+	person["yaw"]=atmosphere.terrain.seat_yaws[index]
 	person.position=[at.x,at.z]
 	person["y"]=at.y
 	person.direction=[0.0,0.0]
 	person["velocity"]=[0.0,0.0]
+	publish_players(code)
+
+@rpc("any_peer", "call_remote", "reliable")
+func begin_move_building(source: Vector2i,turn: int,token: String,request_id: int,session_nonce: String) -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var room: Dictionary = rooms[str(membership[sender])]
+	var person: Dictionary = room.players[sender]
+	if session_nonce != str(person.nonce) or request_id <= int(person.last_request): return
+	person.last_request = request_id
+	var item: Building = room.world.get_node("GridManager").get_building(source)
+	var issue := ""
+	if item == null or item.grid_position != source or str(item.get_instance_id()) != token or item.orientation != turn: issue = "This building changed. Select it again."
+	else:
+		issue = ValleyPersonalRules.removal_profession_problem(item.building_data,str(ValleyPersonalRules.account(room.world,str(person.identity)).get("role","")))
+		if issue.is_empty() and not ValleyPersonalRules.near(room.world,person,source,item.building_data.footprint): issue = "Walk closer before picking up this building."
+		if issue.is_empty(): issue = room.world.get_node("BuildingPlacement").transform_actions.busy_problem(item)
+	if issue.is_empty(): person["move_intent"] = {"source":source,"token":token,"turn":turn,"expires":Time.get_ticks_msec()+120000}
+	else: person.erase("move_intent")
+	begin_move_result.rpc_id(sender,request_id,issue.is_empty(),issue)
+
+@rpc("authority", "call_remote", "reliable")
+func begin_move_result(request_id: int,accepted: bool,message: String) -> void:
+	var ui := get_node_or_null("ClientUI")
+	if ui != null and ui.building_actions != null: ui.building_actions.receive_begin(request_id,accepted,message)
+
+@rpc("authority", "call_remote", "reliable")
+func move_building_result(request_id: int,accepted: bool,message: String) -> void:
+	var ui := get_node_or_null("ClientUI")
+	if ui != null and ui.building_actions != null: ui.building_actions.receive_move(request_id,accepted,message)
+	connection_status.emit(message)
+
+@rpc("any_peer", "call_remote", "reliable")
+func move_building(source: Vector2i,destination: Vector2i,turn: int,token: String,request_id: int,session_nonce: String) -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var code: String = membership[sender]
+	var room: Dictionary = rooms[code]
+	var person: Dictionary = room.players[sender]
+	if session_nonce != str(person.nonce) or request_id <= int(person.last_request): return
+	person.last_request = request_id
+	var intent: Dictionary = person.get("move_intent",{})
+	var origin_authorized: bool = intent.get("source",Vector2i(-1,-1)) == source and str(intent.get("token","")) == token and int(intent.get("turn",-1)) == turn and int(intent.get("expires",0)) >= Time.get_ticks_msec()
+	var message: String = preload("res://Scripts/Multiplayer/valley_relocation.gd").move(room.world,person,source,destination,turn,token,room.players.values(),origin_authorized)
+	var accepted: bool = message.begins_with("Building moved")
+	if accepted: person.erase("move_intent")
+	move_building_result.rpc_id(sender,request_id,accepted,message)
+	publish_world(code)
+
+@rpc("any_peer", "call_remote", "reliable")
+func rotate_building(cell: Vector2i,expected_turn: int,expected_token: String,request_id: int,session_nonce: String) -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var code: String = membership[sender]
+	var room: Dictionary = rooms[code]
+	var person: Dictionary = room.players[sender]
+	if session_nonce != str(person.nonce) or request_id <= int(person.last_request): return
+	person.last_request = request_id
+	action_reply.rpc_id(sender,preload("res://Scripts/Multiplayer/valley_rotation.gd").rotate(room.world,person,cell,expected_turn,expected_token,room.players.values()))
+	publish_world(code)
+
+@rpc("any_peer", "call_remote", "reliable")
+func help_construction(cell: Vector2i,request_id: int,session_nonce: String) -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var code: String = membership[sender]
+	var room: Dictionary = rooms[code]
+	var person: Dictionary = room.players[sender]
+	if session_nonce != str(person.nonce) or request_id <= int(person.last_request): return
+	person.last_request = request_id
+	action_reply.rpc_id(sender,preload("res://Scripts/Multiplayer/valley_road_construction.gd").deliver(room.world,person,cell))
+	publish_world(code)
+
+@rpc("any_peer", "call_remote", "reliable")
+func workshop_transfer(cell: Vector2i, operation: String, item: String, amount: int, request_id: int, session_nonce: String) -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var code: String = membership[sender]
+	var room: Dictionary = rooms[code]
+	var person: Dictionary = room.players[sender]
+	if session_nonce != str(person.nonce) or request_id <= int(person.last_request): return
+	person.last_request = request_id
+	action_reply.rpc_id(sender,preload("res://Scripts/Multiplayer/valley_manual_production.gd").transfer(room.world,person,cell,operation,item,amount))
+	publish_world(code)
 	publish_players(code)
 
 @rpc("any_peer", "call_remote", "reliable")

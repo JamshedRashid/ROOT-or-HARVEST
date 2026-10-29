@@ -9,6 +9,7 @@ func _init(context: VillagePlacement) -> void:
 
 func removal_problem(building: Building) -> String:
 	if not is_instance_valid(building) or building.is_queued_for_deletion(): return "This building is no longer available"
+	if building is ProductionBuilding and not building.manual_orders.is_empty() and not preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building): return "Collect completed orders and cancel waiting orders before removing this workshop"
 	if building is BuilderYard and (ctx.get_parent().get_node("SoloServices").busy() or ctx.get_parent().get_node("SoloServices").construction.busy()): return "Finish the builder project before removing the courtyard"
 	if building is FarmerHome and is_instance_valid(building.worker) and (not building.worker.cargo.is_empty() or building.worker.state != "RESTING"):
 		return "Wait for the worker to finish and return home before removing this building"
@@ -118,6 +119,8 @@ func remove_building(save_after: bool = true) -> void:
 		if not dependents.is_empty():
 			ctx.get_parent().get_node("UI").notify("This road supports " + dependents[0].building_data.display_name + " · Finish another adjacent road before removing")
 			return
+	if building is ProductionBuilding and preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building):
+		preload("res://Scripts/Multiplayer/valley_livestock.gd").settle_legacy_orders(building)
 	if building.feed_stock > 0:
 		ctx.inventory.add_resource("animal_feed", building.feed_stock)
 	if building is ProductionBuilding:

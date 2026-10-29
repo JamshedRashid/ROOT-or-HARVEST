@@ -72,6 +72,51 @@ func run() -> void:
  player.cursor_released = true
  player.apply_mouse_mode()
  check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "cursor can be released while keeping mouse-look preference")
+ # Release input must preserve facing while residual velocity slows to zero.
+ var old_position := player.global_position
+ var old_rotation := player.rotation
+ var old_view := player.view
+ player.set_process(false)
+ player.camera_follow = false
+ player.mouse_look_lock = false
+ for mode in [TownPlayer.View.THIRD_PERSON, TownPlayer.View.ISOMETRIC]:
+  player.view = mode
+  player.update_walk_camera()
+  for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN, Vector2(-1,-1).normalized(), Vector2(1,-1).normalized(), Vector2(-1,1).normalized(), Vector2(1,1).normalized()]:
+   player.global_position = work.world(Vector2i(20,20))
+   player.motion.clear()
+   for frame in range(8): player.move_screen(direction, 1.0/60.0)
+   var facing := player.rotation.y
+   var retained := true
+   for frame in range(20):
+    player.move_screen(Vector2.ZERO, 1.0/60.0)
+    retained = retained and absf(angle_difference(facing, player.rotation.y)) < 0.0001
+   check(retained, "Released movement preserves facing in view %s, direction %s" % [mode,direction])
+   check(Vector2(float(player.motion.velocity[0]),float(player.motion.velocity[1])).is_zero_approx(), "Released character finishes slowing to a stop")
+ player.global_position = old_position
+ player.rotation = old_rotation
+ player.motion.clear()
+ player.view = old_view
+ player.mouse_look_lock = true
+ player.set_process(true)
+ player.view = TownPlayer.View.THIRD_PERSON
+ player.mouse_look_lock = true
+ player.cursor_released = false
+ var tab := InputEventKey.new()
+ tab.keycode = KEY_TAB
+ tab.pressed = true
+ player._input(tab)
+ check(player.cursor_released and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Solo Tab releases mouse")
+ player.inventory_view.open()
+ check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Solo backpack frees mouse automatically")
+ player.inventory_view.close()
+ check(player.cursor_released, "Solo menu close retains manually released cursor")
+ player._input(tab)
+ check(not player.cursor_released and player.mouse_look_lock, "Solo Tab restores capture without changing preference")
+ settings.open()
+ check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Solo settings free mouse automatically")
+ settings.close()
+ check(not player.cursor_released, "Solo settings preserve capture intent")
  var view: Node = player.inventory_view
  inventory.add_resource("wood", 80)
  await process_frame

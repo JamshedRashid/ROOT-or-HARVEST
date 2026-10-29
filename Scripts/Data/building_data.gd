@@ -130,6 +130,9 @@ func environmental_rings() -> Dictionary:
 @export var storage_allowed_items := PackedStringArray()
 
 @export var renewable_output := false
+## Footprint edge distance: 1 is adjacent, 2 permits a single empty cell.
+@export var animal_supply_radius := -1
+@export_range(0, 3) var animal_supply_limit := 3
 
 # Optional harvest pickup by an existing home worker (e.g. ranch products).
 @export var harvest_worker_role := ""

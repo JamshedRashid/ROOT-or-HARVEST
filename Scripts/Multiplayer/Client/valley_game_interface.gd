@@ -6,6 +6,7 @@ var menu := ""
 var removal: Node
 var backpack_page := 0
 var storage_cell := Vector2i(-1, -1)
+var production_cell := Vector2i(-1, -1)
 var trade_view: TradeScreen
 var overlay: ColorRect
 var bar: HBoxContainer
@@ -50,15 +51,15 @@ func initialize(context: ValleyClientUI) -> void:
 	quick = HBoxContainer.new()
 	quick.add_theme_constant_override("separation", 5)
 	client.root_control.add_child(quick)
-	for entry: Array in [["S", "Store"], ["E", "Backpack"], ["W", "Wallet"], ["B", "Village bank"], ["M", "Missions"], ["P", "Profession"], ["O", "Settings"], ["L", "Multiplayer lobby"]]:
+	for entry: Array in [["S", "Store"], ["E", "Backpack"], ["B", "Village bank"], ["P", "Profession"], ["O", "Settings"], ["L", "Multiplayer lobby"]]:
 		var target: String = entry[1]
 		var button := make_button("", func(): open_menu(target))
 		var icon_name: String = {"Store": "market", "Backpack": "sacks", "Wallet": "coin", "Village bank": "home", "Missions": "tutorial_hand", "Profession": "harvest_emblem", "Settings": "settings", "Multiplayer lobby": "home"}[target]
 		button.icon = Retro.pixel_icon(load("res://Assets/Icons/%s.svg" % icon_name))
 		button.expand_icon = true
-		button.add_theme_constant_override("icon_max_width", 24)
+		button.add_theme_constant_override("icon_max_width", 30)
 		button.tooltip_text = "Wallet / Sell at Trade Depot" if target == "Wallet" else target
-		button.custom_minimum_size = Vector2(40, 36)
+		button.custom_minimum_size = Vector2(52, 48)
 		quick.add_child(button)
 	removal = preload("res://Scripts/Multiplayer/Client/valley_removal_ui.gd").new()
 	add_child(removal)
@@ -104,6 +105,8 @@ func own() -> Dictionary:
 	return client.network.latest.get("world", {}).get("valley", {}).get("accounts", {}).get(player.get("identity", ""), {})
 
 func make_button(text: String, callback: Callable) -> Button:
+	if menu == "Production":
+		return preload("res://Scripts/Multiplayer/Client/valley_product_cards.gd").button(client.world.get_node("UI"),text,func(): if client.session_active(): callback.call())
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size.y = 42
@@ -115,7 +118,7 @@ func make_button(text: String, callback: Callable) -> Button:
 func text(value: String) -> void:
 	var label := Label.new()
 	label.text = value
-	if menu == "Store": label.add_theme_color_override("font_color", Color("2f614d"))
+	if menu in ["Store","Production"]: label.add_theme_color_override("font_color", Color("2f614d"))
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	client.actions_body.add_child(label)
 
@@ -148,7 +151,7 @@ func sync() -> void:
 	money.text = str(account.get("money", 0))
 	bank_label.text = str(valley.get("vault_money", 0))
 	var inventory_signature := str(account.get("inventory", {})) + str(account.get("role", "")) + str(account.get("loadout", []))
-	var next_signature := inventory_signature + str(account.get("equipped", ""))
+	var next_signature := inventory_signature + str(account.get("equipped", "")) + str(client.get_viewport().get_visible_rect().size.x < 620)
 	if signature != next_signature:
 		signature = next_signature
 		bindings = slots(account)
@@ -158,7 +161,8 @@ func sync() -> void:
 		if menu == "Backpack" and not pending_layout and backpack_signature != inventory_signature: open_menu("Backpack")
 		backpack_signature = inventory_signature
 	var carrying: bool = client.world.get_node("BuildingPlacement").placement_mode_active
-	prompt.text = "PLACE: left click / Enter   CANCEL: right click" if carrying else "E Backpack   F Use   Ctrl Sprint   Shift Sneak   Space Jump   F5 Camera"
+	prompt.text = "PLACE MORE: left click / Enter   DONE: right click / Esc" if carrying else "E Backpack   F Use   Ctrl Sprint   Shift Sneak   Space Jump   C Camera   Tab Mouse"
+	if client.building_actions != null and client.building_actions.is_moving(): prompt.text = "MOVE: click / tap new location or Enter · Cancel: right click / Esc"
 	if not carrying and client.guidance != null:
 		prompt.text = str(client.guidance.target_hint) if not str(client.guidance.target_hint).is_empty() else preload("res://Scripts/Multiplayer/Client/valley_starter_missions.gd").next_hint(account)
 	if notice_until > Time.get_ticks_msec(): prompt.text = notice_text
@@ -168,6 +172,9 @@ func sync() -> void:
 		elif not client.world.get_node("BuildingPlacement").current_position_is_valid: prompt.text = "Aim down at clear land within reach to place this item."
 	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var size := client.get_viewport().get_visible_rect().size
+	var toolbar_width: float = minf(52,floorf((size.x-49)/6))
+	for button: Button in quick.get_children():
+		if button.custom_minimum_size.x != toolbar_width: button.custom_minimum_size = Vector2(toolbar_width,48)
 	bar.position = Vector2((size.x - bar.size.x) / 2, size.y - 66)
 	quick.position = Vector2(size.x - quick.size.x - 12, 48 if size.x < 900 else 12)
 	balances.position = Vector2(12, 16)
@@ -180,6 +187,15 @@ func sync() -> void:
 func open_storage(cell: Vector2i) -> void:
 	storage_cell = cell
 	open_menu("Storage")
+
+func open_production(cell: Vector2i) -> void:
+	var building: Building = client.world.get_node("GridManager").get_building(cell)
+	if is_instance_valid(building) and preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building) and building.manual_orders.is_empty(): return
+	if not is_instance_valid(building) or not building.is_operational():
+		client.guidance.notify("Finish construction first · Click / F to deliver reserved materials.")
+		return
+	production_cell = cell
+	open_menu("Production")
 
 func close_menu() -> void:
 	if is_instance_valid(trade_view):
@@ -196,12 +212,13 @@ func close_menu() -> void:
 
 func open_menu(name: String) -> void:
 	if not client.session_active(): return
+	if name == "Store" and client.building_actions != null and client.building_actions.is_moving(): client.cancel_carry()
 	close_menu()
 	client.gameplay_settings.close()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	client.pad = Vector2.ZERO
 	menu = name
-	client.actions_panel.add_theme_stylebox_override("panel", client.world.get_node("UI").style(Color("f7f3e5"), 22) if name == "Store" else Retro.box(Color("202e26")))
+	client.actions_panel.add_theme_stylebox_override("panel", client.world.get_node("UI").style(Color("f7f3e5"), 22) if name == "Store" else client.world.get_node("UI").style(Color("8bcede"),24,Color("427e9e")) if name == "Production" else Retro.box(Color("202e26")))
 	if name in ["Wallet", "Market"]:
 		overlay.show()
 		trade_view = TradeScreen.new()
@@ -218,7 +235,7 @@ func open_menu(name: String) -> void:
 		client.actions_body.remove_child(child)
 		child.queue_free()
 	client.actions_body.add_child(make_button("< Back to village", close_menu))
-	text(name.to_upper())
+	if name != "Production": text(name.to_upper())
 	var account := own()
 	var role: String = account.get("role", "")
 	match name:
@@ -229,6 +246,10 @@ func open_menu(name: String) -> void:
 			else:
 				client.valley_action_board.open_actions()
 		"Backpack": backpack()
+		"Production":
+			var screen := preload("res://Scripts/Multiplayer/Client/valley_production_view.gd").new()
+			client.actions_body.add_child(screen)
+			screen.initialize(self, production_cell)
 		"Storage":
 			var screen := preload("res://Scripts/Multiplayer/Client/valley_storage_view.gd").new()
 			client.actions_body.add_child(screen)
@@ -251,6 +272,7 @@ func open_menu(name: String) -> void:
 				if seen.has(building.get_instance_id()) or building.grid_position != client.selected_cell: continue
 				seen[building.get_instance_id()] = true
 				if not ValleyPersonalRules.allowed(building.building_data, role): continue
+				if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building): continue
 				for recipe: RecipeData in building.building_data.recipes:
 					var recipe_id := recipe.recipe_id
 					var cell := building.grid_position
@@ -266,7 +288,7 @@ func open_menu(name: String) -> void:
 	overlay.show()
 	client.actions_panel.show()
 	client.layout()
-	Retro.decorate(client.actions_body, name == "Store")
+	if name != "Production": Retro.decorate(client.actions_body, name == "Store")
 	client.settle_actions_layout()
 
 func slots(account: Dictionary) -> Array:
@@ -469,6 +491,7 @@ func _process(_delta: float) -> void:
 		pass
 
 func handle(event: InputEvent) -> bool:
+	if client.rotation_ui != null and client.rotation_ui.handle(event): return true
 	if removal != null and removal.handle(event): return true
 	if not client.session_active(): return false
 	if event is InputEventKey and event.pressed and not event.echo:

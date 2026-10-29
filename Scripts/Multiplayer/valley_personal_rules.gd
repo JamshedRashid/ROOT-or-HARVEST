@@ -41,9 +41,11 @@ static func placement_problem(world: Node, person: Dictionary, data: BuildingDat
 	var access: String = work.placement_problem(cell, data.footprint, data.building_type)
 	if not access.is_empty(): return access
 	if data.road_required and not grid.has_adjacent_road(cell, data.footprint): return "Build an adjacent road first."
-	for other: Dictionary in players:
-		var position: Array = other.get("position", [])
-		if position.size() == 2 and grid.get_footprint_cells(cell, data.footprint).has(grid.world_to_grid(Vector3(position[0], 0, position[1]))): return "A villager is standing here."
+	if not data.is_road and not data.walkable_ground_cover:
+		for other: Dictionary in players:
+			var position: Array = other.get("position", [])
+			if position.size() == 2 and preload("res://Scripts/Multiplayer/valley_motion.gd").overlaps_placement(grid,cell,data.footprint,Vector3(position[0],0,position[1])): return "Too close to a villager · Move away before placing."
+
 	return ""
 
 static func account(world: Node, identity: String) -> Dictionary:
@@ -51,11 +53,11 @@ static func account(world: Node, identity: String) -> Dictionary:
 	if not person.has("inventory"): person["inventory"] = {}
 	return person
 
-static func removal_ownership_problem(owners: Dictionary, identity: String, cell: Vector2i) -> String:
-	var owner := str(owners.get("%s,%s" % [cell.x, cell.y], ""))
-	if owner.is_empty(): return "This is a shared village item; no player owns it."
-	if identity.is_empty() or owner != identity: return "You can only remove items you placed. This belongs to another player."
-	return ""
+static func removal_profession_problem(data: BuildingData, role: String) -> String:
+	if data == null: return "This item is unavailable."
+	if allowed(data,role): return ""
+	var required := store_role(data)
+	return "Removal needs the " + ("Dairy Farmer" if required == "dairy" else required.capitalize()) + " profession."
 
 static func near(world: Node, person: Dictionary, cell: Vector2i, footprint: Vector2i = Vector2i.ONE) -> bool:
 	var grid: GridManager = world.get_node("GridManager")
@@ -99,17 +101,22 @@ static func build(world: Node, person: Dictionary, type: String, cell: Vector2i)
 	if not commit(world, previous): return "Could not save placement; all costs were restored."
 	return "Placed " + data.display_name + " using your personal wallet and materials."
 
+static func shared_harvest(building: Building) -> bool:
+	return building is Crop or building is WoodTree
+
 static func gather(world: Node, person: Dictionary, cell: Vector2i) -> String:
 	var grid: GridManager = world.get_node("GridManager")
 	var building: Building = grid.get_building(cell)
 	var wallet := account(world, person.identity)
 	var work: FarmWork = world.get_node("FarmWork")
 	if building == null or not work.ready(building) or not near(world, person, building.grid_position, building.building_data.footprint): return "Approach a ready crop, tree, animal or workshop."
+	if building is ProductionBuilding and building.manual_mode():
+		return preload("res://Scripts/Multiplayer/valley_manual_production.gd").transfer(world,person,cell,"collect","",0)
 	var required := store_role(building.building_data)
 	if str(wallet.role) != required: return "Your profession cannot collect this product."
 	var save: Node = world.get_node("SaveManager")
 	var owner: String = save.room_metadata.get("owners", {}).get("%s,%s" % [building.grid_position.x, building.grid_position.y], "")
-	if not owner.is_empty() and owner != str(person.identity): return "This production belongs to another player."
+	if not shared_harvest(building) and not owner.is_empty() and owner != str(person.identity): return "This production belongs to another player."
 	if work.claims.has(building.get_instance_id()): return "This resource is already reserved."
 	var goods: Dictionary = building.pending_outputs.duplicate(true) if building is ProductionBuilding else world.get_node("Inventory").harvest_goods(building)
 	if goods.is_empty(): return "No products are ready."

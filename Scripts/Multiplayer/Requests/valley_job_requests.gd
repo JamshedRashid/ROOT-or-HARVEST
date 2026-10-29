@@ -220,6 +220,10 @@ func recipe(cell: Vector2i, id: String, request_id: int) -> void:
 	if request_id <= int(person.last_request): return
 	person.last_request = request_id
 	var building: Building = room.world.get_node("GridManager").get_building(cell)
+	if building is ProductionBuilding and building.manual_mode():
+		ctx.action_reply.rpc_id(sender, preload("res://Scripts/Multiplayer/valley_manual_production.gd").select(room.world,person,cell,id))
+		ctx.publish_world(code)
+		return
 	if ValleyPersonalRules.enabled(room.world):
 		var wallet := ValleyPersonalRules.account(room.world, person.identity)
 		var owner: String = room.world.get_node("SaveManager").room_metadata.get("owners", {}).get("%s,%s" % [building.grid_position.x, building.grid_position.y], "") if building != null else ""
@@ -242,7 +246,7 @@ func demolish(cell: Vector2i, request_id: int, expected_token: String = "") -> v
 	var save: Node = room.world.get_node("SaveManager")
 	var building: Building = room.world.get_node("GridManager").get_building(cell)
 	if building == null: ctx.action_reply.rpc_id(sender, "This item has already been removed."); return
-	var ownership_error := ValleyPersonalRules.removal_ownership_problem(save.room_metadata.get("owners", {}), str(person.identity), building.grid_position)
+	var ownership_error := ValleyPersonalRules.removal_profession_problem(building.building_data, str(ValleyPersonalRules.account(room.world,str(person.identity)).get("role","")))
 	if not ownership_error.is_empty():
 		ctx.action_reply.rpc_id(sender, ownership_error)
 		return
@@ -275,7 +279,7 @@ func demolish(cell: Vector2i, request_id: int, expected_token: String = "") -> v
 	if not save.save_game():
 		save.load_data(previous)
 		ctx.action_reply.rpc_id(sender, "Removal could not be saved · The village was restored.")
-	else: ctx.action_reply.rpc_id(sender, "Owner removal checked · Refunds return to the shared vault.")
+	else: ctx.action_reply.rpc_id(sender, "Profession checked · Item removed. Refunds return to the shared vault.")
 	ctx.publish_world(code)
 
 func personal_payment(recipient: String, amount: int, request_id: int) -> void:

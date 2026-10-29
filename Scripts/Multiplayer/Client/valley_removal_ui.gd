@@ -11,8 +11,9 @@ func initialize(context: ValleyClientUI) -> void:
 	button.add_theme_constant_override("icon_max_width", 24)
 	button.custom_minimum_size = Vector2(40, 36)
 	button.toggle_mode = true
-	button.tooltip_text = "Remove crops, buildings and roads · R · Your items only"
-	client.game_interface.quick.add_child(button)
+	button.tooltip_text = "Remove crops, buildings and roads · R · Matching profession · Any player’s items"
+	add_child(button)
+	button.hide()
 
 func allowed() -> bool:
 	var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
@@ -39,7 +40,7 @@ func toggle() -> void:
 func describe(building: Building) -> Dictionary:
 	var title := building.building_data.display_name
 	var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
-	var error := ValleyPersonalRules.removal_ownership_problem(client.network.latest.get("world", {}).get("valley", {}).get("owners", {}), str(own.get("identity", "")), building.grid_position)
+	var error := ValleyPersonalRules.removal_profession_problem(building.building_data,str(client.game_interface.own().get("role","")))
 	if error.is_empty():
 		if not ValleyPersonalRules.near(client.world, own, building.grid_position, building.building_data.footprint): error = "Walk closer"
 		else: error = client.world.get_node("BuildingPlacement").removal_problem(building)
@@ -57,6 +58,8 @@ func review(building: Building) -> void:
 	var title := building.building_data.display_name
 	client.game_interface.open_menu("Remove " + title + "?")
 	client.game_interface.text("This removes the selected " + title + ". Nothing changes until you confirm.")
+	if building is ProductionBuilding and preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building) and not building.manual_orders.is_empty():
+		client.game_interface.text("Old animal orders will be settled: unused ingredients and cancelled batch inputs return to their contributors; completed products return to their owners.")
 	client.game_interface.text("Existing refunds go to the shared village bank and storage. Completed items return half their cost; construction follows its existing cancellation rules.")
 	client.actions_body.add_child(client.game_interface.make_button("CANCEL · KEEP ITEM", client.game_interface.close_menu))
 	client.actions_body.add_child(client.game_interface.make_button("CONFIRM REMOVAL", func():

@@ -60,8 +60,8 @@ func initialize(context: Node) -> void:
 	speaker_button.tooltip_text = "Team voice · local mute and volume controls"
 	for button: Button in [mic_button, speaker_button]:
 		button.expand_icon = true
-		button.add_theme_constant_override("icon_max_width", 24)
-		button.custom_minimum_size = Vector2(76 if button == mic_button else 48, 44)
+		button.add_theme_constant_override("icon_max_width", 28)
+		button.custom_minimum_size = Vector2(84 if button == mic_button else 52, 48)
 		hud.add_child(button)
 
 func available() -> bool:
@@ -311,7 +311,7 @@ func _process(_delta: float) -> void:
 		elif label.is_visible_in_tree(): label.text = diagnostic_text()
 	var active: bool = client.session_active()
 	hud.visible = active and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
-	hud.position = Vector2(12, 58)
+	hud.position = Vector2(12, 110 if client.get_viewport().get_visible_rect().size.x < 600 else 58)
 	mic_button.text = "ON" if microphone else "OFF"
 	mic_button.modulate = Color("94e884") if microphone else Color.WHITE
 	mic_button.tooltip_text = "Microphone " + mic_button.text + (" · " + status_text if not status_text.is_empty() else "")

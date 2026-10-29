@@ -24,6 +24,9 @@ var drinking_water: int = 0:
 			var placement := get_parent().get_node_or_null("BuildingPlacement") as VillagePlacement
 			if placement != null and placement.crop_influence.proximity.initialized and building_data != null:
 				placement.crop_influence.proximity.apply(self)
+var livestock_suppliers: Dictionary = {}
+var livestock_source_key := ""
+var livestock_scan_clock := 0.0
 var feed_stock: int = 0
 var orientation := 0
 var base_footprint := Vector2i.ONE
@@ -38,6 +41,8 @@ func setup(
 	grid_position = new_grid_position
 	building_data = new_building_data
 	if building_data != null: base_footprint = building_data.footprint
+	if building_data != null and (building_data.drinking_water_source or building_data.building_type == "feed_mill"):
+		livestock_source_key = ("water:" if building_data.drinking_water_source else "feed:")+Crypto.new().generate_random_bytes(12).hex_encode()
 
 	if building_data == null:
 		push_warning("No BuildingData assigned to " + name)

@@ -6,6 +6,9 @@ static func height_for(data: BuildingData) -> float:
 	return 7.5 if data.building_type in ["windmill","silo"] else 5.6
 
 static func resize(building: Building) -> void:
+	if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building):
+		building.set_meta("visual_height",4.0)
+		return
 	if building is Crop and building.crop_data != null and building.crop_data.visual_profile != null and building.crop_data.visual_profile.ground_rooted:
 		var ground: float = building.get_parent().get_node("FarmWork").height()
 		for stage: Node3D in [building.stage_1, building.stage_2, building.stage_3, building.stage_4]:

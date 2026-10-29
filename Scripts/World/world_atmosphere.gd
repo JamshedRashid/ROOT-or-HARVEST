@@ -34,6 +34,7 @@ var rainbow_until = -1.0
 func _ready() -> void:
 	terrain=Terrain.new()
 	terrain.name="ExplorationTerrain"
+	terrain.configure_bounds(get_parent())
 	# Terrain expects the same world parent as the existing ground and dock.
 	get_parent().add_child.call_deferred(terrain)
 	initialize.call_deferred()

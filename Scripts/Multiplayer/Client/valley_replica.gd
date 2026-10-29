@@ -27,6 +27,8 @@ func refresh_replica(data: Dictionary) -> void:
 		building.set_construction(entry.get("construction", {}))
 		building.drinking_water = int(entry.get("drinking_water", 0))
 		building.feed_stock = int(entry.get("feed_stock", 0))
+		building.livestock_suppliers = entry.get("livestock_suppliers", {}).duplicate(true)
+		building.livestock_source_key = str(entry.get("livestock_source_key",""))
 		if building is Crop:
 			building.growth_progress = float(entry.get("growth_progress", 0))
 			building.is_finished = building.growth_progress >= 1

@@ -29,7 +29,7 @@ func run() -> void:
 			check(not ui.actions_panel.visible and not interface.overlay.visible, name + " closes without leftover overlay")
 	check(not ui.world.get_node("UI").visible, "Solo replica HUD stays hidden")
 	check(interface.bar.get_child_count() == 9, "Nine hotbar slots")
-	check(interface.quick.get_child_count() == 9 and interface.quick.get_children().count(interface.removal.button) == 1, "Menu access buttons are not duplicated")
+	check(interface.quick.get_child_count() == 10 and interface.quick.get_children().count(interface.removal.button) == 1 and interface.quick.get_children().count(ui.rotation_ui.button) == 1, "Menu access buttons are not duplicated")
 	host.close()
 	ui.stop_local_test()
 	host.queue_free()

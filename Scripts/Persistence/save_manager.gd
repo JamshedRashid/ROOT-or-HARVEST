@@ -95,6 +95,8 @@ func capture_state() -> Dictionary:
 		entry["legacy_road_exempt"] = building.legacy_road_exempt
 		entry["drinking_water"] = building.drinking_water
 		entry["feed_stock"] = building.feed_stock
+		entry["livestock_suppliers"] = building.livestock_suppliers.duplicate(true)
+		entry["livestock_source_key"] = building.livestock_source_key
 		if not building.construction.is_empty(): entry["construction"] = building.construction.duplicate(true)
 		if building is ProductionBuilding:
 			entry["production"] = building.production_save()
@@ -182,6 +184,7 @@ func load_data(data: Dictionary) -> bool:
 	var guide: Variant = data.get("opening_guide", {})
 	opening_guide = guide.duplicate(true) if guide is Dictionary and world_kind == "your_town" else {}
 	loading = true
+	building_placement.clear_selection()
 	building_placement.cancel_placement_session(false)
 	for building: Node in get_parent().get_children():
 		if building is Building:
@@ -295,10 +298,16 @@ func create_building(data: BuildingData, cell: Vector2i, entry: Dictionary) -> B
 	building.set_meta("building_data", data)
 	building.legacy_road_exempt = bool(entry.get("legacy_road_exempt", false))
 	building.construction = entry.get("construction", {}).duplicate(true)
-	var bucket_limit := 1
+	var bucket_limit := preload("res://Scripts/Multiplayer/valley_livestock.gd").requirement(building) if preload("res://Scripts/Multiplayer/valley_livestock.gd").animal(building) else 1
 	if data.environment_profile != null and is_finite(data.environment_profile.required_water): bucket_limit = maxi(1,ceili(data.environment_profile.required_water))
 	building.drinking_water = clampi(int(entry.get("drinking_water", 0)), 0, bucket_limit)
-	building.feed_stock = clampi(int(entry.get("feed_stock", 0)), 0, 1)
+	building.feed_stock = clampi(int(entry.get("feed_stock", 0)), 0, preload("res://Scripts/Multiplayer/valley_livestock.gd").requirement(building) if preload("res://Scripts/Multiplayer/valley_livestock.gd").animal(building) else 1)
+	building.livestock_suppliers = entry.get("livestock_suppliers", {}).duplicate(true)
+	var source_key: String = str(entry.get("livestock_source_key",""))
+	if not source_key.is_empty(): building.livestock_source_key = source_key
+	elif entry.has("building_type") and (data.drinking_water_source or data.building_type == "feed_mill"):
+		# Older saves used cell-based grant keys. Preserve those during migration.
+		building.livestock_source_key = "%s:%s,%s" % ["water" if data.drinking_water_source else "feed",cell.x,cell.y]
 	get_parent().add_child(building)
 	var base := grid_manager.grid_to_world(cell)
 	building.global_position = Vector3(base.x + (data.footprint.x - 1) * grid_manager.cell_size / 2.0, float(entry.get("position_y", work.height() + data.preview_size.y / 2.0)), base.z + (data.footprint.y - 1) * grid_manager.cell_size / 2.0)

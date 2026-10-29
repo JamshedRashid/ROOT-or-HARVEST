@@ -146,6 +146,7 @@ func refresh_panel() -> void:
 func _process(delta: float) -> void:
  if panel.visible: refresh_panel()
  if $"../SaveManager".loading or not $"../BuildingPlacement".session_buildings.is_empty(): return
+ construction.advance_manual(delta)
  if not busy():
   construction.advance(delta)
   if construction.busy(): returning = false
