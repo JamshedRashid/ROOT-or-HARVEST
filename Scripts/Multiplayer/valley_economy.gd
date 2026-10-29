@@ -13,6 +13,7 @@ func enabled() -> bool:
 func data() -> Dictionary:
  if not save.room_metadata.has("economy"):
   save.room_metadata["economy"] = {"accounts": {}, "tasks": {}, "ledger": [], "sequence": 0}
+ preload("res://Scripts/Multiplayer/valley_testing_economy.gd").grant(save,save.room_metadata.economy.accounts)
  return save.room_metadata.economy
 
 func register(identity: String, nickname: String) -> void:
@@ -20,6 +21,7 @@ func register(identity: String, nickname: String) -> void:
  if not state.accounts.has(identity):
   state.accounts[identity] = {"name": nickname, "money": maxi(0, int(save.room_metadata.get("starting_balances", {}).get("player", 70000))), "starting_balance_initialized": true, "inventory": {}, "role": "", "missions": {}}
  state.accounts[identity].name = nickname
+ preload("res://Scripts/Multiplayer/valley_testing_economy.gd").grant(save,state.accounts)
  # Existing accounts retain their balance; grants never run on reconnect.
  state.accounts[identity]["starting_balance_initialized"] = true
  var role: String = state.accounts[identity].role

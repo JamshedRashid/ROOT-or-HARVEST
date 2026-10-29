@@ -32,6 +32,7 @@ func configure_world(kind: String, id: String = "") -> bool:
 	world_kind = kind
 	room_id = id
 	save_path = "user://friends_valley/rooms/" + id + ".json"
+	preload("res://Scripts/Multiplayer/valley_testing_economy.gd").catalog(get_parent())
 	return true
 
 func _ready() -> void:
