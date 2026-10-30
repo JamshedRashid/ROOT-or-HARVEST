@@ -3,3 +3,4 @@
 [resource]
 script = ExtResource("script")
 plant_kind = "lemon"
+ground_rooted = true

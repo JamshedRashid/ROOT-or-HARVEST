@@ -225,5 +225,5 @@ func run() -> void:
 	check(int(remote_wallet.inventory.get("wool",0)) == before_wool+3,"Legacy finished products return to their owner exactly once")
 	await stop_guest(remote)
 	await stop(host)
-	print("LIVESTOCK CYCLE FAILURES: ",failures)
+	print("LIVESTOCK CYCLE RESULT: %d failures" % failures)
 	quit(1 if failures else 0)

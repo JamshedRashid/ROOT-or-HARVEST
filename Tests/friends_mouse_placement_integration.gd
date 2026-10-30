@@ -40,6 +40,11 @@ func repeat_place(type: String,role: String,cells: Array,standing: Vector2i) -> 
   ui._unhandled_input(click)
   await create_timer(0.18).timeout
   check(world.get_node("GridManager").get_building(cells[index]) != null,"Repeated placement creates "+type+" #"+str(index+1))
+  if data is CropData:
+   for view: Node3D in [world,ui.world,remote.get_node("ClientUI").world]:
+    var crop := view.get_node("GridManager").get_building(cells[index]) as Crop
+    var ground: float = view.get_node("FarmWork").height()
+    check(crop != null and is_equal_approx(crop.stage_1.global_position.y,ground),"Purchased "+type+" is grounded on host and both replicas")
   check(placement.placement_mode_active and placement.selected_building_data.building_type == data.building_type,"Selected item remains active after placement and replication")
   check(int(wallet.money) == 500000-cost*(index+1),"Each successful repeated placement charges exactly once")
   for id: String in data.resource_costs:
@@ -118,6 +123,9 @@ func run() -> void:
  ui.controller.apply_mouse_mode()
  check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Cancel does not implicitly recapture")
  await repeat_place("crop","farmer",[Vector2i(23,22),Vector2i(24,22),Vector2i(25,22)],Vector2i(24,21))
+ await repeat_place("coffee_plant","farmer",[Vector2i(20,20),Vector2i(21,20)],Vector2i(21,19))
+ await repeat_place("peppermint_field","farmer",[Vector2i(23,20),Vector2i(24,20)],Vector2i(24,19))
+ await repeat_place("cocoa_tree","farmer",[Vector2i(26,18),Vector2i(27,18)],Vector2i(27,17))
  await repeat_place("rain_tree","woodcutter",[Vector2i(22,18),Vector2i(25,18)],Vector2i(24,17))
  await repeat_place("mud-road","builder",[Vector2i(23,24),Vector2i(24,24),Vector2i(25,24)],Vector2i(24,23))
  save.create_building(save.get_building_data("mud_road"),Vector2i(22,25),{})

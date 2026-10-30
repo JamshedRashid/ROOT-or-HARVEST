@@ -7,3 +7,4 @@
 [resource]
 script = ExtResource("script")
 stage_scenes = Array[PackedScene]([ExtResource("stage0"), ExtResource("stage1"), ExtResource("stage2"), ExtResource("stage3")])
+ground_rooted = true

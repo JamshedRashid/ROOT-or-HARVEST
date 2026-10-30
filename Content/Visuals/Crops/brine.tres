@@ -3,3 +3,4 @@
 [resource]
 script = ExtResource("data")
 brine_field = true
+ground_rooted = true

@@ -1,5 +1,11 @@
 extends SceneTree
 var failures := 0
+func same_vectors(a: PackedVector3Array, b: PackedVector3Array) -> bool:
+	if a.size() != b.size(): return false
+	for index in range(a.size()):
+		# Packed-array equality compares bytes, including platform-dependent signed zero.
+		if not a[index].is_equal_approx(b[index]): return false
+	return true
 func _initialize() -> void: run.call_deferred()
 func run() -> void:
 	var count := 0
@@ -19,7 +25,8 @@ func run() -> void:
 			equal = equal and baked.surface_get_array_len(surface) == reference.surface_get_array_len(surface) and baked.surface_get_array_index_len(surface) == reference.surface_get_array_index_len(surface)
 			var a: PackedVector3Array = baked.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
 			var b: PackedVector3Array = reference.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
-			equal = equal and a == b and baked.surface_get_arrays(surface)[Mesh.ARRAY_NORMAL] == reference.surface_get_arrays(surface)[Mesh.ARRAY_NORMAL]
+			equal = equal and same_vectors(a, b) and same_vectors(baked.surface_get_arrays(surface)[Mesh.ARRAY_NORMAL], reference.surface_get_arrays(surface)[Mesh.ARRAY_NORMAL])
+			equal = equal and baked.surface_get_arrays(surface)[Mesh.ARRAY_INDEX] == reference.surface_get_arrays(surface)[Mesh.ARRAY_INDEX]
 		if not equal: failures += 1; push_error("FAIL: cached art differs: " + path)
 		cached.queue_free(); original.queue_free()
 		await process_frame

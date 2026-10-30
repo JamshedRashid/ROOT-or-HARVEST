@@ -55,10 +55,9 @@ func run() -> void:
 	check(int(own.get("seat",-1))==1,"Host validates and reserves nearby seat")
 	second.request_seat.rpc_id(1,1)
 	await create_timer(0.1).timeout
-	check(int(other.get("seat",-1))==-1,"Second player cannot take occupied seat")
-	second.request_seat.rpc_id(1,0)
-	await create_timer(0.15).timeout
-	check(int(other.get("seat",-1))==0 and int(own.get("seat",-1))==1,"Friends can sit side by side on separate bench places")
+	check(int(own.get("seat",-1))==1,"Second player cannot take occupied seat")
+	# Occupied-seat requests now select the free place on the same bench.
+	check(int(other.get("seat",-1))==0 and other.position != own.position,"Friends fall back to separate bench places without overlapping")
 	second.request_seat.rpc_id(1,0)
 	await create_timer(0.1).timeout
 	ui.local_server.publish_players(code)

@@ -35,7 +35,7 @@ The game separates content definitions, gameplay behavior, scene assembly, and a
 
 1. Duplicate an `ItemData` resource in `Content/Items`. Give it a unique stable `item_id`, display name, prices, icon, and storage category.
 2. Duplicate a `CropData` resource in `Content/Crops`. Set a unique `building_type`, name, cost, footprint, growth time, harvest amount, and the new `produced_item`. Keep the shared Crop scene. Use menu category `Fields`.
-3. Duplicate a profile in `Content/Visuals/Crops` and adjust colors and shape. Alternatively supply exactly four nonempty `PackedScene` entries in growth-stage order. Assign this profile to the crop.
+3. Duplicate a profile in `Content/Visuals/Crops` and adjust colors and shape. Alternatively supply exactly four nonempty `PackedScene` entries in growth-stage order. Assign this profile to the crop. All current catalog crop models have ground-level origins and use `ground_rooted = true`: the shared visual alignment compensates for preview height and legacy saved root heights without moving the building. Keep that setting for new ground-origin models. Use `stage_offset` with `ground_rooted = false` only for models deliberately authored around a different origin.
 4. Add the item to the catalog's `produce` array and the crop to `buildings`. Registration makes the crop available to the menus, inventory, farmer, market, and saves.
 5. Run the checks below, then playtest placement, growth, delivery, trading, and reloading.
 

@@ -3,3 +3,4 @@
 [resource]
 script = ExtResource("script")
 fruit_color = Color(0.9372549019607843, 0.8196078431372549, 0.30196078431372547, 1)
+ground_rooted = true

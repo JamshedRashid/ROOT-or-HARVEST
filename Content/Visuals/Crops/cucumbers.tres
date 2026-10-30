@@ -5,3 +5,4 @@ script = ExtResource("script")
 height_per_stage = 0.12
 fruit_color = Color(0.2901960784313726, 0.4823529411764706, 0.24705882352941178, 1)
 fruit_size = Vector3(0.38, 0.16, 0.18)
+ground_rooted = true

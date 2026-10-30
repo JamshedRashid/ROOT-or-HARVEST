@@ -4,3 +4,4 @@
 script = ExtResource("script")
 fruit_color = Color(0.796078431372549, 0.28627450980392155, 0.21568627450980393, 1)
 fruit_size = Vector3(0.25, 0.2, 0.25)
+ground_rooted = true

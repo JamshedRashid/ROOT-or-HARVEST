@@ -6,3 +6,4 @@ height_per_stage = 0.55
 tall_stalk = true
 mature_stem_color = Color(0.3843137254901961, 0.5137254901960784, 0.2627450980392157, 1)
 fruit_color = Color(0.9411764705882353, 0.7725490196078432, 0.2901960784313726, 1)
+ground_rooted = true
