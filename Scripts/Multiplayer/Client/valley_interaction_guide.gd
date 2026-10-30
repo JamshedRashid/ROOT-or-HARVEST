@@ -127,7 +127,7 @@ func describe(building: Building) -> Dictionary:
 		return {"text": title + " · F / click: Deliver reserved materials and build", "allowed": true, "action": "construction"}
 	if preload("res://Scripts/Multiplayer/valley_storage.gd").is_storage(building):
 		return {"text": title + " · F / click: STORE / TAKE" if building.is_operational() else title + " · Under construction", "allowed": building.is_operational(), "action": "storage"}
-	if building is ProductionBuilding and (not preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building) or not building.manual_orders.is_empty()):
+	if building is ProductionBuilding and not preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building):
 		return {"text": title + " · F / click: Open production", "allowed": true, "action": "production"}
 	var account: Dictionary = client.game_interface.own()
 	var role: String = account.get("role", "")

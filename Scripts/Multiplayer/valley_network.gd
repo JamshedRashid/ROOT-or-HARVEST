@@ -7,7 +7,7 @@ signal connection_status(message: String)
 const PORT := 24777
 # Bump when wire rules change, independently of save formats.
 const PROTOCOL := "friends-valley-2-opus1"
-const GAME_VERSION := "2026.10.30.5"
+const GAME_VERSION := "2026.10.30.6"
 var voice_arrivals := 0
 var voice_unmatched := 0
 var game_version_tag := GAME_VERSION
@@ -325,8 +325,9 @@ func player_input(sequence: int, direction: Vector2, yaw: float, sprint: bool, s
 	person["input_sequence"] = sequence
 	person.direction = [direction.limit_length().x, direction.limit_length().y]
 	if int(person.get("seat",-1)) < 0 or direction.length_squared()>0.01 or jump: person["yaw"] = wrapf(yaw, -PI, PI)
-	person["sprint"] = sprint
-	person["sneak"] = sneak
+	var staying_seated: bool = int(person.get("seat",-1)) >= 0 and direction.length_squared() <= 0.01 and not jump
+	person["sprint"] = sprint and not staying_seated
+	person["sneak"] = sneak and not staying_seated
 	person["jump"] = jump
 	if direction.length_squared()>0.01 or jump: person.erase("seat")
 	person["last_movement"] = Time.get_ticks_msec()
@@ -420,6 +421,14 @@ func request_seat(index: int) -> void:
 	person["y"]=at.y
 	person.direction=[0.0,0.0]
 	person["velocity"]=[0.0,0.0]
+	person["sneak"]=false
+	person["sprint"]=false
+	person["running"]=false
+	person["jump"]=false
+	person["jump_held"]=false
+	person["grounded"]=true
+	person["air"]=0.0
+	person["vertical"]=0.0
 	publish_players(code)
 
 @rpc("any_peer", "call_remote", "reliable")

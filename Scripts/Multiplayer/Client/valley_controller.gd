@@ -65,6 +65,7 @@ func reset() -> void:
 	held = null
 
 func accept(person: Dictionary) -> void:
+	var previous_seat: int = int(predicted.get("seat",-1))
 	offhand = bool(person.get("offhand", false))
 	var processed: int = person.get("motion", {}).get("processed_input", 0)
 	predicted = person.duplicate(true)
@@ -74,6 +75,7 @@ func accept(person: Dictionary) -> void:
 	for command: Dictionary in pending:
 		apply_command(predicted, command)
 		Motion.step(client.world, predicted, command.delta, walking_speed())
+	if int(predicted.get("seat",-1)) >= 0 and int(predicted.seat) != previous_seat: client.camera_yaw = float(predicted.yaw)
 
 func walking_speed() -> float:
 	var account: Dictionary = client.game_interface.own()
@@ -81,11 +83,12 @@ func walking_speed() -> float:
 
 func apply_command(state: Dictionary, command: Dictionary) -> void:
 	state.direction = [command.direction.x, command.direction.y]
-	state["yaw"] = command.yaw
-	state["sprint"] = command.sprint
-	state["sneak"] = command.sneak
-	state["jump"] = command.jump
 	if command.direction.length_squared()>0.01 or command.jump: state.erase("seat")
+	var seated: bool = int(state.get("seat",-1)) >= 0
+	if not seated: state["yaw"] = command.yaw
+	state["sprint"] = command.sprint and not seated
+	state["sneak"] = command.sneak and not seated
+	state["jump"] = command.jump
 	state["input_sequence"] = command.seq
 
 func physics(delta: float) -> void:
@@ -138,14 +141,14 @@ func render(delta: float) -> void:
 			avatar.right_leg.rotation.x=-PI/2
 			avatar.left_knee.rotation.x=PI/2
 			avatar.right_knee.rotation.x=PI/2
-		avatar.rig.position.y -= 0.35 if bool(motion.get("sneak", false)) else 0
-		if bool(motion.get("sneak", false)):
+		avatar.rig.position.y -= 0.35 if not seated and bool(motion.get("sneak", false)) else 0
+		if not seated and bool(motion.get("sneak", false)):
 			avatar.torso.rotation.x = 0.15
 			avatar.left_leg.rotation.x = -0.95 + sin(avatar.phase) * 0.1 if speed > 0.1 else -0.95
 			avatar.right_leg.rotation.x = -0.95 - sin(avatar.phase) * 0.1 if speed > 0.1 else -0.95
 			avatar.left_knee.rotation.x = 2.0
 			avatar.right_knee.rotation.x = 2.0
-		if not bool(motion.get("grounded", true)):
+		if not seated and not bool(motion.get("grounded", true)):
 			avatar.left_leg.rotation.x = -0.25
 			avatar.right_leg.rotation.x = 0.25
 		var action: float = motion.get("swing", 0)

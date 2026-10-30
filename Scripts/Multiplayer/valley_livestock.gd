@@ -11,7 +11,51 @@ static func enabled(building: Building) -> bool:
 	return save.world_kind == "friends_valley" and bool(save.room_metadata.get("personal_mode", false))
 
 static func requirement(building: Building) -> int:
-	return 2 if building.get_building_type() in ["sheep_pen", "turkey_ranch"] else 1
+	return 1
+
+static func fixed_recipe(building: ProductionBuilding) -> Dictionary:
+	if not building.building_data.recipes.is_empty():
+		var recipe: RecipeData = building.building_data.recipes[0]
+		return {"id":recipe.recipe_id,"inputs":{"animal_feed":1,"well_water":1},"outputs":recipe.outputs.duplicate(true),"duration":recipe.duration,"alternatives":{}}
+	return {"id":"default","inputs":{"animal_feed":1,"well_water":1},"outputs":{building.building_data.recipe_output:building.building_data.recipe_quantity},"duration":building.building_data.production_seconds,"alternatives":{}}
+
+static func migrate_orders(building: ProductionBuilding) -> bool:
+	if building.manual_orders.is_empty(): return true
+	var world: Node = building.get_parent()
+	var economy: ValleyEconomy = world.get_node("ValleyEconomy")
+	var accounts: Dictionary = economy.data().accounts
+	var before_accounts: Dictionary = accounts.duplicate(true)
+	var before_orders: Array = building.manual_orders.duplicate(true)
+	var before_batch: Dictionary = building.batch.duplicate(true)
+	var bank: Node = world.get_node("Inventory")
+	var before_resources: Dictionary = bank.resources.duplicate(true)
+	for order: Dictionary in building.manual_orders:
+		var identity := str(order.get("identity",""))
+		var goods: Dictionary = order.get("supplies",{}).duplicate(true)
+		if order.state == "done": goods = order.get("outputs",{}).duplicate(true)
+		elif order.state == "cooking" and not building.batch.is_empty():
+			goods.clear()
+			building.batch["legacy_owner"] = identity
+			var inputs: Dictionary = building.batch.get("inputs",{}).duplicate(true)
+			for id: String in inputs:
+				var keep := mini(1,int(inputs[id])) if id in ["animal_feed","well_water"] else 0
+				if int(inputs[id]) > keep: goods[id] = int(inputs[id])-keep
+				if keep > 0: inputs[id] = keep
+				else: inputs.erase(id)
+			building.batch["inputs"] = inputs
+		if accounts.has(identity):
+			for id: String in goods: accounts[identity].inventory[id] = int(accounts[identity].inventory.get(id,0))+int(goods[id])
+		else:
+			for id: String in goods: bank.resources[id] = int(bank.resources.get(id,0))+int(goods[id])
+	building.manual_orders.clear()
+	if not world.get_node("SaveManager").save_game():
+		building.manual_orders = before_orders
+		building.batch = before_batch
+		economy.data().accounts = before_accounts
+		bank.resources = before_resources
+		return false
+	publish_soon(building)
+	return true
 
 static func busy(building: Building) -> bool:
 	if building is MilkCow: return building.feed_reserved or building.milk_ready
@@ -120,12 +164,12 @@ static func supply(building: Building) -> void:
 
 static func tick(building: Building, delta: float) -> void:
 	var save: Node = building.get_parent().get_node("SaveManager")
-	if not save.authoritative or save.loading or not building.is_operational() or not building.road_access_active(): return
+	if not save.authoritative or save.loading: return
+	if building is ProductionBuilding:
+		building.enabled = true
+		if not migrate_orders(building): return
+	if not building.is_operational() or not building.road_access_active(): return
 	if not building.get_parent().get_node("BuildingPlacement").session_buildings.is_empty(): return
-	# Complete existing manual orders using their original supplies and ownership.
-	if building is ProductionBuilding and not building.manual_orders.is_empty():
-		preload("res://Scripts/Multiplayer/valley_manual_production.gd").tick(building,delta)
-		return
 	building.livestock_scan_clock -= delta
 	if building.livestock_scan_clock <= 0:
 		supply(building)
@@ -162,9 +206,15 @@ static func tick(building: Building, delta: float) -> void:
 		building.batch.elapsed = minf(float(building.batch.duration),float(building.batch.elapsed)+delta)
 		if float(building.batch.elapsed) < float(building.batch.duration): return
 		var previous: Dictionary = building.batch.duplicate(true)
-		building.pending_outputs = building.batch.outputs.duplicate(true)
+		var owner := str(building.batch.get("legacy_owner",""))
+		var accounts: Dictionary = building.get_parent().get_node("ValleyEconomy").data().accounts
+		var old_inventory: Dictionary = accounts[owner].inventory.duplicate(true) if accounts.has(owner) else {}
+		if not owner.is_empty() and accounts.has(owner):
+			for id: String in building.batch.outputs: accounts[owner].inventory[id] = int(accounts[owner].inventory.get(id,0))+int(building.batch.outputs[id])
+		else: building.pending_outputs = building.batch.outputs.duplicate(true)
 		building.batch.clear()
 		if not save.save_game():
+			if accounts.has(owner): accounts[owner].inventory = old_inventory
 			building.pending_outputs.clear()
 			building.batch = previous
 		else: publish_soon(building)

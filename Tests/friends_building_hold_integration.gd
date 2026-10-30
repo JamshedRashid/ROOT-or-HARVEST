@@ -157,7 +157,7 @@ func run() -> void:
 	check(result.begins_with("Building moved") and well.livestock_source_key == supplier_key and sheep.drinking_water == 1,"Moving the same supplier cannot grant a second unit during the current cycle")
 	var new_well: Building = save.create_building(save.get_building_data("drinking_well"),Vector2i(10,25),{})
 	animals.supply(sheep)
-	check(new_well.livestock_source_key != supplier_key and sheep.drinking_water == 2,"A new supplier at the vacated location has its own identity and can contribute")
+	check(new_well.livestock_source_key != supplier_key and sheep.drinking_water == 1,"A new supplier has its own identity but cannot overfill a one-water farm")
 	# Reproduce the old-order rotation lock and use the real client preview to move far away.
 	sheep.manual_orders = [{"identity":str(person.identity),"name":"Saved order","state":"waiting","supplies":{"animal_feed":1},"outputs":{},"recipe":{"id":"wool","inputs":{"animal_feed":8},"outputs":{"wool":1},"duration":2160.0}}]
 	standing = world.get_node("FarmWork").world(Vector2i(11,23))

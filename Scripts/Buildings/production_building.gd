@@ -72,6 +72,7 @@ func context() -> String:
 	return ""
 
 func active_recipe() -> Dictionary:
+	if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self): return preload("res://Scripts/Multiplayer/valley_livestock.gd").fixed_recipe(self)
 	for recipe: RecipeData in building_data.recipes:
 		if recipe.recipe_id == selected_recipe:
 			return {"id": recipe.recipe_id, "inputs": recipe.inputs, "outputs": recipe.outputs, "duration": recipe.duration, "alternatives": recipe.input_alternatives}
@@ -104,7 +105,7 @@ func goods_text(goods: Dictionary) -> String:
 	return " + ".join(parts)
 
 func manual_mode() -> bool:
-	if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self): return not manual_orders.is_empty()
+	if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self): return false
 	var save: Node = get_parent().get_node("SaveManager")
 	return save.world_kind == "friends_valley" and bool(save.room_metadata.get("personal_mode", false))
 

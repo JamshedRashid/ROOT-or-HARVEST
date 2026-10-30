@@ -122,14 +122,14 @@ func run() -> void:
 	well_b.set_process(false)
 	var sheep: Building = nearby[0]
 	Animals.supply(sheep)
-	check(sheep.feed_stock == 2 and sheep.drinking_water == 2,"Overlapping suppliers add one each to complete a two-unit farm")
+	check(sheep.feed_stock == 1 and sheep.drinking_water == 1,"Overlapping suppliers stop at the one-feed/one-water requirement")
 	Animals.supply(sheep)
-	check(sheep.feed_stock == 2 and sheep.drinking_water == 2,"Repeated supplier ticks cannot overfill")
+	check(sheep.feed_stock == 1 and sheep.drinking_water == 1,"Repeated supplier ticks cannot overfill")
 	var ledger := sheep.livestock_suppliers.duplicate(true)
 	var failed_path: String = save.save_path
 	save.save_path = "user://absent-livestock-directory/fail.json"
 	Animals.tick(sheep,0.0)
-	check(sheep.batch.is_empty() and sheep.feed_stock == 2 and sheep.drinking_water == 2 and sheep.livestock_suppliers == ledger,"Failed cycle save restores both inputs and supplier ledger")
+	check(sheep.batch.is_empty() and sheep.feed_stock == 1 and sheep.drinking_water == 1 and sheep.livestock_suppliers == ledger,"Failed cycle save restores both inputs and supplier ledger")
 	save.save_path = failed_path
 	var before := sheep.feed_stock
 	save.authoritative = false
@@ -139,7 +139,7 @@ func run() -> void:
 	check(save.save_game() and save.load_game(),"Supplier grants survive save/reload")
 	sheep = grid.get_building(Vector2i(7,7))
 	sheep.set_process(false)
-	check(sheep.livestock_suppliers == ledger and sheep.feed_stock == 2 and sheep.drinking_water == 2,"Reload preserves partial stocks and per-cycle grants exactly")
+	check(sheep.livestock_suppliers == ledger and sheep.feed_stock == 1 and sheep.drinking_water == 1,"Reload preserves partial stocks and per-cycle grants exactly")
 	# Run the existing corn recipe, consume one finished feed automatically, collect the other manually.
 	var corn_mill: ProductionBuilding = save.create_building(save.get_building_data("feed_mill"),Vector2i(25,4),{"legacy_road_exempt":true})
 	corn_mill.set_process(false)
@@ -194,11 +194,12 @@ func run() -> void:
 	wallet = ValleyPersonalRules.account(world,str(first.identity))
 	wallet.equipped = "animal_feed"
 	first.position = second.position.duplicate()
+	target.feed_stock = 0
 	var total_feed: int = int(wallet.inventory.get("animal_feed",0))+int(remote_wallet.inventory.animal_feed)
 	host.use_tool.rpc_id(1,target.grid_position,int(first.last_request)+100)
 	remote.use_tool.rpc_id(1,target.grid_position,request+1)
 	await create_timer(0.2).timeout
-	check(target.feed_stock == 2 and int(wallet.inventory.get("animal_feed",0))+int(remote_wallet.inventory.animal_feed) == total_feed-1,"Simultaneous contributors fill the last feed slot with one total charge")
+	check(target.feed_stock == 1 and int(wallet.inventory.get("animal_feed",0))+int(remote_wallet.inventory.animal_feed) == total_feed-1,"Simultaneous contributors fill the last feed slot with one total charge")
 	remote_wallet.equipped = "well_water"
 	remote.use_tool.rpc_id(1,target.grid_position,request+2)
 	await create_timer(0.15).timeout

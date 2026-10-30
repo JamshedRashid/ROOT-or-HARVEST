@@ -190,7 +190,7 @@ func open_storage(cell: Vector2i) -> void:
 
 func open_production(cell: Vector2i) -> void:
 	var building: Building = client.world.get_node("GridManager").get_building(cell)
-	if is_instance_valid(building) and preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building) and building.manual_orders.is_empty(): return
+	if is_instance_valid(building) and preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building): return
 	if not is_instance_valid(building) or not building.is_operational():
 		client.guidance.notify("Finish construction first · Click / F to deliver reserved materials.")
 		return
