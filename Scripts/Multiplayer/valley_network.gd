@@ -7,7 +7,7 @@ signal connection_status(message: String)
 const PORT := 24777
 # Bump when wire rules change, independently of save formats.
 const PROTOCOL := "friends-valley-2-opus1"
-const GAME_VERSION := "2026.10.30.6"
+const GAME_VERSION := "2026.10.30.7"
 var voice_arrivals := 0
 var voice_unmatched := 0
 var game_version_tag := GAME_VERSION

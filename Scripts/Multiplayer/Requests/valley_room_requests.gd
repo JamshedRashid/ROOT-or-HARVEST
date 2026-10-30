@@ -54,6 +54,11 @@ func request_room(player_name: String, code: String, create: bool, capacity: int
 			save.room_metadata["personal_mode"] = true
 			save.room_metadata["mission_goals"] = {"farmer": 10, "woodcutter": 10, "dairy": 10, "builder": 1}
 		ctx.rooms[code] = {"world": world, "capacity": capacity, "players": {}, "ready": false}
+		# Resumed farms may process as soon as SaveManager restores them.
+		# Attach their economy context before the world enters the scene tree.
+		var economy := ValleyEconomy.new()
+		economy.name = "ValleyEconomy"
+		world.add_child(economy)
 		ctx.add_child(world)
 		world.hide()
 		world.get_node("CameraPivot/MainCamera").current = false
@@ -65,9 +70,6 @@ func request_room(player_name: String, code: String, create: bool, capacity: int
 		world.get_node("BuildingPlacement").set_process_unhandled_input(false)
 		await ctx.get_tree().process_frame
 		await ctx.get_tree().process_frame
-		var economy := ValleyEconomy.new()
-		economy.name = "ValleyEconomy"
-		world.add_child(economy)
 		if not persisted:
 			world.get_node("Inventory").money = maxi(0, ctx.starting_village_balance)
 			save.room_metadata["treasury_initialized"] = true
@@ -145,4 +147,3 @@ func select_profession(role: String) -> void:
 	ctx.action_reply.rpc_id(sender, message)
 	ctx.publish_world(code)
 	ctx.publish_players(code)
-

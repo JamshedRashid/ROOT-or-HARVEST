@@ -22,7 +22,8 @@ static func fixed_recipe(building: ProductionBuilding) -> Dictionary:
 static func migrate_orders(building: ProductionBuilding) -> bool:
 	if building.manual_orders.is_empty(): return true
 	var world: Node = building.get_parent()
-	var economy: ValleyEconomy = world.get_node("ValleyEconomy")
+	var economy := world.get_node_or_null("ValleyEconomy") as ValleyEconomy
+	if economy == null or not economy.is_node_ready(): return false
 	var accounts: Dictionary = economy.data().accounts
 	var before_accounts: Dictionary = accounts.duplicate(true)
 	var before_orders: Array = building.manual_orders.duplicate(true)
@@ -165,6 +166,8 @@ static func supply(building: Building) -> void:
 static func tick(building: Building, delta: float) -> void:
 	var save: Node = building.get_parent().get_node("SaveManager")
 	if not save.authoritative or save.loading: return
+	var economy := building.get_parent().get_node_or_null("ValleyEconomy") as ValleyEconomy
+	if economy == null or not economy.is_node_ready(): return
 	if building is ProductionBuilding:
 		building.enabled = true
 		if not migrate_orders(building): return
