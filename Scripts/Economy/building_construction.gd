@@ -29,6 +29,7 @@ func sites() -> Array[Building]:
 	return result
 
 func needs_builder(item: Building) -> bool:
+	if item.building_data != null and item.building_data.menu_category == "Decoration": return false
 	if item is Crop or item is WoodTree or item is FishingPond: return false
 	# Explicit bootstrap exceptions prevent circular construction dependencies.
 	if item is BuilderYard or item is StorageBuilding:

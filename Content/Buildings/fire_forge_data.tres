@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/fire_forge.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://Scenes/Visuals/fire_forge.tscn" id="visual"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/fire_forge.png" id="icon"]
+[resource]
+script = ExtResource("data")
+building_type = "fire_forge"
+display_name = "Fire Forge"
+building_scene = ExtResource("scene")
+visual_scene = ExtResource("visual")
+icon = ExtResource("icon")
+menu_category = "Decoration"
+build_cost = 100
+construction_seconds = 0.0
+road_required = false
+preview_size = Vector3(3,0.2,3)
+description = "Animated decorative fire with warm light. No fuel or production."

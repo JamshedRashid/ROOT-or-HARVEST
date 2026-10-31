@@ -29,7 +29,7 @@ enum InfluenceType {
 @export var worker_role: String = ""
 
 @export var description: String = ""
-@export_enum("Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape") var menu_category := "Landscape"
+@export_enum("Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape", "Decoration") var menu_category := "Landscape"
 @export_enum("none", "crops", "dairy", "wood") var storage_category := "none"
 @export var storage_slots := 0
 @export var visual_scene: PackedScene

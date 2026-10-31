@@ -6,7 +6,7 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 	categories.custom_minimum_size.y = 44
 	categories.add_theme_font_size_override("font_size", 18)
 	categories.add_item("All")
-	for category: String in ["Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape"]:
+	for category: String in ["Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape", "Decoration"]:
 		for data: BuildingData in catalog.buildings:
 			if ValleyPersonalRules.allowed(data, role) and ui.category_for(data) == category:
 				categories.add_item(category)

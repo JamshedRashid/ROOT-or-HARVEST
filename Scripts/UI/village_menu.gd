@@ -45,7 +45,7 @@ func make_sheet() -> void:
 	ctx.categories = OptionButton.new()
 	ctx.categories.custom_minimum_size = Vector2(0, 44)
 	ctx.categories.add_theme_font_size_override("font_size", 18)
-	for name in ["All", "Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape"]:
+	for name in ["All", "Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape", "Decoration"]:
 		ctx.categories.add_item(name)
 	ctx.categories.item_selected.connect(func(index: int): ctx.category = ctx.categories.get_item_text(index); ctx.open_menu("shop"))
 	ctx.content.add_child(ctx.categories)

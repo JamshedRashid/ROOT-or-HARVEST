@@ -16,7 +16,7 @@ static func store_role(data: BuildingData) -> String:
 	return "builder"
 
 static func allowed(data: BuildingData, role: String) -> bool:
-	return data != null and role in ROLES and store_role(data) == role
+	return data != null and role in ROLES and (data.menu_category == "Decoration" or store_role(data) == role)
 
 static func purchase_problem(data: BuildingData, wallet: Dictionary) -> String:
 	if data == null: return "Select an item first."

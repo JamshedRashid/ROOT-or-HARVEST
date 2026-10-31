@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://Scripts/Buildings/fire_decoration_visual.gd" id="visual"]
+[node name="FireDecorationVisual" type="Node3D"]
+script = ExtResource("visual")
+effect_kind = 1
+metadata/preserve_model_proportions = true
