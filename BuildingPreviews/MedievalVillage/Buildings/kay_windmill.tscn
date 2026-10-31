@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://KayKit/buildings/blue/building_windmill_blue.gltf" id="1_2o2cb"]
+
+[node name="KayWindmill" type="Node3D" unique_id=49210883]
+metadata/preview_only = true
+metadata/proposed_building_type = "feed_mill"
+metadata/purpose = "Alternate corn-to-feed building"
+metadata/source_pack = "KayKit - curated prefab"
+
+[node name="building_windmill_blue2" type="Node3D" parent="." unique_id=1170637457 instance=ExtResource("1_2o2cb")]

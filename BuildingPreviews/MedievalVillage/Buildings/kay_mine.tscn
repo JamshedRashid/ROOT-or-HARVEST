@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://KayKit/buildings/blue/building_mine_blue.gltf" id="1_uieu7"]
+
+[node name="KayMine" type="Node3D" unique_id=1845747404]
+metadata/preview_only = true
+metadata/proposed_building_type = "mine"
+metadata/purpose = "Proposed future ore source; new gameplay required"
+metadata/source_pack = "KayKit - curated prefab"
+
+[node name="building_mine_blue2" type="Node3D" parent="." unique_id=1259419201 instance=ExtResource("1_uieu7")]

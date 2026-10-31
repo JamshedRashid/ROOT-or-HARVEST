@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://KayKit/buildings/blue/building_market_blue.gltf" id="1_3h4hn"]
+
+[node name="KayMarket" type="Node3D" unique_id=1399023858]
+metadata/preview_only = true
+metadata/proposed_building_type = "dairy_store"
+metadata/purpose = "Alternate store visual"
+metadata/source_pack = "KayKit - curated prefab"
+
+[node name="building_market_blue2" type="Node3D" parent="." unique_id=1432413679 instance=ExtResource("1_3h4hn")]

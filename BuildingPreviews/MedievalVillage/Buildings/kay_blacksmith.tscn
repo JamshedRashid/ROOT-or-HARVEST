@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://KayKit/buildings/blue/building_blacksmith_blue.gltf" id="1_3xq57"]
+
+[node name="KayBlacksmith" type="Node3D" unique_id=682562999]
+metadata/preview_only = true
+metadata/proposed_building_type = "builder_yard"
+metadata/purpose = "Builder workshop visual; no new recipes added"
+metadata/source_pack = "KayKit - curated prefab"
+
+[node name="building_blacksmith_blue2" type="Node3D" parent="." unique_id=108657116 instance=ExtResource("1_3xq57")]

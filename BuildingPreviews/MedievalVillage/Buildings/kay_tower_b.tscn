@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://KayKit/buildings/blue/building_tower_B_blue.gltf" id="1_a8w2c"]
+
+[node name="KayTowerB" type="Node3D" unique_id=719530922]
+metadata/preview_only = true
+metadata/proposed_building_type = "new_lookout"
+metadata/purpose = "Proposed decorative lookout; no combat planned"
+metadata/source_pack = "KayKit - curated prefab"
+
+[node name="building_tower_B_blue2" type="Node3D" parent="." unique_id=1779978132 instance=ExtResource("1_a8w2c")]

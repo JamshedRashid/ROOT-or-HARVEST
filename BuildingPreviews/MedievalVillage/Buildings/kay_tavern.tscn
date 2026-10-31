@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://KayKit/buildings/blue/building_tavern_blue.gltf" id="1_2mh4i"]
+
+[node name="KayTavern" type="Node3D" unique_id=949093682]
+metadata/preview_only = true
+metadata/proposed_building_type = "tea_stall"
+metadata/purpose = "Alternate tea shop visual"
+metadata/source_pack = "KayKit - curated prefab"
+
+[node name="building_tavern_blue2" type="Node3D" parent="." unique_id=706778888 instance=ExtResource("1_2mh4i")]

@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://KayKit/buildings/blue/building_watermill_blue.gltf" id="1_mf3lk"]
+
+[node name="KayWatermill" type="Node3D" unique_id=1326367428]
+metadata/preview_only = true
+metadata/proposed_building_type = "rice_mill"
+metadata/purpose = "Alternate rice mill; water placement would need later integration"
+metadata/source_pack = "KayKit - curated prefab"
+
+[node name="building_watermill_blue2" type="Node3D" parent="." unique_id=245791120 instance=ExtResource("1_mf3lk")]

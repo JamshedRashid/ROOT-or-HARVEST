@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://KayKit/buildings/blue/building_church_blue.gltf" id="1_jgsee"]
+
+[node name="KayChurch" type="Node3D" unique_id=1927759311]
+metadata/preview_only = true
+metadata/proposed_building_type = "new_community_hall"
+metadata/purpose = "Proposed social landmark; new gameplay required"
+metadata/source_pack = "KayKit - curated prefab"
+
+[node name="building_church_blue2" type="Node3D" parent="." unique_id=842000938 instance=ExtResource("1_jgsee")]

@@ -1,0 +1,152 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Kit/Wall_UnevenBrick_Window_Wide_Round.gltf" id="1_a013m"]
+[ext_resource type="PackedScene" path="res://Kit/Window_Wide_Round1.gltf" id="2_tiuuw"]
+[ext_resource type="PackedScene" path="res://Kit/Wall_UnevenBrick_Straight.gltf" id="3_cn5lw"]
+[ext_resource type="PackedScene" path="res://Kit/Wall_UnevenBrick_Door_Round.gltf" id="4_nqkmi"]
+[ext_resource type="PackedScene" path="res://Kit/DoorFrame_Round_WoodDark.gltf" id="5_qpmmt"]
+[ext_resource type="PackedScene" path="res://Kit/Door_2_Round.gltf" id="6_htti5"]
+[ext_resource type="PackedScene" path="res://Kit/Corner_Exterior_Wood.gltf" id="7_t1jqk"]
+[ext_resource type="PackedScene" path="res://Kit/Floor_WoodDark.gltf" id="8_sd75a"]
+[ext_resource type="PackedScene" path="res://Kit/Roof_RoundTiles_4x4.gltf" id="9_dp50s"]
+[ext_resource type="PackedScene" path="res://Kit/Roof_Front_Brick4.gltf" id="10_sgrf7"]
+[ext_resource type="PackedScene" path="res://Kit/Prop_Chimney.gltf" id="11_1f8am"]
+[ext_resource type="PackedScene" path="res://Kit/Prop_Vine1.gltf" id="12_kiwlc"]
+[ext_resource type="PackedScene" path="res://Kit/Prop_Crate.gltf" id="13_edf73"]
+[ext_resource type="PackedScene" path="res://Kit/Floor_UnevenBrick.gltf" id="14_vwmib"]
+
+[node name="PicklersCottage" type="Node3D" unique_id=59829729]
+metadata/preview_only = true
+metadata/proposed_building_type = "pickle_workshop"
+metadata/purpose = "Existing pickle recipes"
+metadata/source_pack = "Quaternius - custom assembly"
+
+[node name="House" type="Node3D" parent="." unique_id=316542446]
+
+[node name="@Node3D@343" type="Node3D" parent="House" unique_id=65339088]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -2)
+
+[node name="Wall_UnevenBrick_Window_Wide_Round_1164" type="Node3D" parent="House/@Node3D@343" unique_id=287128382 instance=ExtResource("1_a013m")]
+
+[node name="Window_Wide_Round1_1165" type="Node3D" parent="House/@Node3D@343" unique_id=435651513 instance=ExtResource("2_tiuuw")]
+
+[node name="@Node3D@344" type="Node3D" parent="House" unique_id=707766261]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -2)
+
+[node name="Wall_UnevenBrick_Straight_1166" type="Node3D" parent="House/@Node3D@344" unique_id=1995097392 instance=ExtResource("3_cn5lw")]
+
+[node name="@Node3D@345" type="Node3D" parent="House" unique_id=1064205242]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -2, 0, -1)
+
+[node name="Wall_UnevenBrick_Window_Wide_Round_1167" type="Node3D" parent="House/@Node3D@345" unique_id=579812448 instance=ExtResource("1_a013m")]
+
+[node name="Window_Wide_Round1_1168" type="Node3D" parent="House/@Node3D@345" unique_id=1004179419 instance=ExtResource("2_tiuuw")]
+
+[node name="@Node3D@346" type="Node3D" parent="House" unique_id=1428871659]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -2, 0, 1)
+
+[node name="Wall_UnevenBrick_Straight_1169" type="Node3D" parent="House/@Node3D@346" unique_id=1178689550 instance=ExtResource("3_cn5lw")]
+
+[node name="@Node3D@347" type="Node3D" parent="House" unique_id=212745917]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1, 0, 2)
+
+[node name="Wall_UnevenBrick_Window_Wide_Round_1170" type="Node3D" parent="House/@Node3D@347" unique_id=2020165157 instance=ExtResource("1_a013m")]
+
+[node name="Window_Wide_Round1_1171" type="Node3D" parent="House/@Node3D@347" unique_id=379845969 instance=ExtResource("2_tiuuw")]
+
+[node name="@Node3D@348" type="Node3D" parent="House" unique_id=346566823]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1, 0, 2)
+
+[node name="Wall_UnevenBrick_Door_Round_1172" type="Node3D" parent="House/@Node3D@348" unique_id=253546420 instance=ExtResource("4_nqkmi")]
+
+[node name="DoorFrame_Round_WoodDark_1173" type="Node3D" parent="House/@Node3D@348" unique_id=885810934 instance=ExtResource("5_qpmmt")]
+
+[node name="Door_2_Round_1174" type="Node3D" parent="House/@Node3D@348" unique_id=540233961 instance=ExtResource("6_htti5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.54, 0, 0)
+
+[node name="@Node3D@349" type="Node3D" parent="House" unique_id=254302040]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 2, 0, -1)
+
+[node name="Wall_UnevenBrick_Window_Wide_Round_1175" type="Node3D" parent="House/@Node3D@349" unique_id=628584320 instance=ExtResource("1_a013m")]
+
+[node name="Window_Wide_Round1_1176" type="Node3D" parent="House/@Node3D@349" unique_id=1071340014 instance=ExtResource("2_tiuuw")]
+
+[node name="@Node3D@350" type="Node3D" parent="House" unique_id=985349863]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 2, 0, 1)
+
+[node name="Wall_UnevenBrick_Straight_1177" type="Node3D" parent="House/@Node3D@350" unique_id=1336737046 instance=ExtResource("3_cn5lw")]
+
+[node name="Corner_Exterior_Wood_1178" type="Node3D" parent="House" unique_id=1858298242 instance=ExtResource("7_t1jqk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -2)
+
+[node name="Corner_Exterior_Wood_1179" type="Node3D" parent="House" unique_id=1321862870 instance=ExtResource("7_t1jqk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 2)
+
+[node name="Corner_Exterior_Wood_1180" type="Node3D" parent="House" unique_id=874722281 instance=ExtResource("7_t1jqk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -2)
+
+[node name="Corner_Exterior_Wood_1181" type="Node3D" parent="House" unique_id=2126798282 instance=ExtResource("7_t1jqk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 2)
+
+[node name="Floor_WoodDark_1182" type="Node3D" parent="House" unique_id=874643893 instance=ExtResource("8_sd75a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -1)
+
+[node name="Floor_WoodDark_1183" type="Node3D" parent="House" unique_id=195131269 instance=ExtResource("8_sd75a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 1)
+
+[node name="Floor_WoodDark_1184" type="Node3D" parent="House" unique_id=276753738 instance=ExtResource("8_sd75a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -1)
+
+[node name="Floor_WoodDark_1185" type="Node3D" parent="House" unique_id=804865797 instance=ExtResource("8_sd75a")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1)
+
+[node name="Roof_RoundTiles_4x4_1186" type="Node3D" parent="House" unique_id=1053318063 instance=ExtResource("9_dp50s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+
+[node name="Roof_Front_Brick4_1187" type="Node3D" parent="House" unique_id=1041901921 instance=ExtResource("10_sgrf7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, -2)
+
+[node name="Roof_Front_Brick4_1188" type="Node3D" parent="House" unique_id=439993796 instance=ExtResource("10_sgrf7")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 3, 2)
+
+[node name="Prop_Chimney_1189" type="Node3D" parent="." unique_id=1538126369 instance=ExtResource("11_1f8am")]
+transform = Transform3D(0.7, 0, 0, 0, 0.9, 0, 0, 0, 0.7, 1.12, 3.8, -0.88)
+
+[node name="Prop_Vine1_1190" type="Node3D" parent="." unique_id=1974439508 instance=ExtResource("12_kiwlc")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.44, 2.8, 2.14)
+
+[node name="CoveredPorch" type="Node3D" parent="." unique_id=1516126705 instance=ExtResource("9_dp50s")]
+transform = Transform3D(0.75, 0, 0, 0, 0.5, 0, 0, 0, 0.6, 3.8, 2.4, 0)
+
+[node name="Corner_Exterior_Wood_1192" type="Node3D" parent="." unique_id=1149544637 instance=ExtResource("7_t1jqk")]
+transform = Transform3D(0.7, 0, 0, 0, 0.84, 0, 0, 0, 0.7, 2.5, 0, -1)
+
+[node name="Corner_Exterior_Wood_1193" type="Node3D" parent="." unique_id=726046463 instance=ExtResource("7_t1jqk")]
+transform = Transform3D(0.7, 0, 0, 0, 0.84, 0, 0, 0, 0.7, 2.5, 0, 1)
+
+[node name="Corner_Exterior_Wood_1194" type="Node3D" parent="." unique_id=1638696431 instance=ExtResource("7_t1jqk")]
+transform = Transform3D(0.7, 0, 0, 0, 0.84, 0, 0, 0, 0.7, 5.1, 0, -1)
+
+[node name="Corner_Exterior_Wood_1195" type="Node3D" parent="." unique_id=1116594493 instance=ExtResource("7_t1jqk")]
+transform = Transform3D(0.7, 0, 0, 0, 0.84, 0, 0, 0, 0.7, 5.1, 0, 1)
+
+[node name="Prop_Crate_1196" type="Node3D" parent="." unique_id=564428737 instance=ExtResource("13_edf73")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 2.8, 0, 1)
+
+[node name="Prop_Crate_1197" type="Node3D" parent="." unique_id=2125433232 instance=ExtResource("13_edf73")]
+transform = Transform3D(0.6907957, 0, 0.29206374, 0, 0.75, 0, -0.29206374, 0, 0.6907957, 3.9, 0, 0.6)
+
+[node name="Prop_Crate_1198" type="Node3D" parent="." unique_id=1263755376 instance=ExtResource("13_edf73")]
+transform = Transform3D(0.52253, 0, 0.53801703, 0, 0.75, 0, -0.53801703, 0, 0.52253, 2.8, 0.75, 1)
+
+[node name="Prop_Crate_1199" type="Node3D" parent="." unique_id=45443639 instance=ExtResource("13_edf73")]
+transform = Transform3D(0.27176827, 0, 0.6990293, 0, 0.75, 0, -0.6990293, 0, 0.27176827, 3.9, 0.75, 0.6)
+
+[node name="Prop_Crate_1200" type="Node3D" parent="." unique_id=731419709 instance=ExtResource("13_edf73")]
+transform = Transform3D(-0.02189966, 0, 0.74968016, 0, 0.75, 0, -0.74968016, 0, -0.02189966, 2.8, 1.5, 1)
+
+[node name="Floor_UnevenBrick_1201" type="Node3D" parent="." unique_id=2097078865 instance=ExtResource("14_vwmib")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, -0.02, 3)
+
+[node name="Floor_UnevenBrick_1202" type="Node3D" parent="." unique_id=1474379648 instance=ExtResource("14_vwmib")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.02, 3)

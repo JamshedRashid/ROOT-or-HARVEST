@@ -1,0 +1,5 @@
+*.bin binary
+*.png binary
+*.jpg binary
+*.gltf text eol=lf
+*.tscn text eol=lf

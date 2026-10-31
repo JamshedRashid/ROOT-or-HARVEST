@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://KayKit/buildings/blue/building_tower_A_blue.gltf" id="1_e0fxu"]
+
+[node name="KayTowerA" type="Node3D" unique_id=163667331]
+metadata/preview_only = true
+metadata/proposed_building_type = "storehouse"
+metadata/purpose = "Alternate small storage landmark"
+metadata/source_pack = "KayKit - curated prefab"
+
+[node name="building_tower_A_blue2" type="Node3D" parent="." unique_id=251068664 instance=ExtResource("1_e0fxu")]

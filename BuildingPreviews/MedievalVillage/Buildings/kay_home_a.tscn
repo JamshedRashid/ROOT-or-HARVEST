@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://KayKit/buildings/blue/building_home_A_blue.gltf" id="1_bb5vi"]
+
+[node name="KayHomeA" type="Node3D" unique_id=1288758223]
+metadata/preview_only = true
+metadata/proposed_building_type = "farmer_home"
+metadata/purpose = "Small alternate farmer house"
+metadata/source_pack = "KayKit - curated prefab"
+
+[node name="building_home_A_blue2" type="Node3D" parent="." unique_id=1040974409 instance=ExtResource("1_bb5vi")]
