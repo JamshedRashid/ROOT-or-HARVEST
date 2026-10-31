@@ -267,19 +267,6 @@ func open_menu(name: String) -> void:
 				client.actions_body.add_child(make_button("Dairy Farmer" if chosen == "dairy" else chosen.capitalize(), func():
 					client.network.select_profession.rpc_id(1, chosen)
 					close_menu()))
-			var seen: Dictionary = {}
-			for building: Building in client.world.get_node("GridManager").occupied_positions.values():
-				if seen.has(building.get_instance_id()) or building.grid_position != client.selected_cell: continue
-				seen[building.get_instance_id()] = true
-				if not ValleyPersonalRules.allowed(building.building_data, role): continue
-				if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building): continue
-				for recipe: RecipeData in building.building_data.recipes:
-					var recipe_id := recipe.recipe_id
-					var cell := building.grid_position
-					client.actions_body.add_child(make_button("Make " + recipe.display_name, func():
-						client.request_id += 1
-						client.network.recipe.rpc_id(1, cell, recipe_id, client.request_id)
-						close_menu()))
 		"Multiplayer lobby":
 			text("Game version · " + ValleyNetwork.GAME_VERSION)
 			text(client.participants.text)
