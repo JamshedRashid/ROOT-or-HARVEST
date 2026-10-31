@@ -5,9 +5,11 @@ signal voice_reset
 signal room_updated
 signal connection_status(message: String)
 const PORT := 24777
+const CONNECT_TIMEOUT_MS := 12000
+const WORLD_LOAD_TIMEOUT_MS := 120000
 # Bump when wire rules change, independently of save formats.
 const PROTOCOL := "friends-valley-2-opus1"
-const GAME_VERSION := "2026.10.31.7"
+const GAME_VERSION := "2026.10.31.8"
 var voice_arrivals := 0
 var voice_unmatched := 0
 var game_version_tag := GAME_VERSION
@@ -39,6 +41,7 @@ var automated_test := false
 var connection_address := ""
 var connection_port := PORT
 var connection_deadline := 0
+var preparing_world := false
 
 var valley_room_requests: ValleyRoomRequests = ValleyRoomRequests.new(self)
 var valley_job_requests: ValleyJobRequests = ValleyJobRequests.new(self)
@@ -70,9 +73,10 @@ func connect_to_server(address: String, port: int, player_name: String, room_cod
 	requested_capacity = capacity
 	creating = create
 	denied = ""
+	preparing_world = false
 	connection_address = address.strip_edges()
 	connection_port = port
-	connection_deadline = Time.get_ticks_msec() + 12000
+	connection_deadline = Time.get_ticks_msec() + CONNECT_TIMEOUT_MS
 	if identity_token.is_empty():
 		var config := ConfigFile.new()
 		var identity_error := config.load("user://valley_identity.cfg")
@@ -129,6 +133,7 @@ func request_room(player_name: String, code: String, create: bool, capacity: int
 @rpc("authority", "call_remote", "reliable")
 func room_reply(ok: bool, message: String, code: String) -> void:
 	connection_deadline = 0
+	preparing_world = false
 	if server_mode: return
 	denied = "" if ok else message
 	if ok: local_room = code
@@ -203,9 +208,9 @@ func players_snapshot(code: String, capacity: int, players: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if not server_mode:
 		if connection_deadline > 0 and Time.get_ticks_msec() > connection_deadline and local_room.is_empty():
-			connection_deadline = 0
+			var message := "The host is taking too long to prepare this village. Your saved village is unchanged; check the host and retry." if preparing_world else "Host unavailable. Keep the host game open on the same Wi-Fi, check the address, then try again."
 			close()
-			connection_status.emit("Host unavailable. Keep the host game open on the same Wi-Fi, check the address, then try again.")
+			connection_status.emit(message)
 		return
 	tick += delta
 	snapshot_tick += delta
@@ -218,6 +223,8 @@ func _process(delta: float) -> void:
 	if snapshot_tick >= 2.0: snapshot_tick = 0
 
 func close() -> void:
+	connection_deadline = 0
+	preparing_world = false
 	voice_reset.emit()
 	if server_mode:
 		for code: String in rooms:
@@ -585,8 +592,16 @@ func receive_protocol_message(sender: int, data: Dictionary) -> void:
 		multiplayer.send_bytes(var_to_bytes({"kind":"hello_reply","ok":compatible,"message":message}),sender,MultiplayerPeer.TRANSFER_MODE_RELIABLE,0)
 	elif sender == 1 and data.get("kind") == "hello_reply" and local_room.is_empty():
 		if data.get("ok", false) == true:
+			begin_world_load()
 			request_room.rpc_id(1, local_name, requested_room, creating, requested_capacity, identity_token, protocol_version)
 		else:
 			connection_deadline = 0
 			denied = str(data.get("message", "Game version mismatch. Install the same manual ZIP."))
 			connection_status.emit(denied)
+
+func begin_world_load() -> void:
+	# A reachable host can spend several frames restoring/importing a large save.
+	# Give this phase its own budget instead of expiring the connection timer.
+	preparing_world = true
+	connection_deadline = Time.get_ticks_msec() + WORLD_LOAD_TIMEOUT_MS
+	connection_status.emit("Host connected. Preparing your village; please wait…")
