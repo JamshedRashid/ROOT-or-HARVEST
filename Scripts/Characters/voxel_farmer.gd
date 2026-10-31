@@ -107,8 +107,7 @@ func _ready() -> void:
 		box(milk_pail, Vector3(side * 0.23, 0.37, 0), Vector3(0.025, 0.32, 0.025), "7a8e8c")
 	box(milk_pail, Vector3(0, 0.52, 0), Vector3(0.48, 0.025, 0.025), "7a8e8c")
 	axe = pivot(right_elbow, Vector3(0, -0.35, 0.1))
-	box(axe, Vector3(0, -0.1, 0), Vector3(0.07, 0.6, 0.07), "805835")
-	box(axe, Vector3(0.12, 0.2, 0), Vector3(0.3, 0.22, 0.08), "a9babc")
+	axe.add_child(preload("res://Scenes/Visuals/KayKitWoodcutterAxe.tscn").instantiate())
 	logs = pivot(rig, Vector3(0, 1.1, 0.5))
 	for i: int in range(3):
 		box(logs, Vector3((i - 1) * 0.18, 0, 0), Vector3(0.16, 0.16, 0.75), "976e45")
