@@ -54,6 +54,7 @@ func initialize() -> void:
 	sky.process_mode = Sky.PROCESS_MODE_REALTIME
 	sky_material=ShaderMaterial.new()
 	sky_material.shader=load("res://Assets/Shaders/valley_sky.gdshader")
+	preload("res://Scripts/World/sky_cloud_library.gd").configure(sky_material,weather_round,quality)
 	sky.sky_material=sky_material
 	holder.environment.sky=sky
 	holder.environment.background_mode=Environment.BG_SKY
@@ -301,6 +302,7 @@ func visuals(delta: float) -> void:
 	for leaves: ShaderMaterial in terrain.foliage:
 		leaves.set_shader_parameter("clock",elapsed)
 		leaves.set_shader_parameter("wind",0.3+rain*1.7)
+	preload("res://Scripts/World/sky_cloud_library.gd").configure(sky_material,weather_round,quality)
 	sky_material.set_shader_parameter("daytime",cycle.day_fraction)
 	sky_material.set_shader_parameter("clock",elapsed)
 	sky_material.set_shader_parameter("cloud_cover",cloud)
