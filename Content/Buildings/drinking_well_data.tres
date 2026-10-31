@@ -1,12 +1,14 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 [ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="script"]
 [ext_resource type="PackedScene" path="res://Scenes/Buildings/DrinkingWell.tscn" id="scene"]
-[ext_resource type="Texture2D" path="res://Assets/Icons/water_drop.svg" id="icon"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/drinking_well.png" id="icon"]
+[ext_resource type="PackedScene" path="res://Scenes/Visuals/KayKitWell.tscn" id="visual"]
 [resource]
 script = ExtResource("script")
 display_name = "Drinking Well"
 building_type = "drinking_well"
 building_scene = ExtResource("scene")
+visual_scene = ExtResource("visual")
 icon = ExtResource("icon")
 build_cost = 100
 resource_costs = {"wood": 3}

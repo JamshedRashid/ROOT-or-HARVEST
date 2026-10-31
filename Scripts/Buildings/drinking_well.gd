@@ -2,6 +2,9 @@ extends Building
 class_name DrinkingWell
 
 func _ready() -> void:
+	if building_data.visual_scene != null:
+		add_child(building_data.visual_scene.instantiate())
+		return
 	# Village masonry well, bamboo supports and a shaded hand pulley.
 	var stone := Color("b7aa87")
 	for index in range(12):

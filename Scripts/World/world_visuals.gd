@@ -35,6 +35,12 @@ static func resize(building: Building) -> void:
 	if not found or bounds.size.y<1.0: return
 	var grid: GridManager=building.get_parent().get_node("GridManager")
 	var factor=Vector3(minf(1.2,building.base_footprint.x*grid.cell_size*0.92/maxf(0.1,bounds.size.x)),maxf(1.0,target/bounds.size.y),minf(1.2,building.base_footprint.y*grid.cell_size*0.92/maxf(0.1,bounds.size.z)))
+	# Selected authored models are already fitted to their saved grid footprint.
+	# Preserve their scale; the wrapper below still grounds them on the terrain.
+	for visual: Node3D in visuals:
+		if bool(visual.get_meta("preserve_model_proportions",false)):
+			factor = Vector3.ONE
+			break
 	var wrapper=Node3D.new()
 	wrapper.name="WorldScaleVisual"
 	building.add_child(wrapper)

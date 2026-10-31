@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://Assets/Models/KayKitVillage/building_windmill_blue.gltf" id="model"]
+[ext_resource type="Script" path="res://Scripts/Buildings/kaykit_windmill_visual.gd" id="script"]
+
+[node name="KayKitWindmillVisual" type="Node3D"]
+script = ExtResource("script")
+metadata/preserve_model_proportions = true
+
+[node name="Model" parent="." instance=ExtResource("model")]
+scale = Vector3(4.5,4.5,4.5)
