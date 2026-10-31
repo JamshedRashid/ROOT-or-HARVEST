@@ -17,6 +17,7 @@ var left_knee: Node3D
 var right_knee: Node3D
 var bundle: Node3D
 var milk_pail: Node3D
+var water_pail: Node3D
 var sickle: Node3D
 var stool: Node3D
 var hammer: Node3D
@@ -106,11 +107,14 @@ func _ready() -> void:
 	for side: float in [-1.0, 1.0]:
 		box(milk_pail, Vector3(side * 0.23, 0.37, 0), Vector3(0.025, 0.32, 0.025), "7a8e8c")
 	box(milk_pail, Vector3(0, 0.52, 0), Vector3(0.48, 0.025, 0.025), "7a8e8c")
+	water_pail = pivot(right_elbow, Vector3(0,-0.35,0.15))
+	water_pail.name = "WaterPail"
+	water_pail.hide()
+	water_pail.add_child(preload("res://Scripts/Characters/resource_bits_visuals.gd").bucket(false))
 	axe = pivot(right_elbow, Vector3(0, -0.35, 0.1))
 	axe.add_child(preload("res://Scenes/Visuals/KayKitWoodcutterAxe.tscn").instantiate())
 	logs = pivot(rig, Vector3(0, 1.1, 0.5))
-	for i: int in range(3):
-		box(logs, Vector3((i - 1) * 0.18, 0, 0), Vector3(0.16, 0.16, 0.75), "976e45")
+	logs.add_child(preload("res://Scripts/Characters/resource_bits_visuals.gd").cargo("wood",3,get_instance_id()))
 	rope_coil = pivot(rig, Vector3(0, 1.1, 0.5))
 	for i: int in range(4):
 		var coil := MeshInstance3D.new()
@@ -160,7 +164,15 @@ func pose(state: String, dt: float, progress: float, cargo: Dictionary) -> void:
 	left_elbow.rotation.x = -0.25
 	right_elbow.rotation.x = -0.25
 	bundle.visible = cargo.has("wheat") or cargo.has("sugarcane")
-	logs.visible = cargo.has("wood")
+	logs.visible = int(cargo.get("wood",0)) > 0 or int(cargo.get("oak_wood",0)) > 0
+	if logs.visible:
+		var id := "wood" if int(cargo.get("wood",0)) > 0 else "oak_wood"
+		var key := id+str(mini(2,int(cargo[id])))
+		if str(logs.get_meta("cargo_key","")) != key:
+			for child: Node in logs.get_children(): logs.remove_child(child); child.queue_free()
+			logs.add_child(preload("res://Scripts/Characters/resource_bits_visuals.gd").cargo(id,int(cargo[id]),get_instance_id()))
+			logs.set_meta("cargo_key",key)
+	water_pail.hide()
 	rope_coil.visible = cargo.has("rope")
 	axe.visible = role == "woodcutter" and not loaded and state != "RESTING"
 	milk_pail.visible = (cargo.has("milk") or cargo.has("goat_milk")) or state == "MILKING"

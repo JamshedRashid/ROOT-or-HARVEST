@@ -10,7 +10,7 @@ var mouse_look_lock := false
 var cursor_released := false
 var temporary_mouse_lock := false
 var inventory_view: Node
-var held_resource: Sprite3D
+var held_resource: Node3D
 var held_id := ""
 var swing := 0.0
 
@@ -456,24 +456,32 @@ func update_equipment() -> void:
  avatar.stool.hide()
  avatar.hammer.hide()
  avatar.milk_pail.hide()
+ avatar.water_pail.hide()
  avatar.fishing_rod.hide()
  var id: String = inventory_view.selected_item() if is_instance_valid(inventory_view) else ""
- if id != held_id:
-  held_id = id
+ var key := id+str(preload("res://Scripts/Characters/resource_bits_visuals.gd").variant(int(ui.inventory.resources.get("wood",0)))) if id == "wood" else id
+ if key != held_id:
+  held_id = key
   if is_instance_valid(held_resource):
    held_resource.get_parent().remove_child(held_resource)
    held_resource.queue_free()
    held_resource = null
   var item: ItemData = ui.catalog.item_for(id)
   if item != null and item.icon != null:
-   held_resource = Sprite3D.new()
-   held_resource.texture = item.icon
-   held_resource.pixel_size = 0.45 / maxf(1, item.icon.get_width())
+   if preload("res://Scripts/Characters/resource_bits_visuals.gd").supported(id):
+    held_resource = preload("res://Scripts/Characters/resource_bits_visuals.gd").held(id,int(ui.inventory.resources.get("wood",0)))
+   else:
+    var sprite := Sprite3D.new()
+    sprite.texture = item.icon
+    sprite.pixel_size = 0.45 / maxf(1,item.icon.get_width())
+    held_resource = sprite
+   held_resource.set_meta("item",id)
    avatar.right_arm.add_child(held_resource)
  if is_instance_valid(held_resource):
-  var hand: Node3D = first_person_arm if view == View.FIRST_PERSON and is_instance_valid(first_person_arm) else avatar.right_arm
+  var hand: Node3D = first_person_arm if view == View.FIRST_PERSON and is_instance_valid(first_person_arm) else avatar.right_arm if held_resource is Sprite3D else avatar.right_elbow
   if held_resource.get_parent() != hand: held_resource.reparent(hand, false)
-  held_resource.position = Vector3(0, -0.7, 0.2)
+  held_resource.position = Vector3(0, -0.7, 0.2) if hand == first_person_arm or held_resource is Sprite3D else Vector3(0,-0.4,0.2)
+  held_resource.rotation.z = PI if hand == first_person_arm and not held_resource is Sprite3D else 0.0
  if is_instance_valid(first_person_arm): first_person_arm.rotation.x = -1.05 - sin(swing * 12) * 0.15
 
 func _exit_tree() -> void:

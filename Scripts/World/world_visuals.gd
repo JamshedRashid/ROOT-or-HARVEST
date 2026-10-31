@@ -60,7 +60,11 @@ static func storage(building: StorageBuilding) -> void:
 	var stage=storage_stage(building)
 	var existing=building.get_node_or_null("VisibleStock")
 	if existing!=null: existing.visible=building.is_operational()
-	if int(building.get_meta("fill_stage",-1))==stage: return
+	var inventory: Node = building.get_parent().get_node("Inventory")
+	var signature := str(stage)
+	if building.building_data.storage_category == "wood": signature += str(inventory.resources)
+	if str(building.get_meta("fill_signature","")) == signature: return
+	building.set_meta("fill_signature",signature)
 	building.set_meta("fill_stage",stage)
 	var old=building.get_node_or_null("VisibleStock")
 	if old!=null: building.remove_child(old); old.queue_free()
@@ -73,6 +77,11 @@ static func storage(building: StorageBuilding) -> void:
 		# Exterior grain sight-glass: visible without entering the opaque silo.
 		FarmVisuals.box(root,Vector3(0,y+2.3,1.25),Vector3(0.7,4.4,0.12),Color("353e3e"))
 		if stage>0: FarmVisuals.box(root,Vector3(0,y+stage*0.52,1.34),Vector3(0.55,stage*1.04,0.14),Color("dcb76b"))
+	elif kind == "wood":
+		var other_amount := 0
+		for id: String in inventory.resources:
+			if id not in ["wood","oak_wood"] and inventory.storage_kind(id) == "wood": other_amount += maxi(0,int(inventory.resources[id]))
+		preload("res://Scripts/Characters/resource_bits_visuals.gd").fill_woodshed(root,inventory.resources,stage,y,building.grid_position.x*997+building.grid_position.y,other_amount)
 	else:
 		for row in range(stage):
 			for column in range(3):

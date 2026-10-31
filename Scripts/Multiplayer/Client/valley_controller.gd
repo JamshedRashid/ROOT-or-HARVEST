@@ -157,13 +157,15 @@ func render(delta: float) -> void:
 			var active_arm: Node3D = avatar.left_arm if bool(person.get("offhand", false)) else avatar.right_arm
 			active_arm.rotation.x = -1.1 + sin(action * 18) * 0.7
 		var equipped: String = person.get("equipped", "")
+		var account: Dictionary = client.network.latest.get("world",{}).get("valley",{}).get("accounts",{}).get(str(person.get("identity","")),{})
+		avatar.set_meta("resource_visual_seed",str(person.get("identity",id)).hash()+int(account.get("inventory",{}).get("wood",0)))
 		show_tools(avatar, equipped)
 		var hand: Node3D = avatar.left_elbow if bool(person.get("offhand", false)) else avatar.right_elbow
 		for model: Node3D in [avatar.axe, avatar.sickle, avatar.hammer, avatar.fishing_rod, avatar.get_meta("hoe")]:
 			if model.get_parent() != hand: model.reparent(hand, false)
 		if equipped in ["tool:pail", "tool:watering"]:
-			if avatar.milk_pail.get_parent() != hand: avatar.milk_pail.reparent(hand, false)
-			avatar.milk_pail.position = Vector3(0, -0.5, 0.15)
+			if avatar.water_pail.get_parent() != hand: avatar.water_pail.reparent(hand, false)
+			avatar.water_pail.position = Vector3(0, -0.35, 0.15)
 		var resource: Node = avatar.get_meta("equipped_resource") if avatar.has_meta("equipped_resource") else null
 		if is_instance_valid(resource) and resource.get_parent() != hand:
 			resource.reparent(hand, false)
@@ -188,10 +190,12 @@ func show_tools(avatar: VoxelFarmer, id: String) -> void:
 		avatar.set_meta("hoe", hoe)
 	hoe.visible = id == "tool:hoe"
 	avatar.hammer.visible = id == "tool:hammer"
-	avatar.milk_pail.visible = id in ["tool:pail", "tool:watering"]
+	avatar.milk_pail.hide()
+	avatar.water_pail.visible = id in ["tool:pail", "tool:watering"]
 	avatar.fishing_rod.visible = id == "tool:rod"
 	var previous: Node = avatar.get_meta("equipped_resource") if avatar.has_meta("equipped_resource") else null
-	if is_instance_valid(previous) and str(previous.get_meta("item", "")) != id:
+	var variant := preload("res://Scripts/Characters/resource_bits_visuals.gd").variant(int(avatar.get_meta("resource_visual_seed",0))) if id == "wood" else 0
+	if is_instance_valid(previous) and (str(previous.get_meta("item", "")) != id or int(previous.get_meta("variant",0)) != variant):
 		# Clear the owner reference before disposal; render() reads it this frame.
 		avatar.remove_meta("equipped_resource")
 		previous.get_parent().remove_child(previous)
@@ -200,16 +204,19 @@ func show_tools(avatar: VoxelFarmer, id: String) -> void:
 	if not is_instance_valid(previous) and not id.is_empty() and not id.begins_with("tool:"):
 		var item: ItemData = client.world.get_node("BuildingPlacement").catalog.item_for(id)
 		if item != null:
-			var sprite := Sprite3D.new()
-			sprite.name = "EquippedResource"
-			sprite.texture = item.icon
-			sprite.pixel_size = 0.45 / maxf(1, item.icon.get_width())
-			sprite.position = Vector3(0, -0.7, 0.2)
-			sprite.set_meta("item", id)
-			avatar.right_arm.add_child(sprite)
-			avatar.set_meta("equipped_resource", sprite)
-			# Lookup stays on the avatar while geometry follows the hand.
-			sprite.name = "EquippedResource"
+			var resource: Node3D
+			if preload("res://Scripts/Characters/resource_bits_visuals.gd").supported(id):
+				resource = preload("res://Scripts/Characters/resource_bits_visuals.gd").held(id,int(avatar.get_meta("resource_visual_seed",0)))
+			else:
+				var sprite := Sprite3D.new()
+				sprite.texture = item.icon
+				sprite.pixel_size = 0.45 / maxf(1,item.icon.get_width())
+				resource = sprite
+			resource.name = "EquippedResource"
+			resource.position = Vector3(0,-0.4,0.2)
+			resource.set_meta("item",id)
+			avatar.right_elbow.add_child(resource)
+			avatar.set_meta("equipped_resource",resource)
 
 func update_camera(avatar: VoxelFarmer, motion: Dictionary, delta: float, equipped: String) -> void:
 	var camera: Camera3D = client.world.get_node("CameraPivot/MainCamera")
@@ -256,20 +263,26 @@ func update_camera(avatar: VoxelFarmer, motion: Dictionary, delta: float, equipp
 	left_arm.visible = client.camera_mode == 1 and offhand and not equipped.is_empty()
 	client.first_person_arm.position = Vector3(0.6 + sin(bob_phase) * 0.015, -1.05 + bob - sin(swing * 12) * 0.12, -0.3)
 	left_arm.position = Vector3(-0.6, -1.05 + bob, -0.3)
-	if equipped != held_id or (not equipped.is_empty() and not is_instance_valid(held)):
-		held_id = equipped
+	var visual_key := equipped+str(preload("res://Scripts/Characters/resource_bits_visuals.gd").variant(int(avatar.get_meta("resource_visual_seed",0)))) if equipped == "wood" else equipped
+	if visual_key != held_id or (not equipped.is_empty() and not is_instance_valid(held)):
+		held_id = visual_key
 		if is_instance_valid(held):
 			var old_hand_item := held
 			held = null
 			old_hand_item.get_parent().remove_child(old_hand_item)
 			old_hand_item.queue_free()
-		var source: Node3D = avatar.axe if equipped == "tool:axe" else avatar.hammer if equipped == "tool:hammer" else avatar.get_meta("hoe", null) if equipped == "tool:hoe" else avatar.sickle if equipped == "tool:sickle" else avatar.milk_pail if equipped in ["tool:pail", "tool:watering"] else avatar.fishing_rod if equipped == "tool:rod" else null
+		var source: Node3D = avatar.axe if equipped == "tool:axe" else avatar.hammer if equipped == "tool:hammer" else avatar.get_meta("hoe", null) if equipped == "tool:hoe" else avatar.sickle if equipped == "tool:sickle" else avatar.water_pail if equipped in ["tool:pail", "tool:watering"] else avatar.fishing_rod if equipped == "tool:rod" else null
 		if source != null:
 			held = source.duplicate()
 			held.position = Vector3(0.03, -0.8, 0.1)
 			held.rotation.z = PI
 			client.first_person_arm.add_child(held)
 			held.show()
+		elif preload("res://Scripts/Characters/resource_bits_visuals.gd").supported(equipped):
+			held = preload("res://Scripts/Characters/resource_bits_visuals.gd").held(equipped,int(avatar.get_meta("resource_visual_seed",0)))
+			client.first_person_arm.add_child(held)
+			held.position = Vector3(0,-0.7,0.1)
+			held.rotation.z = PI
 		elif not equipped.is_empty():
 			var item: ItemData = client.world.get_node("BuildingPlacement").catalog.item_for(equipped)
 			if item != null:

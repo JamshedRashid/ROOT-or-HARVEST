@@ -7,7 +7,7 @@ var well: Building
 var phase := ""
 var remaining := 0.0
 var path: Array[Vector2i] = []
-var bucket: MeshInstance3D
+var bucket: Node3D
 
 func _init(owner: Node3D) -> void:
 	worker = owner
@@ -97,7 +97,9 @@ func step(delta: float) -> void:
 	worker.status.text = "Carrying drinking water to animals" if carrying else "Fetching drinking water from well"
 	worker.home.home_label.text = "Dairy keeper · Delivering drinking water"
 	if not is_instance_valid(bucket):
-		bucket = FarmVisuals.box(worker, Vector3(0.6, 0.85, 0.5), Vector3(0.4, 0.45, 0.4), Color("568aa0"))
+		bucket = preload("res://Scripts/Characters/resource_bits_visuals.gd").bucket(true)
+		worker.avatar.right_elbow.add_child(bucket)
+		bucket.position = Vector3(0,-0.35,0.15)
 	bucket.visible = carrying
 	if phase in ["TO_WELL", "TO_ANIMALS"]:
 		var destination: Building = animal if carrying else well
