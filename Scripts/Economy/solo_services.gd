@@ -73,7 +73,8 @@ func quote(id: String) -> Dictionary:
 
 func destination(id: String) -> Vector2i:
  if id == "dock":
-  return work.grid.world_to_grid(boat.home_position - Vector3(8, 0, 0))
+  var ground: MeshInstance3D = get_parent().get_node("Ground")
+  return work.grid.world_to_grid(Vector3(ground.global_position.x+ground.mesh.size.x/2.0-2.0,work.height(),ground.global_position.z+TradeBoat.DOCK_Z))
  var home := yard()
  return home.entrance_cell() if home != null else Vector2i(-1, -1)
 
@@ -137,7 +138,7 @@ func refresh_panel() -> void:
  status.text += ("Builder working: %s · %ss remaining" % [str(job.id).capitalize(), ceili(maxf(0, float(job.duration) - float(job.elapsed)))]) if busy() else "Timber comes from the woodcutter; rope comes from farmer-grown jute. Equipment improves worker walking speed by 25%."
  for id: String in project_buttons:
   var offer := quote(id)
-  var caption := "Dock level %s · Faster loading" % (boat.dock_level + 1) if id == "dock" else "Boat repair" if id == "repair" else id.capitalize() + " equipment"
+  var caption := "Boat level %s · %s goods · %ss trip" % [boat.dock_level+1,(boat.dock_level+1)*10,60-boat.dock_level*10] if id == "dock" else "Boat repair" if id == "repair" else id.capitalize() + " equipment"
   project_buttons[id].clip_text = true
   project_buttons[id].add_theme_font_size_override("font_size", 10 if size.x < 620 and ui.solo_retro else 12 if ui.solo_retro else 14)
   project_buttons[id].text = ("%s" + String.chr(10) + "$%s · %s wood%s") % [caption, offer.money, offer.resources.get("wood", 0), " · %s rope" % offer.resources.get("rope") if offer.resources.has("rope") else ""]

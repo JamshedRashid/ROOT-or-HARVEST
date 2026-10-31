@@ -308,8 +308,11 @@ func personal_upgrade(option: String, request_id: int) -> void:
 	if request_id <= int(person.last_request): return
 	person.last_request = request_id
 	var economy: ValleyEconomy = room.world.get_node("ValleyEconomy")
+	if option == "dock":
+		ctx.action_reply.rpc_id(sender,preload("res://Scripts/Economy/boat_upgrade.gd").purchase(room.world,person))
+		ctx.publish_world(code)
+		return
 	var bought := economy.purchase_upgrade(person.identity, option)
 	if bought: economy.prepare_personal_boat(person.identity)
 	ctx.action_reply.rpc_id(sender, "Personal upgrade bought from your earnings · Village bank pays no equipment cost." if bought else "Check your personal earnings, upgrade limits and finish your current job.")
 	ctx.publish_world(code)
-

@@ -24,6 +24,7 @@ var pulse := 0.0
 var compact := false
 var heading: Label
 var close_button: Button
+var boat_upgrade: Button
 
 func _ready() -> void:
 	add_theme_stylebox_override("panel", ui.style(Color("8bcede"), 24, Color("467d9a")))
@@ -46,6 +47,8 @@ func _ready() -> void:
 	trip = ui.label("", 14)
 	trip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(trip)
+	boat_upgrade = ui.button("Upgrade boat",upgrade_boat)
+	body.add_child(boat_upgrade)
 	body_row = HBoxContainer.new()
 	body_row.add_theme_constant_override("separation", 18)
 	body_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -152,6 +155,13 @@ func close() -> void:
 	ui.inspector.refresh()
 	ui.selection_actions.refresh()
 
+func upgrade_boat() -> void:
+	if valley_client != null:
+		valley_client.request_id += 1
+		valley_client.network.personal_upgrade.rpc_id(1,"dock",valley_client.request_id)
+	else:
+		ui.get_parent().get_node("SoloServices").open_projects()
+
 func refresh() -> void:
 	var viewport := get_viewport().get_visible_rect().size
 	position = Vector2(16, 16)
@@ -205,6 +215,9 @@ func refresh() -> void:
 	size = Vector2(viewport.x - 32, viewport.y - 32)
 	set_deferred("size", Vector2(viewport.x - 32, viewport.y - 32))
 	var boat: TradeBoat = ui.get_parent().get_node("TradeBoat")
+	boat_upgrade.visible = boat.dock_level < 3
+	boat_upgrade.disabled = boat.state != "IDLE"
+	boat_upgrade.text = "Upgrade to level %s · %s goods · %ss trip%s" % [boat.dock_level+1,(boat.dock_level+1)*10,60-boat.dock_level*10," · $%s" % (450*boat.dock_level) if valley_client != null else " · Builder project"]
 	trip.text = boat.status_text()
 	if valley_client != null:
 		trip.text += " · Your wallet $%s · Your goods, one shared boat" % valley_client.game_interface.own().get("money", 0)
@@ -227,9 +240,7 @@ func refresh() -> void:
 	picture.texture = selected.icon
 	quantity_label.text = "×%s · %s available" % [amount, stock]
 	profit.text = "$%s" % ((selected.sell_price if valley_client != null else boat.quoted_price(selected, ui.trade_offer)) * amount)
-	var equipment := maxi(0, (boat.personal_cargo_limit - 10) / 5) if boat.personal_cargo_limit > 0 else 0
-	var speed := (1.0 + equipment * 0.2) * (0.8 if boat.hull_condition < 40 else 1.0)
-	var seconds := TradeBoat.LOAD_TIME / boat.dock_level + 2 * TradeBoat.TRAVEL_DISTANCE / (TradeBoat.TRAVEL_SPEED * speed) + TradeBoat.MARKET_TIME
+	var seconds := boat.round_trip_seconds()
 	travel.text = ("Trip: " if valley_client != null else "◷ ") + BuildingEffects.timer(seconds)
 	sell.text = "Sell %s" % amount
 	sell.disabled = amount <= 0 or boat.state != "IDLE" or (not ui.save_manager.authoritative if valley_client == null else not valley_client.session_active() or Time.get_ticks_msec() < pending_until)

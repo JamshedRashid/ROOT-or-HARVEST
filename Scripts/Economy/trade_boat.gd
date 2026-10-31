@@ -9,7 +9,11 @@ const DOCK_Z := 14.0
 const LEGACY_ROUTE_DISTANCE := 1814.0
 const TRAVEL_TIME := 14.5
 const TRAVEL_DISTANCE := TRAVEL_TIME * TRAVEL_SPEED
-const MOTION_VERSION := 4
+const MOTION_VERSION := 5
+const DOCK_LENGTH := 30.0
+const DOCK_HALF_WIDTH := 1.5
+var dock_deck: Node3D
+var boat_model: Node3D
 var leg_distance: float = TRAVEL_DISTANCE
 var river_passage: Node3D
 const MARKET_TIME := 5.0
@@ -71,17 +75,30 @@ func build_river() -> void:
 	var ripple_instances := MultiMeshInstance3D.new()
 	ripple_instances.multimesh = ripples
 	add_child(ripple_instances)
-	home_position = river_center + Vector3(0, 0.17, DOCK_Z)
+	home_position = Vector3(edge + DOCK_LENGTH - 2.0, water_y + 0.17, river_center.z + DOCK_Z - 3.1)
 	# The boat turns only beneath opaque river cover, even in a wide town view.
 	destination = route_position(TRAVEL_DISTANCE)
 	build_river_passage()
-	for z in range(8):
-		FarmVisuals.box(self, Vector3(edge + 2.6, water_y + 0.42, home_position.z - 1.2 + z * 0.34), Vector3(4.4, 0.14, 0.29), Color("a37a4a"))
-	for x: float in [edge + 1.2, edge + 4.5]:
-		for z: float in [home_position.z - 1, home_position.z + 1]:
-			FarmVisuals.box(self, Vector3(x, water_y + 0.3, z), Vector3(0.16, 1.1, 0.16), Color("765639"))
+	dock_deck = Node3D.new()
+	dock_deck.name = "WoodenDock"
+	add_child(dock_deck)
+	for section in range(5):
+		var deck: Node3D = load("res://Assets/LoafbrrAssets/WoodenDockSet/scenes/DockSet/Floor/floor_dock.tscn").instantiate()
+		dock_deck.add_child(deck)
+		deck.set_meta("trade_landing",section == 4)
+		deck.rotation.y = PI / 2.0
+		deck.scale = Vector3(1.5,1.0,1.5)
+		deck.position = Vector3(edge + 3.0 + section*6.0, water_y + 0.05, river_center.z + DOCK_Z)
+	# Join overlapping modular ends with a solid cross-board, avoiding visible gaps.
+	for seam in range(1,5):
+		FarmVisuals.box(dock_deck,Vector3(edge+seam*6.0,water_y+0.065,river_center.z+DOCK_Z),Vector3(0.8,0.08,3.0),Color("806e59"))
+	for x in range(0,6):
+		for side in [-1,1]:
+			var post: Node3D = load("res://Assets/LoafbrrAssets/WoodenDockSet/scenes/DockSet/props/post.tscn").instantiate()
+			dock_deck.add_child(post)
+			post.position = Vector3(edge+0.3+x*5.8,water_y-2.1,river_center.z+DOCK_Z+side*1.4)
 	dock_label = Label3D.new()
-	dock_label.position = Vector3(edge + 2, water_y + 3.4, home_position.z)
+	dock_label.position = Vector3(edge + DOCK_LENGTH - 3, water_y + 3.4, river_center.z + DOCK_Z)
 	dock_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	dock_label.pixel_size = 0.009
 	dock_label.font_size = 36
@@ -107,37 +124,6 @@ func build_river_passage() -> void:
 func build_boat() -> void:
 	vessel = Node3D.new()
 	add_child(vessel)
-	# Raised tapered bow/stern and a curved, narrow country-boat hull.
-	var sections := [Vector3(-3.6, 0.14, 1.4), Vector3(-2.7, 0.75, 0.85), Vector3(-1.4, 1.05, 0.72), Vector3(1.4, 1.05, 0.72), Vector3(2.7, 0.75, 0.85), Vector3(3.6, 0.14, 1.4)]
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(sections.size() - 1):
-		var a: Vector3 = sections[i]
-		var b: Vector3 = sections[i + 1]
-		for side: int in [-1, 1]:
-			var vertices := [Vector3(side * a.y, a.z, a.x), Vector3(side * a.y * 0.55, 0.07 + abs(a.x) * 0.06, a.x), Vector3(side * b.y * 0.55, 0.07 + abs(b.x) * 0.06, b.x), Vector3(side * b.y, b.z, b.x)]
-			for j in [0, 1, 2, 0, 2, 3]:
-				surface.add_vertex(vertices[j])
-	surface.generate_normals()
-	var hull := MeshInstance3D.new()
-	hull.mesh = surface.commit()
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color("725035")
-	wood.cull_mode = BaseMaterial3D.CULL_DISABLED
-	hull.material_override = wood
-	vessel.add_child(hull)
-	for i in range(15):
-		var z := -2.6 + i * 0.37
-		var width := 1.95 - maxf(0, absf(z) - 1.4) * 0.6
-		FarmVisuals.box(vessel, Vector3(0, 0.43, z), Vector3(width, 0.13, 0.32), Color("a77748") if i % 2 else Color("b68b57"))
-	for i in range(sections.size() - 1):
-		var a: Vector3 = sections[i]
-		var b: Vector3 = sections[i + 1]
-		for side: int in [-1, 1]:
-			var start := Vector3(side * a.y, a.z, a.x)
-			var end := Vector3(side * b.y, b.z, b.x)
-			var rim := FarmVisuals.box(vessel, (start + end) / 2, Vector3(0.10, 0.10, start.distance_to(end)), Color("bb915a"))
-			rim.look_at(end)
 	boatman = VoxelFarmer.new()
 	boatman.role = "trader"
 	vessel.add_child(boatman)
@@ -165,19 +151,23 @@ func build_boat() -> void:
 		FarmVisuals.box(wake, Vector3(x, 0.02, 2.9), Vector3(0.07, 0.02, 1.6), Color("bfdae0"))
 
 func capacity() -> int:
-	return CAPACITY
+	return CAPACITY * boat_level()
+
+func boat_level() -> int:
+	return clampi(maxi(dock_level,1+maxi(0,(personal_cargo_limit-10)/5)),1,3)
+
+func round_trip_seconds() -> float:
+	return 60.0 - (boat_level()-1)*10.0
 
 func duration() -> float:
-	var equipment_level := maxi(0, (personal_cargo_limit - 10) / 5) if personal_cargo_limit > 0 else 0
-	var speed_factor := (1.0 + equipment_level * 0.2) * (0.8 if hull_condition < 40 else 1.0)
-	return LOAD_TIME / dock_level if state == "LOADING" else leg_distance / (TRAVEL_SPEED * speed_factor) if state in ["OUTBOUND", "RETURNING"] else MARKET_TIME if state == "SELLING" else 0.0
+	return LOAD_TIME if state == "LOADING" else (round_trip_seconds()-LOAD_TIME-MARKET_TIME)/2.0 if state in ["OUTBOUND","RETURNING"] else MARKET_TIME if state == "SELLING" else 0.0
 
 func route_position(distance: float) -> Vector3:
 	return home_position + Vector3(0, 0, -distance)
 
 func status_text() -> String:
 	if state == "IDLE":
-		return "Boat ready · %s goods · Hull %s%%" % [capacity(), hull_condition]
+		return "Boat level %s · %s goods · %ss trip · Hull %s%%" % [boat_level(),capacity(),int(round_trip_seconds()),hull_condition]
 	var item: ItemData = get_parent().get_node("BuildingPlacement").catalog.item_for(item_id)
 	var name := item.display_name if item != null else item_id
 	var caption := "Collecting order" if state == "SELLING" and trade_mode == "buy" else "Order returning" if state == "RETURNING" and trade_mode == "buy" else "Trader away" if state == "SELLING" else state.capitalize()
@@ -361,7 +351,7 @@ func restore(data: Dictionary) -> void:
 	leg_distance = TRAVEL_DISTANCE
 	elapsed = clampf(float(data.get("elapsed", 0)), 0, duration())
 	var old_version := int(data.get("motion_version", 1))
-	if state in ["OUTBOUND", "RETURNING"] and old_version < MOTION_VERSION:
+	if state in ["OUTBOUND", "RETURNING"] and old_version < 4:
 		var old_elapsed := maxf(0, float(data.get("elapsed", 0)))
 		var distance: float
 		if old_version == 1:
@@ -374,6 +364,9 @@ func restore(data: Dictionary) -> void:
 				distance = old_leg - distance
 		# Retain short-route progress and transaction state; cap older long legs.
 		elapsed = minf(distance, leg_distance) / TRAVEL_SPEED if state == "OUTBOUND" else (leg_distance - minf(distance, leg_distance)) / TRAVEL_SPEED
+	if old_version < 5 and state in ["LOADING","OUTBOUND","RETURNING"]:
+		var old_duration := LOAD_TIME/dock_level if state == "LOADING" else TRAVEL_TIME / ((1.0+maxi(0,(personal_cargo_limit-10)/5)*0.2)*(0.8 if hull_condition<40 else 1.0))
+		elapsed = clampf(elapsed/maxf(0.01,old_duration),0,1)*duration()
 	item_id = str(data.get("item_id", ""))
 	quantity = maxi(0, int(data.get("quantity", 0)))
 	revenue = maxi(0, int(data.get("revenue", 0))) if state in ["LOADING", "OUTBOUND", "SELLING"] else 0
@@ -392,7 +385,7 @@ func update_visual(delta: float) -> void:
 	if not is_instance_valid(vessel):
 		return
 	update_dock_visual()
-	var distance := elapsed * TRAVEL_SPEED if state == "OUTBOUND" else maxf(0, leg_distance - elapsed * TRAVEL_SPEED) if state == "RETURNING" else TRAVEL_DISTANCE if state == "SELLING" else 0.0
+	var distance := leg_distance * clampf(elapsed/maxf(0.01,duration()),0,1) if state == "OUTBOUND" else leg_distance * (1.0-clampf(elapsed/maxf(0.01,duration()),0,1)) if state == "RETURNING" else TRAVEL_DISTANCE if state == "SELLING" else 0.0
 	vessel.position = route_position(distance)
 	# Cosmetic ocean leg uses the existing authoritative journey timer.
 	var ocean_progress := smoothstep(0.0, 1.0, distance / maxf(1.0, leg_distance))
@@ -423,11 +416,10 @@ func hit_test(screen_position: Vector2, camera: Camera3D) -> bool:
 	var origin := camera.project_ray_origin(screen_position)
 	var direction := camera.project_ray_normal(screen_position)
 	var nearest := INF
-	# Separate plank boxes preserve the gaps; the full dock rectangle is not a target.
-	for z in range(8):
-		var plank := AABB(Vector3(home_position.x-5.6,home_position.y+0.18,home_position.z-1.345+z*0.34),Vector3(4.4,0.14,0.29))
-		var plank_hit: Variant = plank.intersects_ray(origin,direction)
-		if plank_hit is Vector3: nearest = minf(nearest,origin.distance_to(plank_hit))
+	# Only the end landing opens Trade Depot; the long walkway remains walkable.
+	for node: Node in dock_deck.get_children():
+		if node is MeshInstance3D and bool(node.get_meta("trade_landing",false)):
+			nearest = minf(nearest, mesh_hit_distance(node,origin,direction))
 	for node: Node in vessel.find_children("*", "MeshInstance3D", true, false):
 		if vessel.position.distance_to(home_position)>18.0: break
 		var mesh := node as MeshInstance3D
@@ -451,25 +443,32 @@ func hit_test(screen_position: Vector2, camera: Camera3D) -> bool:
 	return true
 
 
+func mesh_hit_distance(mesh: MeshInstance3D, origin: Vector3, direction: Vector3) -> float:
+	var inverse := mesh.global_transform.affine_inverse()
+	if not mesh.get_aabb().intersects_ray(inverse*origin,inverse.basis*direction) is Vector3: return INF
+	var faces := mesh.mesh.get_faces()
+	var nearest := INF
+	for triangle in range(0,faces.size(),3):
+		var hit: Variant = Geometry3D.ray_intersects_triangle(inverse*origin,inverse.basis*direction,faces[triangle],faces[triangle+1],faces[triangle+2])
+		if hit is Vector3: nearest = minf(nearest,origin.distance_to(mesh.global_transform*hit))
+	return nearest
+
 func update_dock_visual() -> void:
-	if visual_dock_level == dock_level: return
-	visual_dock_level = dock_level
-	vessel.scale = Vector3(1.0 + (dock_level - 1) * 0.12, 1.0, 1.0 + (dock_level - 1) * 0.08)
-	if is_instance_valid(dock_extension): dock_extension.queue_free()
-	dock_extension = Node3D.new()
-	add_child(dock_extension)
-	if dock_level <= 1: return
-	var base := home_position + Vector3(-3.6, 0.1, 3.8)
-	for i: int in range(12):
-		FarmVisuals.box(dock_extension, base + Vector3(0, 0.15, i * 0.3 - 1.65), Vector3(4.8, 0.15, 0.27), Color("a78351"))
-	for x: float in [-2, 2]:
-		for z: float in [-1.6, 1.6]:
-			FarmVisuals.box(dock_extension, base + Vector3(x, 1.4, z), Vector3(0.13, 3.2, 0.13), Color("7a6844"))
-	for side: float in [-1, 1]:
-		var canopy := FarmVisuals.box(dock_extension, base + Vector3(0, 3.1, side), Vector3(5.2, 0.15, 2.5), Color("748a69"))
-		canopy.rotation.x = side * 0.32
-	for i: int in range(dock_level + 1):
-		FarmVisuals.box(dock_extension, base + Vector3(-1.1 + (i % 2) * 0.8, 0.65 + (i / 2) * 0.55, 0), Vector3(0.7, 0.7, 0.7), Color("c1a571"))
+	var level := boat_level()
+	if visual_dock_level == level: return
+	visual_dock_level = level
+	if is_instance_valid(boat_model):
+		vessel.remove_child(boat_model)
+		boat_model.queue_free()
+	boat_model = load("res://Assets/LoafbrrAssets/WoodenDockSet/scenes/DockSet/props/boat_a_%s.tscn" % level).instantiate()
+	vessel.add_child(boat_model)
+	for child in boat_model.get_children():
+		if child is CollisionObject3D:
+			boat_model.remove_child(child)
+			child.queue_free()
+	boat_model.scale = Vector3.ONE*(1.6+(level-1)*0.12)
+	boat_model.position.z = -0.7
+	ocean_fade_materials.clear()
 
 
 func apply_ocean_fade() -> void:

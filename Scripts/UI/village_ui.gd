@@ -293,7 +293,7 @@ func refresh() -> void:
 	inventory_text += "\n" + inventory.storage_summary()
 	inventory_text += " · Rope %s" % inventory.get_resource_amount("rope")
 	if mode == "market":
-		inventory_text = "Boat holds %s · Trip 36s · Hull %s%%" % [get_parent().get_node("TradeBoat").capacity(), get_parent().get_node("TradeBoat").hull_condition]
+		inventory_text = "Boat holds %s · Trip %ss · Hull %s%%" % [get_parent().get_node("TradeBoat").capacity(), int(get_parent().get_node("TradeBoat").round_trip_seconds()), get_parent().get_node("TradeBoat").hull_condition]
 	inventory_summary.text = inventory_text
 	trip_status.text = get_parent().get_node("TradeBoat").status_text()
 	if mode == "market" and trade_offer == "demand" and market_category != "Imported supplies":

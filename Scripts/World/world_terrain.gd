@@ -20,7 +20,7 @@ func configure_bounds(world: Node3D) -> void:
 	base_y = center.y + ground.mesh.size.y / 2.0
 	village = Rect2(Vector2(center.x,center.z)-Vector2(ground.mesh.size.x,ground.mesh.size.z)/2,Vector2(ground.mesh.size.x,ground.mesh.size.z))
 	ocean_x = village.end.x + 12.0
-	dock_z = world.get_node("TradeBoat").home_position.z
+	dock_z = center.z + TradeBoat.DOCK_Z
 
 func configure() -> void:
 	configure_bounds(get_parent())
@@ -30,6 +30,7 @@ func configure() -> void:
 
 func height_at(x: float,z: float) -> float:
 	var p = Vector2(x,z)
+	if x >= village.end.x and x <= village.end.x+TradeBoat.DOCK_LENGTH and absf(z-dock_z)<=TradeBoat.DOCK_HALF_WIDTH: return base_y
 	if village.grow(5).has_point(p): return base_y
 	var dx = maxf(village.position.x-x,0.0)
 	var north = maxf(village.position.y-z,0.0)
@@ -46,10 +47,11 @@ func height_at(x: float,z: float) -> float:
 func walkable_point(point: Vector3) -> bool:
 	for wall: Rect2 in cave_bounds:
 		if wall.has_point(Vector2(point.x, point.z)): return false
+	if point.x >= village.end.x and point.x <= village.end.x+TradeBoat.DOCK_LENGTH and absf(point.z-dock_z)<TradeBoat.DOCK_HALF_WIDTH: return true
 	if point.x < center.x-190 or point.x > ocean_x-1 or point.z < center.z-190 or point.z > center.z+190: return false
 	# Ocean and the existing river channel are not walkable; the dock remains accessible.
 	if point.x > village.end.x+1.0:
-		return absf(point.z-dock_z)<1.3 and point.x<village.end.x+4.8
+		return false
 	return true
 
 func build_land() -> void:
