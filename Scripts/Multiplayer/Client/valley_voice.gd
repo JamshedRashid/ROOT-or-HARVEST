@@ -36,6 +36,9 @@ var input_peak := 0.0
 var capture_started := 0
 var last_input := 0
 var decoded_frames := 0
+var recovery_attempts := 0
+var last_signal := 0
+var capture_rate := 0.0
 
 func initialize(context: Node) -> void:
 	client = context
@@ -105,7 +108,7 @@ func set_all_muted(value: bool) -> void:
 
 func set_microphone(value: bool) -> void:
 	mic_wanted = value
-	permission_pending = false
+	recovery_attempts = 0
 	if not value: stop_capture()
 	save_preferences()
 	if value and client.session_active(): start_capture()
@@ -113,11 +116,25 @@ func set_microphone(value: bool) -> void:
 func permission_result(permission: String, granted: bool) -> void:
 	if permission != "android.permission.RECORD_AUDIO": return
 	permission_pending = false
-	if granted and mic_wanted: start_capture()
+	# Android starts the native recorder before emitting this callback, even if
+	# the player switched OFF or left the village while the dialog was open.
+	if granted:
+		if OS.has_feature("android"): release_permission_recorder()
+		if mic_wanted and not suspended and client.session_active(): start_capture()
 	elif not granted:
 		mic_wanted = false
 		status_text = "Microphone permission denied. You can still listen and play."
 		save_preferences()
+
+func release_permission_recorder() -> void:
+	# JNI starts the driver directly, bypassing AudioServer's active flag.
+	# Adopt that recorder first (ERR_ALREADY_IN_USE is expected), then stop it.
+	# A lone set_active(false) would do nothing while the flag is still false.
+	var previous := bool(ProjectSettings.get_setting_with_override("audio/driver/enable_input"))
+	ProjectSettings.set_setting("audio/driver/enable_input", true)
+	AudioServer.set_input_device_active(true)
+	AudioServer.set_input_device_active(false)
+	ProjectSettings.set_setting("audio/driver/enable_input", previous)
 
 func start_capture() -> void:
 	if microphone or permission_pending or suspended or not client.session_active(): return
@@ -132,7 +149,7 @@ func start_capture() -> void:
 		save_preferences()
 		return
 	if not available() or AudioServer.get_driver_name() == "Dummy":
-		status_text = "Microphone input is unavailable on this runtime." if available() else "This build needs its native voice codec. Gameplay is still available."
+		status_text = "Microphone input is unavailable on this runtime." if available() else codec_problem()
 		mic_wanted = false
 		save_preferences()
 		return
@@ -164,6 +181,8 @@ func start_capture() -> void:
 	microphone = true
 	capture_started = Time.get_ticks_msec()
 	last_input = capture_started
+	last_signal = capture_started
+	capture_rate = 0
 	input_peak = 0
 	status_text = ""
 	client.network.voice_toggle.rpc_id(1, true)
@@ -180,6 +199,31 @@ func stop_capture() -> void:
 	encoder = null
 	resample_frames.clear()
 	resample_cursor = 0
+	capture_rate = 0
+
+func codec_problem() -> String:
+	if OS.has_feature("ios"): return "Voice is unavailable in this iPhone build: the iOS voice codec must be built and bundled on a Mac."
+	if OS.has_feature("web"): return "Team voice is unavailable in this browser build. Use the native Windows, Mac or Android app."
+	return "Voice codec is missing for this device. Reinstall the complete game package, including its native libraries."
+
+func retry_capture() -> void:
+	if permission_pending:
+		status_text = "Answer the microphone permission dialog first."
+		return
+	stop_capture()
+	set_microphone(true)
+
+func recover_stalled_input() -> void:
+	if recovery_attempts >= 1:
+		stop_capture()
+		mic_wanted = false
+		status_text = "No microphone data after retry. Check microphone permission and select a working input, then tap Retry microphone."
+		save_preferences()
+		return
+	recovery_attempts += 1
+	stop_capture()
+	start_capture()
+	if microphone: status_text = "Reconnecting microphone…"
 
 func pump_capture() -> void:
 	var input_rate := AudioServer.get_input_mix_rate()
@@ -195,13 +239,21 @@ func pump_capture() -> void:
 		AudioServer.get_input_frames(count - int(input_rate * 0.08))
 		count = AudioServer.get_input_frames_available()
 	if count <= 0:
-		if Time.get_ticks_msec() - last_input > 6000: status_text = "No microphone data. Check OS microphone permission and choose the correct input device, then switch OFF and ON."
+		if Time.get_ticks_msec() - last_input > 6000: recover_stalled_input()
 		return
 	var frames := AudioServer.get_input_frames(mini(count, int(input_rate * 0.08)))
 	if not frames.is_empty():
 		last_input = Time.get_ticks_msec()
 		status_text = ""
 	for sample: Vector2 in frames: input_peak = maxf(input_peak, maxf(absf(sample.x), absf(sample.y)))
+	if input_peak > 0.002: last_signal = Time.get_ticks_msec()
+	elif Time.get_ticks_msec() - last_signal > 8000:
+		status_text = "Input is silent. Speak and check the input meter; if it stays at zero, check device mute, permission and microphone selection."
+	# Headset / mobile audio routing can change the rate during a session.
+	if capture_rate != input_rate:
+		resample_frames.clear()
+		resample_cursor = 0
+		capture_rate = input_rate
 	if is_equal_approx(input_rate, RATE): encoder.push_audio(frames)
 	else:
 		resample_frames.append_array(frames)
@@ -312,7 +364,7 @@ func _process(_delta: float) -> void:
 	var active: bool = client.session_active()
 	hud.visible = active and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
 	hud.position = Vector2(12, 110 if client.get_viewport().get_visible_rect().size.x < 600 else 58)
-	mic_button.text = "ON" if microphone else "OFF"
+	mic_button.text = "WAIT" if permission_pending else ("ON" if microphone else "OFF")
 	mic_button.modulate = Color("94e884") if microphone else Color.WHITE
 	mic_button.tooltip_text = "Microphone " + mic_button.text + (" · " + status_text if not status_text.is_empty() else "")
 	speaker_button.modulate = Color("e69b80") if mute_all else Color.WHITE
@@ -369,7 +421,7 @@ func populate(body: Node) -> void:
 		body.add_child(client.game_interface.make_button("< Back to village", client.game_interface.close_menu))
 	heading(body, "TEAM VOICE")
 	heading(body, "Your listening choices affect only you.")
-	if not available(): heading(body, "Voice codec is unavailable on this build. Gameplay remains available.")
+	if not available(): heading(body, codec_problem())
 	var diagnostic := Label.new()
 	diagnostic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	diagnostic.text = diagnostic_text()
@@ -382,6 +434,7 @@ func populate(body: Node) -> void:
 	body.add_child(mic)
 	mic_toggles.append(weakref(mic))
 	mic.toggled.connect(set_microphone)
+	body.add_child(client.game_interface.make_button("Retry microphone", retry_capture))
 	slider(body, "Master voice volume", master_volume, set_master_volume)
 	var all := CheckButton.new()
 	all.text = "Mute everyone"
@@ -405,6 +458,7 @@ func populate(body: Node) -> void:
 	body.add_child(device)
 	device.item_selected.connect(func(index: int):
 		config.set_value("voice", "device", device.get_item_text(index))
+		recovery_attempts = 0
 		save_preferences()
 		if microphone: stop_capture(); start_capture())
 	var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
@@ -431,5 +485,6 @@ func _exit_tree() -> void:
 func diagnostic_text() -> String:
 	var level := int(clampf(input_peak, 0, 1) * 100)
 	var text := "Microphone %s · Input level %d%%\nSent %d · Received %d · Played %d frames" % ["ON" if microphone else "OFF", level, captured_packets, received_packets, decoded_frames]
+	text += "\nInput: %s · %s" % [AudioServer.input_device, AudioServer.get_driver_name()]
 	if not status_text.is_empty(): text += "\n" + status_text
 	return text
