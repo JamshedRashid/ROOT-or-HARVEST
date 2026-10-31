@@ -3,10 +3,13 @@ extends RefCounted
 static var cache: Dictionary = {}
 
 static func texture_for(index: int, quality: int) -> NoiseTexture2D:
-	var number := posmod(index,7)+1
+	var number := 1 if posmod(index,2) == 0 else 2
 	var key := "%s:%s" % [number,quality > 0]
 	if not cache.has(key):
-		var texture: NoiseTexture2D = load("res://Assets/Sky/CloudPresets/clouds_%02d.tres" % number)
+		var texture: NoiseTexture2D = load("res://Assets/Sky/CloudPresets/clouds_%02d.tres" % number).duplicate(true)
+		# Smooth broad cloud masses; cellular/ridged presets create a web overhead.
+		texture.noise.frequency = 0.012
+		texture.noise.fractal_octaves = 4
 		if quality == 0:
 			texture = texture.duplicate(true)
 			texture.width = 256
@@ -17,8 +20,8 @@ static func texture_for(index: int, quality: int) -> NoiseTexture2D:
 	return cache[key]
 
 static func configure(material: ShaderMaterial, round_number: int, quality: int) -> void:
-	var key := "%s:%s" % [posmod(round_number,7),quality > 0]
+	var key := "natural:%s" % [quality > 0]
 	if str(material.get_meta("cloud_preset_key","")) == key: return
-	material.set_shader_parameter("cloud_tex_01",texture_for(round_number,quality))
-	material.set_shader_parameter("cloud_tex_02",texture_for(round_number+3,quality))
+	material.set_shader_parameter("cloud_tex_01",texture_for(0,quality))
+	material.set_shader_parameter("cloud_tex_02",texture_for(1,quality))
 	material.set_meta("cloud_preset_key",key)
