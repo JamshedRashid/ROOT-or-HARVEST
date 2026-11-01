@@ -45,7 +45,7 @@ func make_sheet() -> void:
 	ctx.categories = OptionButton.new()
 	ctx.categories.custom_minimum_size = Vector2(0, 44)
 	ctx.categories.add_theme_font_size_override("font_size", 18)
-	for name in ["All", "Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape", "Decoration", "Tools", "Building styles"]:
+	for name in ["All", "Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape", "Decoration", "Tools", "Building styles", "Cow barns"]:
 		ctx.categories.add_item(name)
 	ctx.categories.item_selected.connect(func(index: int): ctx.category = ctx.categories.get_item_text(index); ctx.open_menu("shop"))
 	ctx.content.add_child(ctx.categories)
@@ -146,6 +146,11 @@ func open_menu(next_mode: String) -> void:
 	ctx.trip_status.visible = ctx.mode == "market"
 	ctx.dock_link.visible = ctx.mode == "market"
 	if ctx.mode == "shop":
+		if ctx.category in ["All","Cow barns"]:
+			var body:=ctx.card("Cow barns","Buy cows separately · Upgrade capacity",load("res://Assets/Previews/cow_barn_1.png"),true)
+			var controls=preload("res://Scripts/UI/cow_barn_shop.gd").new()
+			body.add_child(controls)
+			controls.setup(ctx)
 		if ctx.category in ["All","Building styles"]:
 			var body:=ctx.card("Building styles","Keep both appearances · Switch free after buying",load("res://Assets/Icons/home.svg"),true)
 			var choices=preload("res://Scripts/UI/building_style_shop.gd").new()

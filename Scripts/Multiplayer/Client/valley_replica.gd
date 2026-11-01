@@ -37,6 +37,7 @@ func refresh_replica(data: Dictionary) -> void:
 			building.growth_progress = float(entry.get("growth_progress", 1))
 			building.update_visual()
 		if building is FishingPond: building.fish_progress = float(entry.get("fish_progress", 0))
+		if building is CowBarn: building.restore_barn(entry.get("barn",{}))
 		if building is MilkCow:
 			building.milk_progress = float(entry.get("milk_progress", 0))
 			building.milk_ready = bool(entry.get("milk_ready", false))

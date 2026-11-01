@@ -308,6 +308,17 @@ func personal_upgrade(option: String, request_id: int) -> void:
 	if request_id <= int(person.last_request): return
 	person.last_request = request_id
 	var economy: ValleyEconomy = room.world.get_node("ValleyEconomy")
+	if option.begins_with("barn:"):
+		var parts:=option.split(":")
+		if parts.size()!=5 or not parts[1].is_valid_int() or not parts[2].is_valid_int():return
+		var cell:=Vector2i(int(parts[1]),int(parts[2]))
+		var barn: Building=room.world.get_node("GridManager").get_building(cell)
+		if not barn is CowBarn or parts[3]!=str(barn.get_instance_id()):
+			ctx.action_reply.rpc_id(sender,"Barn changed; reopen Store.")
+			return
+		ctx.action_reply.rpc_id(sender,preload("res://Scripts/Economy/cow_barn_rules.gd").action(room.world,barn,parts[4],person))
+		ctx.publish_world(code)
+		return
 	if option.begins_with("style:"):
 		var parts:=option.split(":")
 		if parts.size()!=3 or parts[2] not in ["0","1","2","3"]:return

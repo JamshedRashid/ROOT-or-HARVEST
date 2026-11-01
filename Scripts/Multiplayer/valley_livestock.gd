@@ -11,7 +11,7 @@ static func enabled(building: Building) -> bool:
 	return save.world_kind == "friends_valley" and bool(save.room_metadata.get("personal_mode", false))
 
 static func requirement(building: Building) -> int:
-	return 1
+	return building.cow_count if building is CowBarn else 1
 
 static func fixed_recipe(building: ProductionBuilding) -> Dictionary:
 	if not building.building_data.recipes.is_empty():

@@ -212,7 +212,7 @@ func collect_into_cargo() -> void:
 		if data != null and data.produced_item != null and target.try_harvest():
 			cargo[data.produced_item.item_id] = data.harvest_amount
 	elif target is MilkCow and target.try_collect_milk():
-		cargo[target.milk_item_id] = 1
+		cargo[target.milk_item_id] = target.milk_output() if target is CowBarn else 1
 	elif target is FishingPond:
 		var amount: int = target.catch_fish()
 		if amount > 0: cargo["fish"] = amount

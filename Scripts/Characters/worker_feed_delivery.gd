@@ -18,6 +18,7 @@ func active() -> bool:
 
 func needs_feed(farm: Variant) -> bool:
 	if not is_instance_valid(farm) or farm.is_queued_for_deletion() or not farm.is_operational() or not farm.road_access_active() or farm.feed_stock > 0: return false
+	if farm is CowBarn:return false # Barn feed is supplied manually.
 	if farm is MilkCow: return not farm.milk_ready and not farm.feed_reserved and not farm.feed_exempt
 	return farm is ProductionBuilding and farm.get_building_type() == "chicken_coop" and farm.enabled and farm.batch.is_empty()
 

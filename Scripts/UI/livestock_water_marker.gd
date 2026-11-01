@@ -72,7 +72,7 @@ func _process(_delta: float) -> void:
 	var ancestor: Node = get_parent()
 	while ancestor != null and not ancestor is Building: ancestor = ancestor.get_parent()
 	var animal := ancestor as Building
-	if Animals.enabled(animal):
+	if Animals.enabled(animal) or animal is CowBarn:
 		visible = animal.is_operational()
 		if visible: animal_indicator(animal)
 	else: visible = LivestockWater.needs_delivery(animal)

@@ -12,6 +12,7 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 				categories.add_item(category)
 				break
 	categories.add_item("Building styles")
+	categories.add_item("Cow barns")
 	if role in ["woodcutter","farmer"]: categories.add_item("Tools")
 	client.actions_body.add_child(categories)
 	var grid := GridContainer.new()
@@ -28,6 +29,11 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 		for child: Node in grid.get_children(): child.free()
 		var solo_grid := ui.grid
 		ui.grid = grid
+		if categories.selected==0 or categories.get_item_text(categories.selected)=="Cow barns":
+			var body:=ui.card("Cow barns","Cows bought separately · 2/4/6 capacity",load("res://Assets/Previews/cow_barn_1.png"),true)
+			var controls=preload("res://Scripts/UI/cow_barn_shop.gd").new()
+			body.add_child(controls)
+			controls.setup(ui,client)
 		if categories.selected==0 or categories.get_item_text(categories.selected)=="Building styles":
 			var body:=ui.card("Building styles","Village-wide appearance · Keep both",load("res://Assets/Icons/home.svg"),true)
 			var choices=preload("res://Scripts/UI/building_style_shop.gd").new()

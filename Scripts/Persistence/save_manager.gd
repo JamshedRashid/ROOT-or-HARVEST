@@ -88,6 +88,7 @@ func capture_state() -> Dictionary:
 			entry["visual_size"] = building.visual_size
 		if building is FishingPond:
 			entry["fish_progress"] = building.fish_progress
+		if building is CowBarn: entry["barn"] = building.barn_state()
 		if building is MilkCow:
 			entry["feed_exempt"] = building.feed_exempt
 			entry["feed_reserved"] = building.feed_reserved
@@ -293,16 +294,17 @@ func create_building(data: BuildingData, cell: Vector2i, entry: Dictionary) -> B
 		push_warning("No room to restore " + data.display_name + " at " + str(cell))
 		return null
 	var building := data.building_scene.instantiate() as Building
+	if building is CowBarn: building.restore_barn(entry.get("barn",{}))
 	building.setup(cell, data)
 	building.apply_orientation(orientation)
 	data = building.building_data
 	building.set_meta("building_data", data)
 	building.legacy_road_exempt = bool(entry.get("legacy_road_exempt", false))
 	building.construction = entry.get("construction", {}).duplicate(true)
-	var bucket_limit := 2 if preload("res://Scripts/Multiplayer/valley_livestock.gd").animal(building) else 1
+	var bucket_limit := 6 if building is CowBarn else 2 if preload("res://Scripts/Multiplayer/valley_livestock.gd").animal(building) else 1
 	if data.environment_profile != null and is_finite(data.environment_profile.required_water): bucket_limit = maxi(1,ceili(data.environment_profile.required_water))
 	building.drinking_water = clampi(int(entry.get("drinking_water", 0)), 0, bucket_limit)
-	building.feed_stock = clampi(int(entry.get("feed_stock", 0)), 0, 2 if preload("res://Scripts/Multiplayer/valley_livestock.gd").animal(building) else 1)
+	building.feed_stock = clampi(int(entry.get("feed_stock", 0)), 0, 6 if building is CowBarn else 2 if preload("res://Scripts/Multiplayer/valley_livestock.gd").animal(building) else 1)
 	building.livestock_suppliers = entry.get("livestock_suppliers", {}).duplicate(true)
 	var source_key: String = str(entry.get("livestock_source_key",""))
 	if not source_key.is_empty(): building.livestock_source_key = source_key
