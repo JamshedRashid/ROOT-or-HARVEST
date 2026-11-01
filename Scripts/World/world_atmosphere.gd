@@ -27,6 +27,7 @@ var quality = 1
 var light_refresh = 0.0
 var rainbow: MeshInstance3D
 var lightning: Node3D
+var dolphins: Node3D
 var moonlight: DirectionalLight3D
 var was_wet = false
 var rainbow_until = -1.0
@@ -104,6 +105,10 @@ func initialize() -> void:
 		puddles.append(puddle)
 	make_rain()
 	make_birds()
+	dolphins=preload("res://Scripts/World/ocean_dolphins.gd").new()
+	dolphins.name="OceanDolphins"
+	add_child(dolphins)
+	dolphins.configure()
 	make_rainbow()
 	make_lightning()
 	moonlight=DirectionalLight3D.new()
@@ -290,6 +295,7 @@ func bird_perch(index: int,epoch: int) -> Vector3:
 	return Vector3(x,terrain.height_at(x,z)+rng.randf_range(5,10),z)
 
 func visuals(delta: float) -> void:
+	if is_instance_valid(dolphins): dolphins.tick(self)
 	var cycle: DayNightCycle=get_parent().get_node("DayNightCycle")
 	cycle.shadows_allowed=quality>0
 	var moon_direction: Vector3=-cycle.sun_direction()

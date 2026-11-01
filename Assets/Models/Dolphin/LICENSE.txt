@@ -1,0 +1,11 @@
+Dolphin model - license
+
+You MAY use this model in personal and commercial projects (games, apps,
+videos, renders), including modified versions inside your project.
+Credit is appreciated but not required.
+
+You may NOT resell, redistribute or share the raw model files, textures or
+modified copies of them as a standalone asset, asset pack or in any
+asset store, or use them to train AI models.
+
+Provided as-is, without warranty.
