@@ -197,7 +197,7 @@ func open_production(cell: Vector2i) -> void:
 	production_cell = cell
 	open_menu("Production")
 
-func close_menu() -> void:
+func close_menu(restore_mouse: bool = true) -> void:
 	if is_instance_valid(trade_view):
 		trade_view.hide()
 		trade_view.queue_free()
@@ -207,17 +207,18 @@ func close_menu() -> void:
 	overlay.hide()
 	client.camera_drag = false
 	client.get_viewport().gui_release_focus()
-	if client.controller != null: client.controller.apply_mouse_mode()
+	if restore_mouse and client.controller != null: client.controller.apply_mouse_mode()
 	else: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func open_menu(name: String) -> void:
 	if not client.session_active(): return
 	if name == "Store" and client.building_actions != null and client.building_actions.is_moving(): client.cancel_carry()
-	close_menu()
+	close_menu(false)
+	# Publish menu state before closing settings, which reevaluates capture.
+	menu = name
 	client.gameplay_settings.close()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	client.pad = Vector2.ZERO
-	menu = name
 	client.actions_panel.add_theme_stylebox_override("panel", client.world.get_node("UI").style(Color("f7f3e5"), 22) if name == "Store" else client.world.get_node("UI").style(Color("8bcede"),24,Color("427e9e")) if name == "Production" else Retro.box(Color("202e26")))
 	if name in ["Wallet", "Market"]:
 		overlay.show()

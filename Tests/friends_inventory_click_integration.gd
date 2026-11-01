@@ -19,8 +19,21 @@ func run() -> void:
 		await click(interface.bar.get_child(index))
 		await process_frame
 		check(interface.bar.get_child_count() == 9, "Clicking hotbar slot %s keeps exactly nine slots" % (index + 1))
+	ui.camera_mode = 1
+	ui.controller.cursor_released = false
 	interface.open_menu("Backpack")
 	await process_frame
+	Input.warp_mouse(Vector2(150,180))
+	await create_timer(0.15).timeout
+	var cursor_before := root.get_mouse_position()
+	interface.open_menu("Backpack")
+	interface.open_menu("Settings")
+	interface.open_menu("Backpack")
+	await create_timer(0.15).timeout
+	print("CURSOR before=",cursor_before," after=",root.get_mouse_position()," mode=",Input.mouse_mode)
+	check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and root.get_mouse_position().distance_to(cursor_before)<40, "Menu refresh and settings transitions preserve the unlocked cursor position")
+
+
 	for index in [0, 8, 9, 35]:
 		await create_timer(0.12).timeout
 		await process_frame
@@ -38,6 +51,7 @@ func run() -> void:
 			break
 	await create_timer(0.2).timeout
 	check(interface.bar.get_child_count() == 9 and ui.actions_panel.visible, "Drag/drop rebuild is safe")
+	check(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE, "Slot clicks and drag/drop keep the cursor unlocked")
 	interface.close_menu()
 	var room: Dictionary = ui.local_server.rooms[host.local_room]
 	var identity: String = host.identity_token.sha256_text()

@@ -225,7 +225,7 @@ func open() -> void:
 	if valley_client != null and is_instance_valid(valley_client.voice): valley_client.voice.populate(voice_section)
 	if opened(): return
 	if valley_client != null and valley_client.game_interface != null:
-		valley_client.game_interface.close_menu()
+		valley_client.game_interface.close_menu(false)
 		valley_client.camera_drag = false
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if game_world != null and valley_client == null:
