@@ -54,5 +54,9 @@ static func action(world: Node, barn: CowBarn, operation: String, person: Dictio
   else:bank.money=balance
   return "Could not save; coins and resources restored."
  barn.refresh_barn()
+ if wallet.is_empty():
+  if cost>0:bank.money_changed.emit(bank.money)
+  for id: String in inventory:
+   if int(inventory[id])!=int(old_inventory.get(id,0)):bank.resource_changed.emit(id,int(inventory[id]))
  preload("res://Scripts/Multiplayer/valley_livestock.gd").publish_soon(barn)
  return "Cow barn updated · %s/%s cows · Level %s" % [barn.cow_count,barn.capacity(),barn.barn_level]
