@@ -2,6 +2,7 @@ extends Node3D
 var kind := "well"
 var original: Node3D
 var alternative: Node3D
+var variants: Dictionary = {}
 var rotor: Node3D
 var world: Node
 var bounds := AABB()
@@ -17,9 +18,25 @@ func configure(visual: Node3D, id: String) -> void:
   var box: AABB=(visual.global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
   bounds=box if not found else bounds.merge(box)
   found=true
-func build() -> void:
+func build(variant: int = 1) -> void:
  alternative=Node3D.new()
  add_child(alternative)
+ variants[variant]=alternative
+ if kind=="coop" or (kind=="well" and variant==2):
+  var asset: String="mdvl_farm_chicken_coop_01" if kind=="coop" else "mdvl_farm_well_cover_01"
+  var model: Node3D=load("res://Assets/Models/FarmHarvest/"+asset+".glb").instantiate()
+  alternative.add_child(model)
+  var box:=AABB()
+  var found:=false
+  for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+   var local_box: AABB=(alternative.global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
+   box=local_box if not found else box.merge(local_box)
+   found=true
+  var factor:=minf(bounds.size.y/maxf(0.01,box.size.y),bounds.size.x/maxf(0.01,box.size.x))
+  alternative.scale=Vector3.ONE*factor
+  alternative.position=bounds.get_center()-box.get_center()*factor
+  alternative.position.y=bounds.position.y-box.position.y*factor
+  return
  if kind=="well":
   for part in ["Prop_Well_1","Prop_Well_Inside"]:
    var mesh:=MeshInstance3D.new()
@@ -57,8 +74,8 @@ func _process(delta: float) -> void:
  if world==null:return
  var services:=world.get_node_or_null("SoloServices")
  if services==null:return
- var selected: bool=int(services.worker_levels.get(kind+"_style",0))==1
- if selected and alternative==null:build()
- original.visible=not selected
- if alternative!=null:alternative.visible=selected
+ var selected: int=int(services.worker_levels.get(kind+"_style",0))
+ if selected>0 and not variants.has(selected):build(selected)
+ original.visible=selected==0
+ for variant: int in variants:variants[variant].visible=variant==selected
  if rotor!=null:rotor.rotation.z=fposmod(rotor.rotation.z+delta*0.65,TAU)

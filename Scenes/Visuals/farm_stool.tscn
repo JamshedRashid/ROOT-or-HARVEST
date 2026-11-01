@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="PackedScene" path="res://Assets/Models/FarmHarvest/mdvl_farm_milking_stool_01.glb" id="model"]
+[node name="FarmProp" type="Node3D"]
+metadata/preserve_model_proportions = true
+[node name="Model" parent="." instance=ExtResource("model")]
+scale = Vector3(1.8,1.8,1.8)

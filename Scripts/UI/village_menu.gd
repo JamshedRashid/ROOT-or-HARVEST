@@ -152,6 +152,10 @@ func open_menu(next_mode: String) -> void:
 			body.add_child(choices)
 			choices.setup(ctx)
 		if ctx.category in ["All","Tools"]:
+			var watering_body:=ctx.card("Farmer watering tools","For your Farmer workers · Appearance only",load("res://Assets/Previews/farm_watering_can.png"),true)
+			var watering_choices=preload("res://Scripts/UI/watering_shop_card.gd").new()
+			watering_body.add_child(watering_choices)
+			watering_choices.setup(ctx)
 			var body:=ctx.card("Woodcutter axes","Keep both · Appearance only",load("res://Assets/Previews/camping_axe.png"),true)
 			var choices=preload("res://Scripts/UI/axe_shop_card.gd").new()
 			body.add_child(choices)

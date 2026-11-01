@@ -12,7 +12,7 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 				categories.add_item(category)
 				break
 	categories.add_item("Building styles")
-	if role == "woodcutter": categories.add_item("Tools")
+	if role in ["woodcutter","farmer"]: categories.add_item("Tools")
 	client.actions_body.add_child(categories)
 	var grid := GridContainer.new()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -31,6 +31,11 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 		if categories.selected==0 or categories.get_item_text(categories.selected)=="Building styles":
 			var body:=ui.card("Building styles","Village-wide appearance · Keep both",load("res://Assets/Icons/home.svg"),true)
 			var choices=preload("res://Scripts/UI/building_style_shop.gd").new()
+			body.add_child(choices)
+			choices.setup(ui,client)
+		if role == "farmer" and (categories.selected==0 or categories.get_item_text(categories.selected)=="Tools"):
+			var body:=ui.card("Farmer watering tools","Farmer only · Buy once, switch free",load("res://Assets/Previews/farm_watering_can.png"),true)
+			var choices=preload("res://Scripts/UI/watering_shop_card.gd").new()
 			body.add_child(choices)
 			choices.setup(ui,client)
 		if role == "woodcutter" and (categories.selected==0 or categories.get_item_text(categories.selected)=="Tools"):

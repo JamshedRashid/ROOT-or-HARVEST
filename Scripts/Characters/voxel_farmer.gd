@@ -152,6 +152,25 @@ func set_axe_variant(variant: int) -> void:
 	axe.add_child(load("res://Scenes/Visuals/CampingWoodcutterAxe.tscn" if variant==1 else "res://Scenes/Visuals/KayKitWoodcutterAxe.tscn").instantiate())
 	axe.set_meta("variant",variant)
 
+func set_watering_variant(variant: int) -> void:
+	variant=clampi(variant,0,1)
+	if int(water_pail.get_meta("variant",0))==variant:return
+	for child: Node in water_pail.get_children():water_pail.remove_child(child);child.queue_free()
+	if variant==0:water_pail.add_child(preload("res://Scripts/Characters/resource_bits_visuals.gd").bucket(false))
+	else:
+		var model: Node3D=load("res://Assets/Models/Farm30/Watering Can.glb").instantiate()
+		water_pail.add_child(model)
+		var bounds:=AABB()
+		var found:=false
+		for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+			var box: AABB=(water_pail.global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
+			bounds=box if not found else bounds.merge(box)
+			found=true
+		var factor:=0.65/maxf(0.01,bounds.size.y)
+		model.scale=Vector3.ONE*factor
+		model.position=Vector3(-bounds.get_center().x*factor,-(bounds.position.y+bounds.size.y*0.92)*factor,-bounds.get_center().z*factor)
+	water_pail.set_meta("variant",variant)
+
 var axe_world: Node
 var work_vfx_timer := 0.0
 func pose(state: String, dt: float, progress: float, cargo: Dictionary) -> void:
@@ -162,6 +181,7 @@ func pose(state: String, dt: float, progress: float, cargo: Dictionary) -> void:
 			ancestor=ancestor.get_parent()
 	if is_instance_valid(axe_world) and axe_world.get_node("SaveManager").world_kind=="your_town":
 		set_axe_variant(int(axe_world.get_node("SoloServices").worker_levels.get("axe_variant",0)))
+		set_watering_variant(int(axe_world.get_node("SoloServices").worker_levels.get("watering_variant",0)) if role=="farmer" else 0)
 	work_vfx_timer -= dt
 	if state in ["CHOPPING","HARVESTING"] and work_vfx_timer <= 0 and is_inside_tree():
 		work_vfx_timer = 0.85
@@ -194,7 +214,7 @@ func pose(state: String, dt: float, progress: float, cargo: Dictionary) -> void:
 			for child: Node in logs.get_children(): logs.remove_child(child); child.queue_free()
 			logs.add_child(preload("res://Scripts/Characters/resource_bits_visuals.gd").cargo(id,int(cargo[id]),get_instance_id()))
 			logs.set_meta("cargo_key",key)
-	water_pail.hide()
+	water_pail.visible = role=="farmer" and int(water_pail.get_meta("variant",0))==1 and state=="WALKING"
 	rope_coil.visible = cargo.has("rope")
 	axe.visible = role == "woodcutter" and not loaded and state != "RESTING"
 	milk_pail.visible = (cargo.has("milk") or cargo.has("goat_milk")) or state == "MILKING"

@@ -276,7 +276,16 @@ func _process(delta: float) -> void:
 func build_workshop_visual() -> void:
 	var type := get_building_type()
 	var colors := {"fermentation_workshop": Color("987e65"), "rice_mill": Color("a6ae77"), "jute_workshop": Color("9a945c"), "oil_mill": Color("c1aa52"), "gur_workshop": Color("956044"), "feed_mill": Color("7f9962"), "tomato_workshop": Color("a75342"), "pickle_workshop": Color("709255"), "dairy_workshop": Color("8ea5a0"), "chicken_coop": Color("a68050")}
-	FarmVisuals.hut(self, Vector3(0, 0, -0.7), 4.7, Color("dac39a"), colors.get(type, Color("849065")))
+	var house: Node3D=self
+	if type=="chicken_coop":
+		var appearance:=Node3D.new()
+		appearance.name="CoopAppearance"
+		add_child(appearance)
+		house=Node3D.new()
+		house.name="Model"
+		appearance.add_child(house)
+	FarmVisuals.hut(house, Vector3(0, 0, -0.7), 4.7, Color("dac39a"), colors.get(type, Color("849065")))
+	if type=="chicken_coop":preload("res://Scripts/Buildings/building_style_visual.gd").new().configure(house.get_parent(),"coop")
 	if type != "chicken_coop" or not preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self): FarmVisuals.box(self, Vector3(0, 0.6, 1.8), Vector3(4.3, 0.18, 1.2), Color("82623f"))
 	if type == "chicken_coop" and preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self):
 		for side: float in [-1,1]:

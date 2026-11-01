@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/farm_stool.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://Scenes/Visuals/farm_stool.tscn" id="visual"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/farm_stool.png" id="icon"]
+[resource]
+script = ExtResource("data")
+building_type = "farm_stool"
+display_name = "Small Farm Stool"
+building_scene = ExtResource("scene")
+visual_scene = ExtResource("visual")
+icon = ExtResource("icon")
+menu_category = "Decoration"
+build_cost = 50
+construction_seconds = 0.0
+road_required = false
+preview_size = Vector3(3,0.2,3)
+description = "Placeable farm decoration. No production or resource consumption."
