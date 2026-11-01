@@ -86,5 +86,10 @@ func build(terrain: Node3D) -> void:
    wrapper.add_child(visual)
    visual.position-=peak.center
    for mesh: MeshInstance3D in visual.find_children("*","MeshInstance3D",true,false):
+    var material:=ShaderMaterial.new()
+    material.shader=preload("res://Assets/Shaders/mossy_mountains.gdshader")
+    material.set_shader_parameter("base_height",terrain.base_y)
+    material.set_shader_parameter("summit_height",target_peak)
+    mesh.material_override=material
     mesh.visibility_range_end=650
     mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

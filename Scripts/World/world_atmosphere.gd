@@ -315,9 +315,11 @@ func visuals(delta: float) -> void:
 		puddle.material_override.set_shader_parameter("clock",elapsed)
 		puddle.material_override.set_shader_parameter("rain",rain)
 		puddle.material_override.set_shader_parameter("daylight",daylight)
+		puddle.material_override.set_shader_parameter("daytime",cycle.day_fraction)
 	water_material.set_shader_parameter("clock",elapsed)
 	water_material.set_shader_parameter("rain",rain)
 	water_material.set_shader_parameter("daylight",daylight)
+	water_material.set_shader_parameter("daytime",cycle.day_fraction)
 	cycle.sun.light_energy=lerpf(0.035, 1.0, smoothstep(0.0,0.3,cycle.sunlight()))*(1.0-rain*0.45)
 	var camera: Camera3D=get_parent().get_node("CameraPivot/MainCamera")
 	if rain>0.2: was_wet=true
