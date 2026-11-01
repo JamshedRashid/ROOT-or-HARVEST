@@ -117,7 +117,7 @@ static func gather(world: Node, person: Dictionary, cell: Vector2i) -> String:
 	if str(wallet.role) != required: return "Your profession cannot collect this product."
 	var save: Node = world.get_node("SaveManager")
 	var owner: String = save.room_metadata.get("owners", {}).get("%s,%s" % [building.grid_position.x, building.grid_position.y], "")
-	if not shared_harvest(building) and not owner.is_empty() and owner != str(person.identity): return "This production belongs to another player."
+	if not shared_harvest(building) and not preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building) and not owner.is_empty() and owner != str(person.identity): return "This production belongs to another player."
 	if work.claims.has(building.get_instance_id()): return "This resource is already reserved."
 	var goods: Dictionary = building.pending_outputs.duplicate(true) if building is ProductionBuilding else world.get_node("Inventory").harvest_goods(building)
 	if goods.is_empty(): return "No products are ready."

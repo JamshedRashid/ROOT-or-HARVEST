@@ -78,6 +78,7 @@ static func assigned(source: Building, recipient: Building) -> bool:
 
 static func allocations(world: Node, data: BuildingData, cell: Vector2i) -> Array[Building]:
 	var candidates: Array[Building] = []
+	if not data.drinking_water_source: return candidates
 	var radius: int = data.animal_supply_radius
 	if radius < 0: radius = 3 if data.drinking_water_source else 2
 	var distances := {}
@@ -137,7 +138,7 @@ static func supply(building: Building) -> void:
 	for node: Node in building.get_parent().get_children():
 		if not node is Building or not node.is_operational() or not node.road_access_active(): continue
 		var water: bool = node.building_data.drinking_water_source
-		if not water and node.get_building_type() != "feed_mill": continue
+		if not water: continue # Feed is collected and delivered manually.
 		var old_source_key: String = node.livestock_source_key
 		var key: String = old_source_key if not old_source_key.is_empty() else "%s:%s,%s" % ["water" if water else "feed",node.grid_position.x,node.grid_position.y]
 		if building.livestock_suppliers.has(key) or missing(building,water) == 0 or not assigned(node,building): continue

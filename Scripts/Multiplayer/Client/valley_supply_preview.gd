@@ -11,7 +11,7 @@ func _process(_delta: float) -> void:
 		return
 	var placement: VillagePlacement = client.world.get_node("BuildingPlacement")
 	var data: BuildingData = placement.selected_building_data
-	if not placement.placement_mode_active or data == null or (not data.drinking_water_source and data.building_type != "feed_mill"):
+	if not placement.placement_mode_active or data == null or not data.drinking_water_source:
 		hide()
 		return
 	show()
