@@ -55,5 +55,14 @@ func run() -> void:
  assert(cycle.environment.ambient_light_energy<0.2 and cycle.sun.light_energy<0.05,"Night must be darker")
  assert(torch.lights[0].omni_range==7.0,"Torch light covers circular nearby area")
  after.save_png("res://Docs/night-torch-light.png")
+ var camp: Node3D=load("res://Scenes/Visuals/campfire.tscn").instantiate()
+ world.add_child(camp)
+ torch.clock=0
+ camp.clock=0
+ torch._process(0)
+ camp._process(0)
+ assert(is_equal_approx(camp.lights[0].omni_range,torch.lights[0].omni_range*1.25),"Campfire range is 25 percent larger than torch")
+ assert(is_equal_approx(camp.lights[0].light_energy,torch.lights[0].light_energy*1.25),"Campfire brightness is 25 percent greater than torch")
+ print("CAMPFIRE RESULT: 25 percent range and brightness checks passed")
  print("NIGHT TORCH RENDER RESULT: passed darker night and visible ground illumination")
  quit()

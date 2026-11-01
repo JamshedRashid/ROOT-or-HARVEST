@@ -43,7 +43,7 @@ func apply_lighting() -> void:
 	sun.light_energy = lerpf(0.035, 1.0, brightness)
 	sun.shadow_enabled = sunlight() > 0.04 and shadows_allowed
 	environment.ambient_light_color = Color("899bb8").lerp(Color("dfaa7c").lerp(Color("c7d6ba"), noon), brightness)
-	environment.ambient_light_energy = lerpf(0.12, 0.65, brightness)
+	environment.ambient_light_energy = lerpf(0.11, 0.65, brightness)
 	environment.background_color = Color("263c61").lerp(Color("d5a078").lerp(Color("c7d6ba"), noon), brightness)
 
 func _process(delta: float) -> void:
