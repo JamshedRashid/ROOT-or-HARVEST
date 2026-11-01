@@ -1,5 +1,6 @@
 extends Node3D
 
+const FOREST_REACH := 237.5
 var center = Vector3.ZERO
 var base_y = 0.0
 var village: Rect2
@@ -57,15 +58,15 @@ func walkable_point(point: Vector3) -> bool:
 	for wall: Rect2 in cave_bounds:
 		if wall.has_point(Vector2(point.x, point.z)): return false
 	if point.x >= village.end.x and point.x <= village.end.x+TradeBoat.DOCK_LENGTH and absf(point.z-dock_z)<TradeBoat.DOCK_HALF_WIDTH: return true
-	if point.x < center.x-190 or point.x > ocean_x-1 or point.z < center.z-190 or point.z > center.z+190: return false
+	if point.x < center.x-FOREST_REACH or point.x > ocean_x-1 or point.z < center.z-FOREST_REACH or point.z > center.z+FOREST_REACH: return false
 	# Ocean and the existing river channel are not walkable; the dock remains accessible.
 	if point.x > village.end.x+1.0:
 		return false
 	return true
 
 func build_land() -> void:
-	for cx in range(-6,3):
-		for cz in range(-6,6):
+	for cx in range(-8,3):
+		for cz in range(-8,8):
 			var origin = Vector2(center.x+cx*32,center.z+cz*32)
 			if origin.x >= village.end.x: continue
 			var st = SurfaceTool.new()
@@ -142,9 +143,9 @@ func box(at: Vector3,size: Vector3,color: Color,solid: bool=false) -> Node3D:
 func build_details() -> void:
 	var rng=RandomNumberGenerator.new()
 	rng.seed=9182026
-	for index in range(340):
-		var x=rng.randf_range(center.x-180,village.end.x-8)
-		var z=rng.randf_range(center.z-178,center.z+178)
+	for index in range(425):
+		var x=rng.randf_range(center.x-225,village.end.x-8)
+		var z=rng.randf_range(center.z-222.5,center.z+222.5)
 		if village.grow(9).has_point(Vector2(x,z)): continue
 		if x>village.position.x and z>village.position.y and rng.randf()>0.22: continue
 		var north=maxf(village.position.y-z,0)

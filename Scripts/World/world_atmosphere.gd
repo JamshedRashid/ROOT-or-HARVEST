@@ -19,6 +19,7 @@ var sky_material: ShaderMaterial
 var water_material: ShaderMaterial
 var stars: Array[MeshInstance3D]=[]
 var birds: Array[Node3D]=[]
+var robins: Node3D
 var puddles: Array[MeshInstance3D]=[]
 var rain_particles: CPUParticles3D
 var wet_materials: Array[StandardMaterial3D]=[]
@@ -27,6 +28,7 @@ var quality = 1
 var light_refresh = 0.0
 var rainbow: MeshInstance3D
 var lightning: Node3D
+var wildlife: Node3D
 var dolphins: Node3D
 var moonlight: DirectionalLight3D
 var was_wet = false
@@ -109,6 +111,10 @@ func initialize() -> void:
 	dolphins.name="OceanDolphins"
 	add_child(dolphins)
 	dolphins.configure()
+	wildlife=preload("res://Scripts/World/forest_wildlife.gd").new()
+	wildlife.name="ForestWildlife"
+	add_child(wildlife)
+	wildlife.configure()
 	make_rainbow()
 	make_lightning()
 	moonlight=DirectionalLight3D.new()
@@ -270,32 +276,18 @@ func make_rainbow() -> void:
 	rainbow.hide()
 
 func make_birds() -> void:
-	var colors: Array[Color]=[Color("8a6e4c"),Color("30343c"),Color("919ca6"),Color("3990ac"),Color("e8e9df")]
-	for index in range(12):
-		var bird=Node3D.new()
-		bird.set_meta("species",index%5)
-		FarmVisuals.box(bird,Vector3.ZERO,Vector3(0.18,0.14,0.35),colors[index%5])
-		for side in [-1,1]: FarmVisuals.box(bird,Vector3(side*0.22,0,0),Vector3(0.36,0.045,0.17),colors[index%5])
-		add_child(bird)
-		birds.append(bird)
+	robins=preload("res://Scripts/World/robin_visits.gd").new()
+	robins.name="RobinVisits"
+	add_child(robins)
+	robins.configure(self)
 
 func bird_perch(index: int,epoch: int) -> Vector3:
-	var rng=RandomNumberGenerator.new()
-	rng.seed=seed_value+index*7919+epoch*51
-	var species=index%5
-	if species==4: return Vector3(terrain.village.end.x+29.3,terrain.base_y+TradeBoat.DECK_HEIGHT+1.05,terrain.dock_z+(-1.4 if index%2 else 1.4))
-	if species==3: return Vector3(terrain.village.end.x+0.6,terrain.base_y+2.3,terrain.center.z-10)
-	if species in [0,1] and not terrain.perches.is_empty(): return terrain.perches[rng.randi_range(0,terrain.perches.size()-1)]
-	if species==2:
-		for value: Variant in get_parent().get_node("GridManager").occupied_positions.values():
-			if is_instance_valid(value) and value.has_meta("visual_height") and not value is WoodTree:
-				return Vector3(value.global_position.x,terrain.base_y+float(value.get_meta("visual_height"))+0.12,value.global_position.z)
-	var x=terrain.ocean_x-3 if species==4 else terrain.village.end.x-4 if species==3 else rng.randf_range(terrain.village.position.x-70,terrain.center.x)
-	var z=rng.randf_range(terrain.center.z-60,terrain.center.z+70)
-	return Vector3(x,terrain.height_at(x,z)+rng.randf_range(5,10),z)
+	if is_instance_valid(robins): return robins.destination(self,index,epoch).at
+	return terrain.center+Vector3(0,8,0)
 
 func visuals(delta: float) -> void:
 	if is_instance_valid(dolphins): dolphins.tick(self)
+	if is_instance_valid(wildlife): wildlife.tick(self)
 	var cycle: DayNightCycle=get_parent().get_node("DayNightCycle")
 	cycle.shadows_allowed=quality>0
 	var moon_direction: Vector3=-cycle.sun_direction()
@@ -373,23 +365,7 @@ func visuals(delta: float) -> void:
 			trail.global_position=camera.global_position+Vector3(cos(base)*100+age*36,80-age*17,sin(base)*100)
 			trail.rotation=Vector3(0.5,base,-0.4)
 			trail.scale=Vector3.ONE*(2.0 if str(event.kind)=="bright" else 1.0)
-	for index in range(birds.size()):
-		var bird: Node3D=birds[index]
-		var epoch=int(elapsed+index*17)/80
-		var phase=fposmod(elapsed+index*17,80.0)
-		var a=bird_perch(index,epoch)
-		var b=bird_perch(index,epoch+1)
-		if bird.global_position.distance_to(camera.global_position)<4.0: bird.set_meta("flee_until",elapsed+6.0)
-		var fleeing: bool=float(bird.get_meta("flee_until",-1))>elapsed
-		var flying=phase<9.0 or fleeing
-		bird.visible=daylight>0.15 and rain<0.6 and index<(5 if quality==0 else 12) and phase<60
-		bird.global_position=a.lerp(b,smoothstep(0,9,phase)) if phase<9 else b
-		if fleeing: bird.global_position+=Vector3(7,5,-5)*(1.0-clampf((float(bird.get_meta("flee_until"))-elapsed)/6.0,0,1))
-		if flying:
-			bird.global_position.y+=sin(clampf(phase/9,0,1)*PI)*4
-			for side in range(2): bird.get_child(side+1).rotation.z=sin(elapsed*17+index)*(0.5 if side==0 else -0.5)
-		else:
-			for side in range(2): bird.get_child(side+1).rotation.z=0
+	if is_instance_valid(robins): robins.tick(self)
 
 func nearest_seat(position: Vector3) -> int:
 	var nearest: int=-1

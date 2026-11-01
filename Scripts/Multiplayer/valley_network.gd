@@ -9,7 +9,7 @@ const CONNECT_TIMEOUT_MS := 12000
 const WORLD_LOAD_TIMEOUT_MS := 120000
 # Bump when wire rules change, independently of save formats.
 const PROTOCOL := "friends-valley-2-opus1"
-const GAME_VERSION := "2026.11.01.9"
+const GAME_VERSION := "2026.11.01.10"
 var voice_arrivals := 0
 var voice_unmatched := 0
 var game_version_tag := GAME_VERSION

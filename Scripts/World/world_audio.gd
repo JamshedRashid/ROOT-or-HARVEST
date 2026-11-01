@@ -91,9 +91,13 @@ func _process(delta: float) -> void:
 	if bird_due<=0:
 		bird_due=9+fmod(context.elapsed*1.37,19)
 		if context.rain<0.3 and context.get_parent().get_node("DayNightCycle").sunlight()>0.1:
-			chirp.global_position=context.bird_perch(int(context.elapsed)%12,int(context.elapsed)/80)
-			chirp.pitch_scale=0.7+fmod(context.elapsed,0.8)
-			chirp.play()
+			var visible_birds: Array[Node3D]=[]
+			for bird: Node3D in context.birds:
+				if bird.is_visible_in_tree(): visible_birds.append(bird)
+			if not visible_birds.is_empty():
+				chirp.global_position=visible_birds[int(context.elapsed)%visible_birds.size()].global_position
+				chirp.pitch_scale=0.7+fmod(context.elapsed,0.8)
+				chirp.play()
 	animal_due-=delta
 	harbor_due-=delta
 	if animal_due<=0:

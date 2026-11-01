@@ -24,7 +24,7 @@ func run() -> void:
 	var west:=Vector3(terrain.village.position.x-20,0,terrain.center.z)
 	check(terrain.walkable_point(west),"Western forest outside the village is explorable")
 	check(not terrain.walkable_point(Vector3(terrain.ocean_x+20,0,terrain.center.z)),"Ocean is not walkable")
-	check(not terrain.walkable_point(Vector3(terrain.center.x-200,0,terrain.center.z)),"Outer world boundary prevents falling off terrain")
+	check(not terrain.walkable_point(Vector3(terrain.center.x-terrain.FOREST_REACH-10,0,terrain.center.z)),"Outer world boundary prevents falling off terrain")
 	await physics_frame
 	var h: float=terrain.height_at(west.x,west.z)
 	var query:=PhysicsRayQueryParameters3D.create(Vector3(west.x,h+5,west.z),Vector3(west.x,h-5,west.z))
