@@ -20,7 +20,7 @@ func run() -> void:
 	await process_frame
 	check(menu.continue_button.disabled and menu.continue_button.visible and menu.new_game_button.visible, "Continue stays visible but disabled for a fresh player")
 	check(menu.presentation.actions.get_child_count() == 4 and menu.new_game_button.text == "New Town" and menu.continue_button.text == "Continue Your Town" and menu.friends_button.text == "Friends’ Valley" and menu.settings_button.text == "Settings", "opening menu has exactly the four requested actions")
-	check(menu.presentation.brand.get_child_count() == 3 and menu.presentation.subtitle.text == "A village by the river", "branding contains only emblem, title and tagline")
+	check(menu.presentation.brand.get_child_count() == 1 and menu.presentation.emblem.texture != null, "approved stone logo is a separate transparent overlay")
 	check(menu.new_game_button.pressed.is_connected(menu._on_new_game_pressed) and menu.continue_button.pressed.is_connected(menu._on_continue_pressed), "new and continue actions retain their gameplay navigation")
 	check(ResourceLoader.exists(menu.GAME_SCENE_PATH), "town destination is loadable")
 	menu.settings_button.pressed.emit()
@@ -54,6 +54,10 @@ func run() -> void:
 		if dimensions.y >= 768 or dimensions == Vector2i(844, 390):
 			check(menu.settings_button.get_global_rect().end.y <= dimensions.y - 20, "desktop actions stay visible without scrolling at %s" % dimensions)
 		check(menu.presentation.content.size.x <= view.size.x + 1, "menu controls do not overflow horizontally at %s" % dimensions)
+	root.size = Vector2i(1672,941)
+	await create_timer(0.2).timeout
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://Docs/wooden-main-menu.png")
 	menu.friends_button.pressed.emit()
 	await process_frame
 	await process_frame
