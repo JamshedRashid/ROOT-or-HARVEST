@@ -35,7 +35,7 @@ func run() -> void:
 	clock.day_fraction = 0.75
 	clock.apply_lighting()
 	placement.update_all_crop_speeds()
-	check(not clock.sun.shadow_enabled and clock.environment.ambient_light_energy >= 0.4, "night removes sunlight shadows while keeping village readable")
+	check(not clock.sun.shadow_enabled and clock.environment.ambient_light_energy >= 0.1 and clock.environment.ambient_light_energy < 0.2, "night removes sunlight shadows with darker readable ambient lighting")
 	check(west.growth_speed > 0 and east.growth_speed > 0, "crops keep growing at night")
 	placement.inspected_building = west
 	placement.inspected_cell = west.grid_position

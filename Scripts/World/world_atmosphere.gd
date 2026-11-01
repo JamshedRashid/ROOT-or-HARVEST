@@ -108,7 +108,7 @@ func initialize() -> void:
 	make_lightning()
 	moonlight=DirectionalLight3D.new()
 	moonlight.light_color=Color("8eabd6")
-	moonlight.light_energy=0.06
+	moonlight.light_energy=0.025
 	add_child(moonlight)
 	for index in range(12):
 		var trail=MeshInstance3D.new()
@@ -293,7 +293,7 @@ func visuals(delta: float) -> void:
 	var cycle: DayNightCycle=get_parent().get_node("DayNightCycle")
 	cycle.shadows_allowed=quality>0
 	var moon_direction: Vector3=-cycle.sun_direction()
-	moonlight.light_energy=0.06*smoothstep(0.0,0.3,moon_direction.y)
+	moonlight.light_energy=0.025*smoothstep(0.0,0.3,moon_direction.y)
 	moonlight.shadow_enabled=quality>0 and moon_direction.y>0.1
 	if moon_direction.y>0.01: moonlight.look_at_from_position(moon_direction*100,Vector3.ZERO,Vector3.UP)
 	var daylight=smoothstep(-0.05,0.3,sin(cycle.day_fraction*TAU))
@@ -318,7 +318,7 @@ func visuals(delta: float) -> void:
 	water_material.set_shader_parameter("clock",elapsed)
 	water_material.set_shader_parameter("rain",rain)
 	water_material.set_shader_parameter("daylight",daylight)
-	cycle.sun.light_energy=lerpf(0.18, 1.0, smoothstep(0.0,0.3,cycle.sunlight()))*(1.0-rain*0.45)
+	cycle.sun.light_energy=lerpf(0.035, 1.0, smoothstep(0.0,0.3,cycle.sunlight()))*(1.0-rain*0.45)
 	var camera: Camera3D=get_parent().get_node("CameraPivot/MainCamera")
 	if rain>0.2: was_wet=true
 	if was_wet and rain<0.03 and daylight>0.4:

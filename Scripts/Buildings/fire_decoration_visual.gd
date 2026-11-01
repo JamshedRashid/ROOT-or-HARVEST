@@ -66,7 +66,8 @@ func flame(parent: Node3D, base: Vector3, width: float, height: float, seed: flo
     var light := OmniLight3D.new()
     light.position = base+Vector3(0,height*0.35,0.35)
     light.light_color = Color("ff9b3d")
-    light.omni_range = 2.8
+    light.omni_range = 7.0 if effect_kind == 3 else 2.8
+    light.omni_attenuation = 0.7 if effect_kind == 3 else 1.0
     light.light_energy = 1.5
     parent.add_child(light)
     lights.append(light)
@@ -133,7 +134,7 @@ func _process(delta: float) -> void:
     for shader: ShaderMaterial in materials:
         shader.set_shader_parameter("animation_time",clock)
         shader.set_shader_parameter("intensity",power)
-    for i in range(lights.size()): lights[i].light_energy = power*(1.4+sin(clock*9+i*3)*0.12+sin(clock*15+i)*0.08)
+    for i in range(lights.size()): lights[i].light_energy = power*((3.2 if effect_kind == 3 else 1.4)+sin(clock*9+i*3)*0.12+sin(clock*15+i)*0.08)
     for ember: Dictionary in sparks:
         ember.node.visible = sparks_enabled
         var progress := fposmod(clock*0.4+float(ember.phase),1.0)
