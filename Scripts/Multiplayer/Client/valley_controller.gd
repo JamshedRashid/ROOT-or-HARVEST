@@ -159,6 +159,7 @@ func render(delta: float) -> void:
 		var equipped: String = person.get("equipped", "")
 		var account: Dictionary = client.network.latest.get("world",{}).get("valley",{}).get("accounts",{}).get(str(person.get("identity","")),{})
 		avatar.set_meta("resource_visual_seed",str(person.get("identity",id)).hash()+int(account.get("inventory",{}).get("wood",0)))
+		avatar.set_axe_variant(int(person.get("axe_variant",0)))
 		show_tools(avatar, equipped)
 		var hand: Node3D = avatar.left_elbow if bool(person.get("offhand", false)) else avatar.right_elbow
 		for model: Node3D in [avatar.axe, avatar.sickle, avatar.hammer, avatar.fishing_rod, avatar.get_meta("hoe")]:
@@ -264,6 +265,7 @@ func update_camera(avatar: VoxelFarmer, motion: Dictionary, delta: float, equipp
 	client.first_person_arm.position = Vector3(0.6 + sin(bob_phase) * 0.015, -1.05 + bob - sin(swing * 12) * 0.12, -0.3)
 	left_arm.position = Vector3(-0.6, -1.05 + bob, -0.3)
 	var visual_key := equipped+str(preload("res://Scripts/Characters/resource_bits_visuals.gd").variant(int(avatar.get_meta("resource_visual_seed",0)))) if equipped == "wood" else equipped
+	if equipped=="tool:axe": visual_key+=str(avatar.axe.get_meta("variant",0))
 	if visual_key != held_id or (not equipped.is_empty() and not is_instance_valid(held)):
 		held_id = visual_key
 		if is_instance_valid(held):

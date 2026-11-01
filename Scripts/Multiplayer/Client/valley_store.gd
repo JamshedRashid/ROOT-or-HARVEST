@@ -11,6 +11,7 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 			if ValleyPersonalRules.allowed(data, role) and ui.category_for(data) == category:
 				categories.add_item(category)
 				break
+	if role == "woodcutter": categories.add_item("Tools")
 	client.actions_body.add_child(categories)
 	var grid := GridContainer.new()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -26,6 +27,11 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 		for child: Node in grid.get_children(): child.free()
 		var solo_grid := ui.grid
 		ui.grid = grid
+		if role == "woodcutter" and (categories.selected==0 or categories.get_item_text(categories.selected)=="Tools"):
+			var body:=ui.card("Woodcutter axes","Keep both · Switch whenever you like",load("res://Assets/Previews/camping_axe.png"),true)
+			var choices=preload("res://Scripts/UI/axe_shop_card.gd").new()
+			body.add_child(choices)
+			choices.setup(ui,client)
 		for data: BuildingData in catalog.buildings:
 			if not ValleyPersonalRules.allowed(data, role): continue
 			if categories.selected > 0 and ui.category_for(data) != categories.get_item_text(categories.selected): continue

@@ -9,7 +9,7 @@ const CONNECT_TIMEOUT_MS := 12000
 const WORLD_LOAD_TIMEOUT_MS := 120000
 # Bump when wire rules change, independently of save formats.
 const PROTOCOL := "friends-valley-2-opus1"
-const GAME_VERSION := "2026.11.01.6"
+const GAME_VERSION := "2026.11.01.7"
 var voice_arrivals := 0
 var voice_unmatched := 0
 var game_version_tag := GAME_VERSION
@@ -187,7 +187,7 @@ func publish_players(code: String) -> void:
 	var players: Dictionary = {}
 	for id: int in room.players:
 		var source: Dictionary = room.players[id]
-		players[str(id)] = {"identity": source.identity, "name": source.name, "position": source.position.duplicate(), "interactions": source.interactions, "role": room.world.get_node("ValleyEconomy").data().accounts[source.identity].role, "equipped": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("equipped", ""), "offhand": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("offhand", false), "microphone": bool(source.get("voice_active", false)), "motion": preload("res://Scripts/Multiplayer/valley_motion.gd").snapshot(source)}
+		players[str(id)] = {"identity": source.identity, "name": source.name, "position": source.position.duplicate(), "axe_variant": int(room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("upgrades",{}).get("axe_variant",0)), "interactions": source.interactions, "role": room.world.get_node("ValleyEconomy").data().accounts[source.identity].role, "equipped": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("equipped", ""), "offhand": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("offhand", false), "microphone": bool(source.get("voice_active", false)), "motion": preload("res://Scripts/Multiplayer/valley_motion.gd").snapshot(source)}
 	for id: int in room.players:
 		if connected(id): packed_players_snapshot.rpc_id(id, code, int(room.capacity), var_to_bytes(players).compress(FileAccess.COMPRESSION_GZIP))
 

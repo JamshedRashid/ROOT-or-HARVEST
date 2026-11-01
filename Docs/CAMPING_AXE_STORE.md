@@ -1,0 +1,11 @@
+# Purchasable Camping Axe
+
+Imported only camping_axe.fbx and the original Voxel_dev license from the supplied camping demo ZIP. The existing KayKit axe stays the default and remains owned. Both modes have a Tools store card with the rendered camping axe thumbnail. Camping Axe costs 500 coins once, auto-selects its visual, and both choices can then be equipped free. This is cosmetic; gather speed, resource amounts, professions and tools upgrades are unchanged.
+
+Friends: card is available to Woodcutters. Existing reliable personal_upgrade request ordering rejects duplicate requests, and the host validates profession, ownership and money. Ownership/selection use the existing saved character upgrades dictionary. Only the contributing wallet is charged; a failed save restores money and ownership. Selected variant is included in existing player snapshots, including remote avatars and first-person held-model cache updates. Left-hand equip remains supported.
+
+Solo: purchase uses village coins and selection is saved in the existing SoloServices worker_levels dictionary with separate cosmetic keys. Nested woodcutter worker avatars find their containing world and use that selection. Original ownership is implicit; loading older saves defaults to the original axe. While correcting nested avatar lookup, existing worker VFX now also resolve their parent world correctly.
+
+Tests: actual worker/model preview; camping_axe_solo_integration passed purchase, free switching, saved choice/ownership, Tools store, insufficient funds, and failed-save refund (intentional failed-save log expected). camping_axe_multiplayer_integration passed original axe/animation/carrying, first person, left hand, remote player rendering, 500-coin one-time purchase with replayed request, free switching and saved character ownership. Observer must enter the village past profession selection to render remote cosmetic changes. Desktop packages rebuilt; no Mac/phone hardware testing performed.
+
+Manual: open Store > Tools (Friends requires Woodcutter); buy Camping Axe for 500; hold the axe, check first/third person and a friend's view; choose Original Axe then Camping Axe without further charge; save and reopen; in Solo observe the woodcutter worker. Asset license is retained with the model and distribution credits; this pack is not labeled CC0.

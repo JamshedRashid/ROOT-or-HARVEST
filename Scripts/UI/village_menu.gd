@@ -45,7 +45,7 @@ func make_sheet() -> void:
 	ctx.categories = OptionButton.new()
 	ctx.categories.custom_minimum_size = Vector2(0, 44)
 	ctx.categories.add_theme_font_size_override("font_size", 18)
-	for name in ["All", "Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape", "Decoration"]:
+	for name in ["All", "Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape", "Decoration", "Tools"]:
 		ctx.categories.add_item(name)
 	ctx.categories.item_selected.connect(func(index: int): ctx.category = ctx.categories.get_item_text(index); ctx.open_menu("shop"))
 	ctx.content.add_child(ctx.categories)
@@ -146,6 +146,11 @@ func open_menu(next_mode: String) -> void:
 	ctx.trip_status.visible = ctx.mode == "market"
 	ctx.dock_link.visible = ctx.mode == "market"
 	if ctx.mode == "shop":
+		if ctx.category in ["All","Tools"]:
+			var body:=ctx.card("Woodcutter axes","Keep both · Appearance only",load("res://Assets/Previews/camping_axe.png"),true)
+			var choices=preload("res://Scripts/UI/axe_shop_card.gd").new()
+			body.add_child(choices)
+			choices.setup(ctx)
 		for data: BuildingData in ctx.catalog.buildings:
 			if ctx.category != "All" and ctx.category_for(data) != ctx.category:
 				continue
@@ -214,4 +219,3 @@ func open_menu(next_mode: String) -> void:
 	ctx.resize()
 	ctx.refresh()
 	ctx.sync_placement()
-

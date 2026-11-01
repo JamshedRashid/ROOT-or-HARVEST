@@ -145,13 +145,28 @@ func _ready() -> void:
 		box(fish_basket, Vector3(-0.22 + i * 0.22, 0.2, 0), Vector3(0.13, 0.1, 0.36), "7ba3a7")
 	pose("RESTING", 0.0, 0.0, {})
 
+func set_axe_variant(variant: int) -> void:
+	variant=clampi(variant,0,1)
+	if int(axe.get_meta("variant",0))==variant:return
+	for child in axe.get_children():axe.remove_child(child);child.queue_free()
+	axe.add_child(load("res://Scenes/Visuals/CampingWoodcutterAxe.tscn" if variant==1 else "res://Scenes/Visuals/KayKitWoodcutterAxe.tscn").instantiate())
+	axe.set_meta("variant",variant)
+
+var axe_world: Node
 var work_vfx_timer := 0.0
 func pose(state: String, dt: float, progress: float, cargo: Dictionary) -> void:
+	if is_inside_tree() and not is_instance_valid(axe_world):
+		var ancestor: Node=get_parent()
+		while ancestor!=null:
+			if ancestor.has_node("SaveManager"): axe_world=ancestor;break
+			ancestor=ancestor.get_parent()
+	if is_instance_valid(axe_world) and axe_world.get_node("SaveManager").world_kind=="your_town":
+		set_axe_variant(int(axe_world.get_node("SoloServices").worker_levels.get("axe_variant",0)))
 	work_vfx_timer -= dt
 	if state in ["CHOPPING","HARVESTING"] and work_vfx_timer <= 0 and is_inside_tree():
 		work_vfx_timer = 0.85
-		var world: Node = get_parent()
-		if world is Node3D and world.has_node("SaveManager"):
+		var world: Node = axe_world
+		if is_instance_valid(world) and world is Node3D:
 			preload("res://Scripts/VFX/village_vfx.gd").burst(world,global_position-global_transform.basis.z*0.7,"wood" if role == "woodcutter" else "dust")
 	hammer.visible = role == "builder" and state == "CHOPPING"
 	fishing_rod.visible = role == "fisherman" and state == "FISHING"
