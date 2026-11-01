@@ -9,7 +9,7 @@ const CONNECT_TIMEOUT_MS := 12000
 const WORLD_LOAD_TIMEOUT_MS := 120000
 # Bump when wire rules change, independently of save formats.
 const PROTOCOL := "friends-valley-2-opus1"
-const GAME_VERSION := "2026.11.01.3"
+const GAME_VERSION := "2026.11.01.4"
 var voice_arrivals := 0
 var voice_unmatched := 0
 var game_version_tag := GAME_VERSION
@@ -51,8 +51,8 @@ func _ready() -> void:
 	automated_test = automated_test or preload("res://Scripts/Multiplayer/Client/valley_library.gd").test_context()
 	multiplayer.peer_packet.connect(receive_voice_bytes)
 	multiplayer.connected_to_server.connect(on_connected)
-	multiplayer.connection_failed.connect(func(): connection_status.emit("Could not reach the valley server."))
-	multiplayer.server_disconnected.connect(func(): voice_reset.emit(); local_room = ""; latest.clear(); connection_status.emit("Server disconnected. Your Town is unaffected."))
+	multiplayer.connection_failed.connect(func(): close(); connection_status.emit("Could not reach the valley server. Please retry Continue Village."))
+	multiplayer.server_disconnected.connect(func(): local_room = ""; latest.clear(); close(); connection_status.emit("Server disconnected. Your saved village is unchanged."))
 	multiplayer.peer_disconnected.connect(on_disconnected)
 	multiplayer.peer_connected.connect(configure_low_latency_peer)
 
@@ -228,9 +228,11 @@ func close() -> void:
 	voice_reset.emit()
 	if server_mode:
 		for code: String in rooms:
-			rooms[code].world.get_node("SaveManager").save_game()
+			var world: Node = rooms[code].world
+			if is_instance_valid(world) and world.is_inside_tree() and bool(rooms[code].ready): world.get_node("SaveManager").save_game()
 	if peer != null: peer.close()
-	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	peer = null
+	if is_inside_tree() and multiplayer != null: multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 
 @rpc("any_peer", "call_remote", "reliable")
 func select_profession(role: String) -> void:

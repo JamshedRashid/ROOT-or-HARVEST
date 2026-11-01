@@ -16,6 +16,7 @@ func initialize(context: ValleyClientUI) -> void:
 	button.hide()
 
 func allowed() -> bool:
+	if not client.session_active(): return false
 	var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
 	return not str(own.get("identity", "")).is_empty()
 

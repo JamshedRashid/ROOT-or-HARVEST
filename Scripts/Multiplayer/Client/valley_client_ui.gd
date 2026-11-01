@@ -523,7 +523,7 @@ func update_camera() -> void:
 
 func session_active() -> bool:
 	if entry_gate != null and entry_gate.blocked: return false
-	return is_instance_valid(world) and not world.is_queued_for_deletion() and not network.local_room.is_empty() and network.multiplayer.multiplayer_peer != null and not network.multiplayer.multiplayer_peer is OfflineMultiplayerPeer and network.multiplayer.get_unique_id() > 1
+	return network.is_inside_tree() and is_instance_valid(world) and not world.is_queued_for_deletion() and not network.local_room.is_empty() and network.multiplayer.multiplayer_peer != null and not network.multiplayer.multiplayer_peer is OfflineMultiplayerPeer and network.multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED and network.multiplayer.get_unique_id() > 1
 
 func interact() -> void:
 	if guidance != null: guidance.activate()
