@@ -3,6 +3,7 @@ var kind := "well"
 var original: Node3D
 var alternative: Node3D
 var variants: Dictionary = {}
+var imported_rotors: Array[Node3D]=[]
 var rotor: Node3D
 var world: Node
 var bounds := AABB()
@@ -22,13 +23,15 @@ func build(variant: int = 1) -> void:
  alternative=Node3D.new()
  add_child(alternative)
  variants[variant]=alternative
- if kind=="coop" or (kind=="well" and variant==2):
-  var asset: String="mdvl_farm_chicken_coop_01" if kind=="coop" else "mdvl_farm_well_cover_01"
-  var model: Node3D=load("res://Assets/Models/FarmHarvest/"+asset+".glb").instantiate()
+ var imported: bool=preload("res://Scripts/Economy/building_styles.gd").quaternius(kind,variant)
+ if imported or kind=="coop" or (kind=="well" and variant==2):
+  var path: String="res://Assets/Models/QuaterniusFarm/"+str({"coop":"ChickenCoop","well":"Well","windmill":"Windmill"}[kind])+".fbx" if imported else "res://Assets/Models/FarmHarvest/"+("mdvl_farm_chicken_coop_01" if kind=="coop" else "mdvl_farm_well_cover_01")+".glb"
+  var model: Node3D=load(path).instantiate()
   alternative.add_child(model)
   var box:=AABB()
   var found:=false
   for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
+   if imported and kind=="windmill" and mesh.get_aabb().size.y<mesh.get_aabb().size.x*0.15:imported_rotors.append(mesh)
    var local_box: AABB=(alternative.global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
    box=local_box if not found else box.merge(local_box)
    found=true
@@ -79,3 +82,4 @@ func _process(delta: float) -> void:
  original.visible=selected==0
  for variant: int in variants:variants[variant].visible=variant==selected
  if rotor!=null:rotor.rotation.z=fposmod(rotor.rotation.z+delta*0.65,TAU)
+ for fan: Node3D in imported_rotors:fan.rotate_object_local(Vector3.UP,delta*0.65)

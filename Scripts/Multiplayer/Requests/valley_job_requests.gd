@@ -310,7 +310,7 @@ func personal_upgrade(option: String, request_id: int) -> void:
 	var economy: ValleyEconomy = room.world.get_node("ValleyEconomy")
 	if option.begins_with("style:"):
 		var parts:=option.split(":")
-		if parts.size()!=3 or parts[2] not in ["0","1","2"]:return
+		if parts.size()!=3 or parts[2] not in ["0","1","2","3"]:return
 		ctx.action_reply.rpc_id(sender,preload("res://Scripts/Economy/building_styles.gd").purchase(room.world,parts[1],int(parts[2]),person))
 		ctx.publish_world(code)
 		return
