@@ -10,6 +10,7 @@ var seat_yaws: Array[float] = []
 var seats: Array[Vector3] = []
 var waterfall = Vector3.ZERO
 var perches: Array[Vector3] = []
+var mountains: RefCounted
 var cave_bounds: Array[Rect2] = []
 var foliage: Array[ShaderMaterial] = []
 
@@ -24,11 +25,19 @@ func configure_bounds(world: Node3D) -> void:
 
 func configure() -> void:
 	configure_bounds(get_parent())
+	mountains = preload("res://Scripts/World/winter_mountain_range.gd").new()
+	mountains.configure(self)
 	build_land()
+	mountains.build(self)
 	FarmVisuals.box(self,Vector3(village.end.x-2000,base_y-0.13,center.z),Vector3(4000,0.2,4000),Color("60784b"))
 	build_details()
 
 func height_at(x: float,z: float) -> float:
+	var base := base_height_at(x,z)
+	if mountains == null or z >= village.position.y: return base
+	return mountains.height(x,z,minf(base,base_y+6.0))
+
+func base_height_at(x: float,z: float) -> float:
 	var p = Vector2(x,z)
 	if x >= village.end.x and x <= village.end.x+TradeBoat.DOCK_LENGTH and absf(z-dock_z)<=TradeBoat.DOCK_HALF_WIDTH: return base_y+TradeBoat.DECK_HEIGHT
 	if village.grow(5).has_point(p): return base_y
@@ -68,7 +77,7 @@ func build_land() -> void:
 					for offset: Vector2 in [Vector2.ZERO,Vector2(4,0),Vector2(0,4),Vector2(4,0),Vector2(4,4),Vector2(0,4)]:
 						var px = minf(x+offset.x,village.end.x)
 						var pz = z+offset.y
-						st.add_vertex(Vector3(px,height_at(px,pz)-0.015,pz))
+						st.add_vertex(Vector3(px,minf(base_height_at(px,pz),base_y+6.0)-0.015 if pz < village.position.y else height_at(px,pz)-0.015,pz))
 			if get_parent().get_node("SaveManager").world_kind == "friends_valley":
 				# Seal each terrain tile beneath its sampled surface, including its back.
 				var bottom: float = base_y-40.0
@@ -81,8 +90,8 @@ func build_land() -> void:
 						elif side == 2: a=origin+Vector2(32-step*4,32); b=a-Vector2(4,0)
 						else: a=origin+Vector2(0,32-step*4); b=a-Vector2(0,4)
 						a.x=minf(a.x,village.end.x); b.x=minf(b.x,village.end.x)
-						var top_a:=Vector3(a.x,height_at(a.x,a.y)-0.015,a.y)
-						var top_b:=Vector3(b.x,height_at(b.x,b.y)-0.015,b.y)
+						var top_a:=Vector3(a.x,minf(height_at(a.x,a.y),base_y+6.0)-0.015 if a.y < village.position.y else height_at(a.x,a.y)-0.015,a.y)
+						var top_b:=Vector3(b.x,minf(height_at(b.x,b.y),base_y+6.0)-0.015 if b.y < village.position.y else height_at(b.x,b.y)-0.015,b.y)
 						var low_a:=Vector3(a.x,bottom,a.y)
 						var low_b:=Vector3(b.x,bottom,b.y)
 						for vertex: Vector3 in [top_a,low_a,top_b,top_b,low_a,low_b]: st.add_vertex(vertex)
@@ -98,7 +107,16 @@ func build_land() -> void:
 			add_child(body)
 			if DisplayServer.get_name() != "headless":
 				var visual = MeshInstance3D.new()
-				visual.mesh=mesh
+				if origin.y < village.position.y:
+					var arrays: Array=mesh.surface_get_arrays(0)
+					var points: PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+					for index in range(points.size()):
+						if points[index].z < village.position.y and points[index].y > base_y+6.0: points[index].y=base_y+6.0
+					arrays[Mesh.ARRAY_VERTEX]=points
+					var foothill:=ArrayMesh.new()
+					foothill.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+					visual.mesh=foothill
+				else: visual.mesh=mesh
 				var mat=StandardMaterial3D.new()
 				mat.albedo_color=Color("68834d") if cz>=0 else Color("71816a")
 				mat.roughness=0.95
@@ -133,6 +151,7 @@ func build_details() -> void:
 		if absf(x-(center.x-22+sin(north*0.023)*18))<5: continue
 		var h=rng.randf_range(8,14)
 		var at=Vector3(x,height_at(x,z),z)
+		if mountains != null and at.y > base_y+mountains.target_peak*0.30: continue
 		perches.append(at+Vector3(h*0.1,h*1.08,0))
 		batch("Trunks",at+Vector3(0,h*0.35,0),Vector3(0.55,h*0.7,0.55),Color("75563a"))
 		batch("Canopies",at+Vector3(0,h*0.72,0),Vector3(h*0.4,h*0.4,h*0.4),Color("3c6747"))
