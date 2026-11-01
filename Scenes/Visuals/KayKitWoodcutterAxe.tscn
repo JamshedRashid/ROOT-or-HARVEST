@@ -3,8 +3,9 @@
 [ext_resource type="PackedScene" path="res://Assets/Models/KayKitAdventurers/axe_1handed.gltf" id="model"]
 
 [node name="KayKitWoodcutterAxe" type="Node3D"]
+rotation = Vector3(3.14159265,0,0)
 
 [node name="Model" parent="." instance=ExtResource("model")]
-position = Vector3(0,-0.23,0)
+position = Vector3(0,0.19,0)
 rotation = Vector3(0,3.14159265,0)
 scale = Vector3(0.55,0.55,0.55)
