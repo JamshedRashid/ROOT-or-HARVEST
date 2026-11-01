@@ -30,7 +30,7 @@ func configure() -> void:
 
 func height_at(x: float,z: float) -> float:
 	var p = Vector2(x,z)
-	if x >= village.end.x and x <= village.end.x+TradeBoat.DOCK_LENGTH and absf(z-dock_z)<=TradeBoat.DOCK_HALF_WIDTH: return base_y
+	if x >= village.end.x and x <= village.end.x+TradeBoat.DOCK_LENGTH and absf(z-dock_z)<=TradeBoat.DOCK_HALF_WIDTH: return base_y+TradeBoat.DECK_HEIGHT
 	if village.grow(5).has_point(p): return base_y
 	var dx = maxf(village.position.x-x,0.0)
 	var north = maxf(village.position.y-z,0.0)
@@ -217,7 +217,7 @@ func build_details() -> void:
 		var z: float=village.end.y+33.5
 		box(Vector3(x,height_at(x,z)-0.03,z),Vector3(6,0.08,9),Color("88734d"))
 	box(Vector3(village.end.x+0.6,base_y+1.1,center.z-10),Vector3(0.14,2.2,0.14),Color("80633e"))
-	seats=[Vector3(village.end.x+0.4,base_y,get_parent().get_node("TradeBoat").home_position.z+4),Vector3(village.position.x-18,height_at(village.position.x-18,center.z),center.z),Vector3(cave_x,height_at(cave_x,cave_z-22),cave_z-22),Vector3(center.x+15,height_at(center.x+15,village.end.y+22),village.end.y+22)]
+	seats=[Vector3(village.end.x+0.4,base_y,center.z+TradeBoat.DOCK_Z+5.0),Vector3(village.position.x-18,height_at(village.position.x-18,center.z),center.z),Vector3(cave_x,height_at(cave_x,cave_z-22),cave_z-22),Vector3(center.x+15,height_at(center.x+15,village.end.y+22),village.end.y+22)]
 	for at: Vector3 in seats:
 		var first: int=get_child_count()
 		for side in [-1,1]: box(at+Vector3(side*0.75,0.4,0),Vector3(0.16,0.8,0.5),Color("70563e"))

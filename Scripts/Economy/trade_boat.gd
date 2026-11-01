@@ -12,6 +12,7 @@ const TRAVEL_DISTANCE := TRAVEL_TIME * TRAVEL_SPEED
 const MOTION_VERSION := 5
 const DOCK_LENGTH := 30.0
 const DOCK_HALF_WIDTH := 1.5
+const DECK_HEIGHT := 0.4
 var dock_deck: Node3D
 var boat_model: Node3D
 var leg_distance: float = TRAVEL_DISTANCE
@@ -75,28 +76,40 @@ func build_river() -> void:
 	var ripple_instances := MultiMeshInstance3D.new()
 	ripple_instances.multimesh = ripples
 	add_child(ripple_instances)
-	home_position = Vector3(edge + DOCK_LENGTH - 2.0, water_y + 0.17, river_center.z + DOCK_Z - 3.1)
+	home_position = Vector3(edge + DOCK_LENGTH - 2.0, water_y - 0.06, river_center.z + DOCK_Z - 3.1)
 	# The boat turns only beneath opaque river cover, even in a wide town view.
 	destination = route_position(TRAVEL_DISTANCE)
 	build_river_passage()
 	dock_deck = Node3D.new()
 	dock_deck.name = "WoodenDock"
 	add_child(dock_deck)
+	# Continuous backing planks close gaps in the modular art and keep waves below feet.
+	for board in range(100):
+		FarmVisuals.box(dock_deck,Vector3(edge+0.15+board*0.3,water_y+DECK_HEIGHT,river_center.z+DOCK_Z),Vector3(0.3,0.18,3.0),Color("75604c"))
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "DockFloor"
+	var floor_shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = Vector3(DOCK_LENGTH,0.18,3.0)
+	floor_shape.shape = box_shape
+	floor_shape.position = Vector3(edge+DOCK_LENGTH/2.0,water_y+DECK_HEIGHT,river_center.z+DOCK_Z)
+	floor_body.add_child(floor_shape)
+	dock_deck.add_child(floor_body)
 	for section in range(5):
 		var deck: Node3D = load("res://Assets/LoafbrrAssets/WoodenDockSet/scenes/DockSet/Floor/floor_dock.tscn").instantiate()
 		dock_deck.add_child(deck)
 		deck.set_meta("trade_landing",section == 4)
 		deck.rotation.y = PI / 2.0
 		deck.scale = Vector3(1.5,1.0,1.5)
-		deck.position = Vector3(edge + 3.0 + section*6.0, water_y + 0.05, river_center.z + DOCK_Z)
+		deck.position = Vector3(edge + 3.0 + section*6.0, water_y + 0.05 + DECK_HEIGHT, river_center.z + DOCK_Z)
 	# Join overlapping modular ends with a solid cross-board, avoiding visible gaps.
 	for seam in range(1,5):
-		FarmVisuals.box(dock_deck,Vector3(edge+seam*6.0,water_y+0.065,river_center.z+DOCK_Z),Vector3(0.8,0.08,3.0),Color("806e59"))
+		FarmVisuals.box(dock_deck,Vector3(edge+seam*6.0,water_y+0.065+DECK_HEIGHT,river_center.z+DOCK_Z),Vector3(0.8,0.08,3.0),Color("806e59"))
 	for x in range(0,6):
 		for side in [-1,1]:
 			var post: Node3D = load("res://Assets/LoafbrrAssets/WoodenDockSet/scenes/DockSet/props/post.tscn").instantiate()
 			dock_deck.add_child(post)
-			post.position = Vector3(edge+0.3+x*5.8,water_y-2.1,river_center.z+DOCK_Z+side*1.4)
+			post.position = Vector3(edge+0.3+x*5.8,water_y-2.1+DECK_HEIGHT,river_center.z+DOCK_Z+side*1.4)
 	dock_label = Label3D.new()
 	dock_label.position = Vector3(edge + DOCK_LENGTH - 3, water_y + 3.4, river_center.z + DOCK_Z)
 	dock_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -394,7 +407,7 @@ func update_visual(delta: float) -> void:
 	vessel.visible = state != "SELLING"
 	vessel.position.y += sin(phase * 1.4) * 0.035
 	vessel.rotation.z = sin(phase * 1.1) * 0.025
-	vessel.rotation.y = PI if state == "OUTBOUND" else 0.0
+	vessel.rotation.y = PI/2.0 + (PI if state == "OUTBOUND" else 0.0)
 	var moving := state in ["OUTBOUND", "RETURNING"]
 	boatman.pose("POLING", delta, 0, {})
 	boatman.sickle.hide()

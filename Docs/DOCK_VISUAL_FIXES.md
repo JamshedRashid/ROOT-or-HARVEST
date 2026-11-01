@@ -1,0 +1,5 @@
+# Dock visual corrections
+
+The boat rig now rests parallel to the long dock; hull, boatman, pole, cargo and wake rotate together. Draft lowered so hull sits in the water. Native wooden materials render both sides to prevent back-face holes from low camera angles. Deck raised 0.4 units above its earlier height, above peak storm displacement. Continuous closely fitted wooden backing planks and a static collision floor close holes in the modular art. Shared terrain floor queries match raised deck height. The two gull perches now use the outer dock post tops instead of boat-relative positions. Shore bench and its two synchronized seat anchors move left of the entrance together (fixed dock Z+5), preserving occupancy indices and facing.
+
+Validation: actual OpenGL overhead and low-side renders; long_dock_integration checks all tier times/capacities, save migration, walkable heights and blocked water, precise boat clicks, parallel orientation, and continuous collision floor. Additional personal boat and world-network regressions verify wallets, trade and bench synchronization. Desktop builds updated; no physical Mac/phone testing.

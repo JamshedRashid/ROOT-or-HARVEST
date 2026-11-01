@@ -41,7 +41,7 @@ func run() -> void:
  check(is_equal_approx(boat.elapsed/boat.duration(),0.5),"Old version 4 trip migrates halfway without changing cargo or payout phase")
  for distance in [1,8,16,24,29]:
   var p := Vector3(edge+distance,terrain.base_y,terrain.dock_z)
-  check(terrain.walkable_point(p) and is_equal_approx(terrain.height_at(p.x,p.z),terrain.base_y),"Dock surface is walkable and level at %sm" % distance)
+  check(terrain.walkable_point(p) and is_equal_approx(terrain.height_at(p.x,p.z),terrain.base_y+TradeBoat.DECK_HEIGHT),"Dock surface is walkable and level at %sm" % distance)
   check(distance <= 1 or not terrain.walkable_point(p+Vector3(0,0,2)),"Water beside dock blocked at %sm" % distance)
  check(not terrain.walkable_point(Vector3(edge+31,terrain.base_y,terrain.dock_z)),"Walking beyond dock end blocked")
  boat.state = "IDLE"
@@ -57,6 +57,15 @@ func run() -> void:
  if DisplayServer.get_name() != "headless":
   await RenderingServer.frame_post_draw
   root.get_texture().get_image().save_png("res://Docs/long-wooden-dock.png")
+ check(is_equal_approx(boat.vessel.rotation.y,PI/2),"Moored boat lies parallel to the dock")
+ check(boat.dock_deck.has_node("DockFloor"),"Dock has a continuous physical floor under modular art")
+ if DisplayServer.get_name() != "headless":
+  camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+  camera.global_position = boat.home_position+Vector3(1,0.6,-7)
+  camera.look_at(boat.home_position+Vector3(0,0.45,0))
+  await process_frame
+  await RenderingServer.frame_post_draw
+  root.get_texture().get_image().save_png("res://Docs/wooden-boat-side.png")
  print("LONG DOCK RESULT: %s failures" % failures)
  main.queue_free()
  await process_frame

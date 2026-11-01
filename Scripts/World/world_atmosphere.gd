@@ -278,7 +278,7 @@ func bird_perch(index: int,epoch: int) -> Vector3:
 	var rng=RandomNumberGenerator.new()
 	rng.seed=seed_value+index*7919+epoch*51
 	var species=index%5
-	if species==4: return get_parent().get_node("TradeBoat").home_position+Vector3(-1.5,0.75,-1.0 if index%2 else 1.0)
+	if species==4: return Vector3(terrain.village.end.x+29.3,terrain.base_y+TradeBoat.DECK_HEIGHT+1.05,terrain.dock_z+(-1.4 if index%2 else 1.4))
 	if species==3: return Vector3(terrain.village.end.x+0.6,terrain.base_y+2.3,terrain.center.z-10)
 	if species in [0,1] and not terrain.perches.is_empty(): return terrain.perches[rng.randi_range(0,terrain.perches.size()-1)]
 	if species==2:
