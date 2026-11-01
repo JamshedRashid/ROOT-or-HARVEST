@@ -49,6 +49,8 @@ func run() -> void:
  check(barn.feed_reserved and barn.cycle_cows==6 and is_equal_approx(barn.milk_progress,12),"Cycle progress and herd reservation preserved")
  barn.tick_barn(100)
  check(barn.milk_ready and int(bank.harvest_goods(barn).get("milk",0))==6,"Ready milk scales with cows in the cycle")
+ check(Barns.action(solo,barn,"collect").contains("full") and barn.milk_ready,"Full Solo storage keeps ready milk safe")
+ bank.storage_limit=1000 # Provide room after verifying the storage guard.
  var milk_before: int=bank.resources.get("milk",0)
  Barns.action(solo,barn,"collect")
  Barns.action(solo,barn,"collect")

@@ -41,6 +41,7 @@ static func action(world: Node, barn: CowBarn, operation: String, person: Dictio
  else:
   if not barn.milk_ready:return "Milk is not ready."
   var amount:=barn.milk_output()
+  if wallet.is_empty() and not bank.can_store({"milk":amount}):return "Dairy storage is full; make room before collecting milk."
   if not barn.try_collect_milk():return "Milk was already collected."
   inventory["milk"]=int(inventory.get("milk",0))+amount
  if not wallet.is_empty():wallet.money=balance-cost
