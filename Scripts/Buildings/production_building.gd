@@ -15,8 +15,11 @@ var batch: Dictionary = {}
 var rotor: Node3D
 var production_label: Label3D
 var label_refresh_remaining := 0.0
+var chimney_smoke: CPUParticles3D
 
 func _ready() -> void:
+	if get_building_type() == "bakery" and DisplayServer.get_name() != "headless":
+		chimney_smoke = preload("res://Scripts/VFX/village_vfx.gd").smoke(self,Vector3(1.6,4.5,-0.8),0.8)
 	if building_data.visual_scene != null:
 		add_child(building_data.visual_scene.instantiate())
 	elif get_building_type() == "mill":
@@ -201,6 +204,7 @@ func recipe_text() -> String:
 	return text
 
 func _process(delta: float) -> void:
+	if is_instance_valid(chimney_smoke): chimney_smoke.emitting = is_operational()
 	if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self):
 		preload("res://Scripts/Multiplayer/valley_livestock.gd").tick(self,delta)
 		return

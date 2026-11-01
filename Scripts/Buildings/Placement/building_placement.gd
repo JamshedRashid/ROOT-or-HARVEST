@@ -245,6 +245,9 @@ func finish_placement() -> bool:
 		session_buildings.assign(pending)
 		get_parent().get_node("UI").notify("Placement could not be saved · Confirm again or cancel")
 		return false
+	for entry: Dictionary in pending:
+		var item: Building = entry["building"]
+		if is_instance_valid(item): preload("res://Scripts/VFX/village_vfx.gd").burst(get_parent(),item.global_position,"dust")
 	update_all_crop_speeds()
 	stop_placement()
 	get_parent().get_node("UI").notify("Builder will collect reserved materials for construction")

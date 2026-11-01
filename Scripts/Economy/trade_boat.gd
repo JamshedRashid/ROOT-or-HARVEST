@@ -409,6 +409,12 @@ func update_visual(delta: float) -> void:
 	vessel.rotation.z = sin(phase * 1.1) * 0.025
 	vessel.rotation.y = PI/2.0 + (PI if state == "OUTBOUND" else 0.0)
 	var moving := state in ["OUTBOUND", "RETURNING"]
+	var spray := vessel.get_node_or_null("BoatSpray") as CPUParticles3D
+	if spray == null and DisplayServer.get_name() != "headless":
+		spray = preload("res://Scripts/VFX/village_vfx.gd").emitter(vessel,"dirt_01",Color(0.7,0.85,0.88,0.2),6,0.7,0.22,0.35)
+		spray.name = "BoatSpray"
+		spray.position = Vector3(0,0.08,2.5)
+	if spray != null: spray.emitting = moving
 	boatman.pose("POLING", delta, 0, {})
 	boatman.sickle.hide()
 	boatman.stool.hide()

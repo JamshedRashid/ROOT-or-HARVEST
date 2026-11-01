@@ -99,6 +99,7 @@ static func build(world: Node, person: Dictionary, type: String, cell: Vector2i)
 	wallet.missions["placed:" + str(wallet.role)] = int(wallet.missions.get("placed:" + str(wallet.role), 0)) + 1
 	if not preload("res://Scripts/Multiplayer/valley_loadout.gd").valid_item(wallet, str(wallet.get("equipped", ""))): wallet["equipped"] = ""
 	if not commit(world, previous): return "Could not save placement; all costs were restored."
+	preload("res://Scripts/VFX/village_vfx.gd").burst(world,world.get_node("FarmWork").world(cell),"dust")
 	return "Placed " + data.display_name + " using your personal wallet and materials."
 
 static func shared_harvest(building: Building) -> bool:
@@ -135,6 +136,7 @@ static func gather(world: Node, person: Dictionary, cell: Vector2i) -> String:
 		wallet.missions["collected:" + id] = int(wallet.missions.get("collected:" + id, 0)) + int(goods[id])
 	if not preload("res://Scripts/Multiplayer/valley_loadout.gd").valid_item(wallet, str(wallet.get("equipped", ""))): wallet["equipped"] = ""
 	if not commit(world, previous): return "Collection could not be saved; products were restored."
+	preload("res://Scripts/VFX/village_vfx.gd").burst(world,work.world(cell),"wood" if building is WoodTree else "dust")
 	var summary: Array[String] = []
 	for id: String in goods: summary.append("%s %s" % [goods[id], id.replace("_", " ")])
 	return "Collected: " + ", ".join(summary)

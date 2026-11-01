@@ -9,7 +9,7 @@ const CONNECT_TIMEOUT_MS := 12000
 const WORLD_LOAD_TIMEOUT_MS := 120000
 # Bump when wire rules change, independently of save formats.
 const PROTOCOL := "friends-valley-2-opus1"
-const GAME_VERSION := "2026.11.01.2"
+const GAME_VERSION := "2026.11.01.3"
 var voice_arrivals := 0
 var voice_unmatched := 0
 var game_version_tag := GAME_VERSION
@@ -605,3 +605,16 @@ func begin_world_load() -> void:
 	preparing_world = true
 	connection_deadline = Time.get_ticks_msec() + WORLD_LOAD_TIMEOUT_MS
 	connection_status.emit("Host connected. Preparing your village; please wait…")
+
+func publish_vfx(world: Node3D, at: Vector3, kind: String) -> void:
+	if not server_mode: return
+	for code: String in rooms:
+		if rooms[code].world != world: continue
+		for id: int in rooms[code].players:
+			if connected(id): cosmetic_burst.rpc_id(id,code,at,kind)
+
+@rpc("authority", "call_remote", "unreliable")
+func cosmetic_burst(code: String, at: Vector3, kind: String) -> void:
+	if server_mode or code != local_room or not at.is_finite() or kind not in ["dust","wood"]: return
+	var ui := get_node_or_null("ClientUI")
+	if ui != null and is_instance_valid(ui.world): preload("res://Scripts/VFX/village_vfx.gd").burst(ui.world,at,kind)

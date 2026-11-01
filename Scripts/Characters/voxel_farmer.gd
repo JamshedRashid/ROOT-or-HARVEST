@@ -145,7 +145,14 @@ func _ready() -> void:
 		box(fish_basket, Vector3(-0.22 + i * 0.22, 0.2, 0), Vector3(0.13, 0.1, 0.36), "7ba3a7")
 	pose("RESTING", 0.0, 0.0, {})
 
+var work_vfx_timer := 0.0
 func pose(state: String, dt: float, progress: float, cargo: Dictionary) -> void:
+	work_vfx_timer -= dt
+	if state in ["CHOPPING","HARVESTING"] and work_vfx_timer <= 0 and is_inside_tree():
+		work_vfx_timer = 0.85
+		var world: Node = get_parent()
+		if world is Node3D and world.has_node("SaveManager"):
+			preload("res://Scripts/VFX/village_vfx.gd").burst(world,global_position-global_transform.basis.z*0.7,"wood" if role == "woodcutter" else "dust")
 	hammer.visible = role == "builder" and state == "CHOPPING"
 	fishing_rod.visible = role == "fisherman" and state == "FISHING"
 	fish_basket.visible = cargo.has("fish")
@@ -218,4 +225,3 @@ func pose(state: String, dt: float, progress: float, cargo: Dictionary) -> void:
 	else:
 		bundle.position.y = 1.12
 		milk_pail.position.y = 0.97
-

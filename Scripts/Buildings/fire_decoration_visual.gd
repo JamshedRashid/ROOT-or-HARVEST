@@ -71,6 +71,15 @@ func flame(parent: Node3D, base: Vector3, width: float, height: float, seed: flo
     light.light_energy = 1.5
     parent.add_child(light)
     lights.append(light)
+    if DisplayServer.get_name() != "headless":
+        var effects = preload("res://Scripts/VFX/village_vfx.gd")
+        effects.smoke(parent,base+Vector3(0,height*0.8,0),0.65 if effect_kind == 3 else 1.0)
+        var embers = effects.emitter(parent,"spark_01",Color(1.0,0.50,0.12,0.7),4,1.3,0.07,0.65)
+        embers.position = base
+        embers.gravity = Vector3(0,0.2,0)
+        var tongues = effects.emitter(parent,"flame_01",Color(1.0,0.58,0.13,0.20),3,0.8,0.35,0.5)
+        tongues.position = base+Vector3(0,height*0.3,0)
+
     for i in range(3):
         var ember := MeshInstance3D.new()
         var ember_mesh := SphereMesh.new()
