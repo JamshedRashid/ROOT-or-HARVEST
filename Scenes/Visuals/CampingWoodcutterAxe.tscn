@@ -1,7 +1,7 @@
 [gd_scene load_steps=2 format=3]
 [ext_resource type="PackedScene" path="res://Assets/Models/CampingAxe/camping_axe.fbx" id="model"]
 [node name="CampingWoodcutterAxe" type="Node3D"]
-rotation = Vector3(3.14159265,0,0)
+rotation = Vector3(3.14159265,1.57079633,0)
 [node name="Model" parent="." instance=ExtResource("model")]
 position = Vector3(4.8409,-0.16,0.0003)
 scale = Vector3(0.7,0.7,0.7)
