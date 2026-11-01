@@ -114,7 +114,7 @@ func toggle_walk() -> void:
   camera_yaw = rotation.y + PI
   camera_pitch = -0.3
   update_walk_camera()
-  ui.notify("WASD Walk · Ctrl Sprint · Space Jump · Shift Sneak · E Inventory · F Interact · C/F5 Camera")
+  ui.notify("WASD Walk · Shift Sprint · Space Jump · Ctrl Crouch · E Inventory · F Interact · C/F5 Camera")
  else:
   restore_management_camera()
  layout()
@@ -202,7 +202,7 @@ func _process(delta: float) -> void:
  var direction := pad
  if get_viewport().gui_get_focus_owner() == null:
   direction += Vector2(float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)), float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
- move_screen(direction.limit_length(), minf(delta, 0.1), Input.is_key_pressed(KEY_CTRL), Input.is_key_pressed(KEY_SHIFT), Input.is_key_pressed(KEY_SPACE))
+ move_screen(direction.limit_length(), minf(delta, 0.1), Input.is_key_pressed(KEY_SHIFT), Input.is_key_pressed(KEY_CTRL), Input.is_key_pressed(KEY_SPACE))
  if perspective_active():
   update_walk_camera()
   return

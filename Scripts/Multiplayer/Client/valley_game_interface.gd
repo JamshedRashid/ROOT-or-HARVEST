@@ -161,7 +161,7 @@ func sync() -> void:
 		if menu == "Backpack" and not pending_layout and backpack_signature != inventory_signature: open_menu("Backpack")
 		backpack_signature = inventory_signature
 	var carrying: bool = client.world.get_node("BuildingPlacement").placement_mode_active
-	prompt.text = "PLACE MORE: left click / Enter   DONE: right click / Esc" if carrying else "E Backpack   F Use   Ctrl Sprint   Shift Sneak   Space Jump   C Camera   Tab Mouse"
+	prompt.text = "PLACE MORE: left click / Enter   DONE: right click / Esc" if carrying else "E Backpack   F Use   Shift Sprint   Ctrl Crouch   Space Jump   C Camera   Tab Mouse"
 	if client.building_actions != null and client.building_actions.is_moving(): prompt.text = "MOVE: click / tap new location or Enter · Cancel: right click / Esc"
 	if not carrying and client.guidance != null:
 		prompt.text = str(client.guidance.target_hint) if not str(client.guidance.target_hint).is_empty() else preload("res://Scripts/Multiplayer/Client/valley_starter_missions.gd").next_hint(account)
