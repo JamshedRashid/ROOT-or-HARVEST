@@ -39,6 +39,7 @@ var phase: float = 0.0
 var vessel: Node3D
 var boatman: VoxelFarmer
 var pole: Node3D
+var rowing: Node3D
 var cargo_visual: Node3D
 var dock_label: Label3D
 var cargo_label: Label3D
@@ -142,12 +143,10 @@ func build_boat() -> void:
 	vessel.add_child(boatman)
 	boatman.position = Vector3(-0.2, 0.49, 1.8)
 	boatman.rotation.y = PI
-	pole = Node3D.new()
+	pole = Node3D.new() # Retained empty compatibility anchor; native oars replace pole art.
 	vessel.add_child(pole)
-	pole.position = Vector3(0.78, 1.6, 1.9)
-	FarmVisuals.box(pole, Vector3.ZERO, Vector3(0.085, 5.7, 0.085), Color("a5a75d"))
-	for y: float in [-2.4, -1.6, -0.8, 0, 0.8, 1.6, 2.4]:
-		FarmVisuals.box(pole, Vector3(0, y, 0), Vector3(0.11, 0.055, 0.11), Color("6d793d"))
+	rowing = preload("res://Scripts/Economy/boat_oars.gd").new()
+	vessel.add_child(rowing)
 	cargo_visual = Node3D.new()
 	vessel.add_child(cargo_visual)
 	for i in range(4):
@@ -418,12 +417,7 @@ func update_visual(delta: float) -> void:
 	boatman.pose("POLING", delta, 0, {})
 	boatman.sickle.hide()
 	boatman.stool.hide()
-	var stroke := sin(phase * 2.6)
-	boatman.left_arm.rotation.x = -0.8 + stroke * 0.35 if moving else -0.5
-	boatman.right_arm.rotation.x = -0.9 + stroke * 0.5 if moving else -0.5
-	boatman.rig.rotation.z = stroke * 0.06 if moving else 0
-	pole.rotation.x = stroke * 0.48 if moving else -0.1
-	pole.position.y = 1.6 + maxf(0, stroke) * 0.45 if moving else 1.6
+	rowing.animate(self,delta,moving)
 	cargo_visual.visible = state in ["RETURNING", "SELLING"] if trade_mode == "buy" else state in ["LOADING", "OUTBOUND", "SELLING"]
 	cargo_label.visible = cargo_visual.visible
 	cargo_label.text = "%s × %s" % [item_id.replace("_", " "), quantity]
