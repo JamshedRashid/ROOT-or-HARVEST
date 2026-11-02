@@ -33,25 +33,20 @@ func walkable(cell: Vector2i) -> bool:
 
 # Player-sized collision for small props; grid reservation still protects placement.
 func player_walkable(point: Vector3) -> bool:
-	var cell := grid.world_to_grid(point)
-	if not grid.is_inside_grid(cell): return get_parent().get_node("WorldAtmosphere").terrain.walkable_point(point)
-	var building := grid.get_building(cell)
-	if building != null and building.get_building_type() in ["farm_stool","farm_scarecrow"] and building.construction.is_empty():
-		var bounds := prop_bounds(building)
-		var local := building.to_local(point)
-		return not Rect2(Vector2(bounds.position.x,bounds.position.z),Vector2(bounds.size.x,bounds.size.z)).has_point(Vector2(local.x,local.z))
-	return walkable(cell)
+	return preload("res://Scripts/Characters/model_walk_collision.gd").clear(self,point)
 
 static func prop_bounds(building: Building) -> AABB:
-	if building.has_meta("prop_collision_bounds"):return building.get_meta("prop_collision_bounds")
+	var stamp:=int(Time.get_ticks_msec()/1000)
+	if building.has_meta("prop_collision_bounds") and int(building.get_meta("prop_bounds_stamp",-1))==stamp:return building.get_meta("prop_collision_bounds")
 	var bounds:=AABB()
 	var found:=false
 	for mesh: MeshInstance3D in building.find_children("*","MeshInstance3D",true,false):
-		if mesh.mesh==null:continue
+		if mesh.mesh==null or not preload("res://Scripts/Characters/model_walk_collision.gd").visible_mesh(mesh,building):continue
 		var box: AABB=(building.global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
 		bounds=box if not found else bounds.merge(box)
 		found=true
 	building.set_meta("prop_collision_bounds",bounds)
+	building.set_meta("prop_bounds_stamp",stamp)
 	return bounds
 
 func ready(building: Variant) -> bool:

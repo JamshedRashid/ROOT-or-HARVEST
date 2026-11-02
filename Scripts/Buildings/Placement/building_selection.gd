@@ -62,7 +62,7 @@ func update_selection_outline() -> void:
 	ctx.selection_outline.global_position = ctx.grid_manager.grid_to_world(ctx.inspected_building.grid_position if is_instance_valid(ctx.inspected_building) else ctx.inspected_cell) + Vector3((footprint.x - 1) * ctx.grid_manager.cell_size / 2.0, 0.0, (footprint.y - 1) * ctx.grid_manager.cell_size / 2.0)
 	ctx.selection_outline.global_position.y = ctx.get_parent().get_node("FarmWork").height() + 0.10
 	ctx.selection_outline.rotation.y=0
-	if is_instance_valid(ctx.inspected_building) and ctx.inspected_building.get_building_type() in ["farm_stool","farm_scarecrow"]:
+	if is_instance_valid(ctx.inspected_building) and not ctx.inspected_building is Crop and not ctx.inspected_building is WoodTree:
 		var bounds:=FarmWork.prop_bounds(ctx.inspected_building)
 		width=bounds.size.x+0.08
 		depth=bounds.size.z+0.08

@@ -75,6 +75,10 @@ func refresh_target(pointer_override: Vector2 = Vector2.INF, allow_nearby: bool 
 		var extent := Vector3(building.building_data.footprint.x * grid.cell_size, maxf(0.2 if building.building_data.is_road else 1.0, float(building.get_meta("visual_height", building.building_data.preview_size.y))), building.building_data.footprint.y * grid.cell_size)
 		var low := Vector3(first.x - grid.cell_size / 2, client.world.get_node("FarmWork").height(), first.z - grid.cell_size / 2)
 		var hit: Variant = AABB(low, extent).intersects_ray(origin, direction)
+		if not building is Crop and not building is WoodTree:
+			var inverse:=building.global_transform.affine_inverse()
+			hit=FarmWork.prop_bounds(building).intersects_ray(inverse*origin,inverse.basis*direction)
+			if hit is Vector3:hit=building.to_global(hit)
 		if hit is Vector3:
 			var distance := origin.distance_to(hit)
 			if distance < nearest:
@@ -111,7 +115,7 @@ func refresh_target(pointer_override: Vector2 = Vector2.INF, allow_nearby: bool 
 	var first := grid.grid_to_world(target_cell)
 	outline.global_position = Vector3(first.x + (size.x - grid.cell_size) / 2, client.world.get_node("FarmWork").height() + 0.12, first.z + (size.y - grid.cell_size) / 2)
 	outline.rotation.y=0
-	if target.get_building_type() in ["farm_stool","farm_scarecrow"]:
+	if not target is Crop and not target is WoodTree:
 		var bounds:=FarmWork.prop_bounds(target)
 		size=Vector2(bounds.size.x,bounds.size.z)+Vector2.ONE*0.08
 		var center: Vector3=target.to_global(bounds.get_center())
