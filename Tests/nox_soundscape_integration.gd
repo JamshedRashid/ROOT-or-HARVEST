@@ -7,6 +7,7 @@ func run() -> void:
  var context: Node3D=world.get_node("WorldAtmosphere")
  var audio: Node3D=context.audio
  check(audio!=null,"Rendered Solo world creates audio")
+ check(root.get_node_or_null("BackgroundMusic")==null and audio.music==null,"Old soundtrack and village music fallback are disabled")
  var mix: Node=audio.soundscape
  audio.set_process(false)
  context.set_process(false)

@@ -21,7 +21,6 @@ driver/enable_input.macos=true
 
 [autoload]
 
-BackgroundMusic="*uid://dq1rndncns7tr"
 
 [display]
 

@@ -41,8 +41,6 @@ func initialize(world: Node3D) -> void:
 	interact=spatial("interact",18,false)
 	wind=looping("wind","SFX",-29)
 	rainfall=looping("rain","SFX",-70)
-	var existing: AudioStreamPlayer=get_node_or_null("/root/BackgroundMusic")
-	if existing==null or not existing.playing: music=looping("music","Music",-24)
 	soundscape=preload("res://Scripts/World/nox_soundscape.gd").new()
 	add_child(soundscape)
 	for old: Node in [waves,river,stream_flow,wind,rainfall]:old.stop()
