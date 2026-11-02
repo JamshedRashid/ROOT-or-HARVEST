@@ -1,5 +1,7 @@
 extends RefCounted
 const PRICES := {"well":500,"windmill":1000,"coop":750}
+static func role_for(kind: String) -> String:
+ return "dairy" if kind=="coop" else "builder"
 static func variants_for(kind: String) -> Array:
  return [0,1,2,3] if kind=="well" else [0,1,2] if kind in ["coop","windmill"] else []
 static func quaternius(kind: String, variant: int) -> bool:
@@ -16,6 +18,7 @@ static func purchase(world: Node, kind: String, variant: int, person: Dictionary
  if not PRICES.has(kind) or variant not in variants_for(kind): return "Unknown building style."
  var options: Dictionary = world.get_node("SoloServices").worker_levels
  var wallet: Dictionary = ValleyPersonalRules.account(world,str(person.identity)) if not person.is_empty() else {}
+ if not wallet.is_empty() and str(wallet.get("role",""))!=role_for(kind):return "This style requires the "+role_for(kind)+" profession."
  var bank: Node = world.get_node("Inventory")
  var balance: int = int(wallet.money) if not wallet.is_empty() else int(bank.money)
  var key := owned_key(kind,variant)

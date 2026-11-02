@@ -4,27 +4,33 @@ var client: ValleyClientUI
 var ui: VillageUI
 var rows: Array[Dictionary]=[]
 var notice: Label
+func wrapped(value: String, font_size: int) -> Label:
+ var result:=ui.label(value,font_size)
+ result.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ result.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+ return result
 func setup(context: VillageUI, valley: ValleyClientUI=null) -> void:
  ui=context
  client=valley
  world=client.world if client!=null else ui.get_parent()
- add_child(ui.label("Cow barns · L1: 2 / L2: 4 / L3: 6 cows · Cows $250 each",16))
- add_child(ui.label("Place a Cow Barn from Livestock, then approach it to buy cows, upgrade or supply it. Each cow needs 1 feed + 1 water for 1 milk. Existing cow sheds are unchanged.",14))
+ add_child(wrapped("Cow barns · L1: 2 / L2: 4 / L3: 6 cows · Cows $250 each",16))
+ add_child(wrapped("Place a Cow Barn from Livestock, then approach it to buy cows, upgrade or supply it. Each cow needs 1 feed + 1 water for 1 milk. Existing cow sheds are unchanged.",14))
  for node: Node in world.get_children():
   if not node is CowBarn:continue
   var barn: CowBarn=node
-  var heading:=ui.label("",16)
+  var heading:=wrapped("",16)
   add_child(heading)
   var row: Dictionary={"barn":barn,"label":heading}
   for operation: String in ["buy","upgrade","feed","water","collect"]:
    var chosen:=operation
    var target: CowBarn=barn
    var button:=ui.button("",func():act(target,chosen))
+   button.clip_text=true
    add_child(button)
    row[operation]=button
   rows.append(row)
- if rows.is_empty():add_child(ui.label("No cow barns placed yet.",14))
- notice=ui.label("",14)
+ if rows.is_empty():add_child(wrapped("No cow barns placed yet.",14))
+ notice=wrapped("",14)
  add_child(notice)
 func act(barn: CowBarn, operation: String) -> void:
  if not is_instance_valid(barn):return

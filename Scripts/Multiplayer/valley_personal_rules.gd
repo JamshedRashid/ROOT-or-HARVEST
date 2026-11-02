@@ -7,6 +7,8 @@ static func enabled(world: Node) -> bool:
 	return bool(world.get_node("SaveManager").room_metadata.get("personal_mode", false))
 
 static func store_role(data: BuildingData) -> String:
+	if data.building_type in ["garden_beehive","farm_scarecrow"]:return "farmer"
+	if data.building_type=="farm_stool":return "dairy"
 	if data.menu_category == "Trees" or data.storage_category == "wood": return "woodcutter"
 	if data.worker_role in ["farmer", "woodcutter", "dairy"]: return data.worker_role
 	if data.building_type == "silo": return "farmer"
@@ -16,7 +18,7 @@ static func store_role(data: BuildingData) -> String:
 	return "builder"
 
 static func allowed(data: BuildingData, role: String) -> bool:
-	return data != null and role in ROLES and (data.menu_category == "Decoration" or store_role(data) == role)
+	return data != null and role in ROLES and store_role(data) == role
 
 static func purchase_problem(data: BuildingData, wallet: Dictionary) -> String:
 	if data == null: return "Select an item first."

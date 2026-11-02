@@ -53,7 +53,7 @@ func run() -> void:
  for id: String in ["farm_stool","garden_beehive","farm_scarecrow"]:
   var data: BuildingData=save.get_building_data(id)
   check(data!=null and data.menu_category=="Decoration" and data.icon!=null,"Catalog and preview contain "+id)
-  check(ValleyPersonalRules.allowed(data,"farmer"),"Decoration is available to Farmer")
+  check(ValleyPersonalRules.allowed(data,"dairy" if id=="farm_stool" else "farmer"),"Decoration is available to its profession")
   var cell:=Vector2i(24,20+["farm_stool","garden_beehive","farm_scarecrow"].find(id))
   while not solo.get_node("GridManager").can_place_footprint(cell,data.footprint):cell.x+=1
   prop_cells.append(cell)
@@ -133,6 +133,8 @@ func run() -> void:
  remote_ui.controller.held_id=""
  remote_ui.controller.render(0.1)
  check(is_instance_valid(remote_ui.controller.held) and remote_ui.controller.held.get_meta("variant",0)==1,"First-person arm clones the selected watering tool")
+ remote.select_profession.rpc_id(1,"builder")
+ await create_timer(0.1).timeout
  var failed_save: Node=world.get_node("SaveManager")
  var original_path: String=failed_save.save_path
  failed_save.save_path="user://absent-style-directory/fail.json"

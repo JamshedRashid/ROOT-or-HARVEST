@@ -11,8 +11,8 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 			if ValleyPersonalRules.allowed(data, role) and ui.category_for(data) == category:
 				categories.add_item(category)
 				break
-	categories.add_item("Building styles")
-	categories.add_item("Cow barns")
+	if role in ["builder","dairy"]:categories.add_item("Building styles")
+	if role=="dairy":categories.add_item("Cow barns")
 	if role in ["woodcutter","farmer"]: categories.add_item("Tools")
 	client.actions_body.add_child(categories)
 	var grid := GridContainer.new()
@@ -20,31 +20,35 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	client.actions_body.add_child(grid)
-	var resize := func(): grid.columns = 1 if client.actions_panel.size.x < 620 else 3
+	var resize := func(): grid.columns = 1 if client.actions_panel.size.x < 720 or categories.get_item_text(categories.selected) in ["Cow barns","Tools"] or (role=="dairy" and categories.get_item_text(categories.selected)=="Building styles") else 2
 	client.actions_panel.resized.connect(resize)
 	grid.tree_exiting.connect(func():
 		if client.actions_panel.resized.is_connected(resize): client.actions_panel.resized.disconnect(resize))
 	resize.call()
 	var render := func(_index: int = 0):
+		resize.call()
 		for child: Node in grid.get_children(): child.free()
 		var solo_grid := ui.grid
 		ui.grid = grid
-		if categories.selected==0 or categories.get_item_text(categories.selected)=="Cow barns":
-			var body:=ui.card("Cow barns","Cows bought separately · 2/4/6 capacity",load("res://Assets/Previews/cow_barn_1.png"),true)
+		if role=="dairy" and categories.get_item_text(categories.selected)=="Cow barns":
+			var body:=ui.card("Manage cow barns","Buy cows, increase capacity and supply your herd",load("res://Assets/Previews/cow_barn_1.png"),true)
 			var controls=preload("res://Scripts/UI/cow_barn_shop.gd").new()
 			body.add_child(controls)
 			controls.setup(ui,client)
-		if categories.selected==0 or categories.get_item_text(categories.selected)=="Building styles":
-			var body:=ui.card("Building styles","Village-wide appearance · Keep both",load("res://Assets/Icons/home.svg"),true)
-			var choices=preload("res://Scripts/UI/building_style_shop.gd").new()
-			body.add_child(choices)
-			choices.setup(ui,client)
-		if role == "farmer" and (categories.selected==0 or categories.get_item_text(categories.selected)=="Tools"):
+		if categories.get_item_text(categories.selected)=="Building styles":
+			for kind: String in ["well","windmill","coop"]:
+				if role!=preload("res://Scripts/Economy/building_styles.gd").role_for(kind):continue
+				var preview: String={"well":"quaternius_well","windmill":"quaternius_windmill","coop":"quaternius_coop"}[kind]
+				var body:=ui.card(kind.capitalize()+" styles","Buy once · Switch free",load("res://Assets/Previews/"+preview+".png"),true)
+				var choices=preload("res://Scripts/UI/building_style_shop.gd").new()
+				body.add_child(choices)
+				choices.setup(ui,client,kind)
+		if role == "farmer" and categories.get_item_text(categories.selected)=="Tools":
 			var body:=ui.card("Farmer watering tools","Farmer only · Buy once, switch free",load("res://Assets/Previews/farm_watering_can.png"),true)
 			var choices=preload("res://Scripts/UI/watering_shop_card.gd").new()
 			body.add_child(choices)
 			choices.setup(ui,client)
-		if role == "woodcutter" and (categories.selected==0 or categories.get_item_text(categories.selected)=="Tools"):
+		if role == "woodcutter" and categories.get_item_text(categories.selected)=="Tools":
 			var body:=ui.card("Woodcutter axes","Keep both · Switch whenever you like",load("res://Assets/Previews/camping_axe.png"),true)
 			var choices=preload("res://Scripts/UI/axe_shop_card.gd").new()
 			body.add_child(choices)

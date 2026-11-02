@@ -146,17 +146,19 @@ func open_menu(next_mode: String) -> void:
 	ctx.trip_status.visible = ctx.mode == "market"
 	ctx.dock_link.visible = ctx.mode == "market"
 	if ctx.mode == "shop":
-		if ctx.category in ["All","Cow barns"]:
+		if ctx.category=="Cow barns":
 			var body:=ctx.card("Cow barns","Buy cows separately · Upgrade capacity",load("res://Assets/Previews/cow_barn_1.png"),true)
 			var controls=preload("res://Scripts/UI/cow_barn_shop.gd").new()
 			body.add_child(controls)
 			controls.setup(ctx)
-		if ctx.category in ["All","Building styles"]:
-			var body:=ctx.card("Building styles","Keep both appearances · Switch free after buying",load("res://Assets/Icons/home.svg"),true)
-			var choices=preload("res://Scripts/UI/building_style_shop.gd").new()
-			body.add_child(choices)
-			choices.setup(ctx)
-		if ctx.category in ["All","Tools"]:
+		if ctx.category=="Building styles":
+			for kind: String in ["well","windmill","coop"]:
+				var preview: String={"well":"quaternius_well","windmill":"quaternius_windmill","coop":"quaternius_coop"}[kind]
+				var body:=ctx.card(kind.capitalize()+" styles","Buy once · Switch free",load("res://Assets/Previews/"+preview+".png"),true)
+				var choices=preload("res://Scripts/UI/building_style_shop.gd").new()
+				body.add_child(choices)
+				choices.setup(ctx,null,kind)
+		if ctx.category=="Tools":
 			var watering_body:=ctx.card("Farmer watering tools","For your Farmer workers · Appearance only",load("res://Assets/Previews/farm_watering_can.png"),true)
 			var watering_choices=preload("res://Scripts/UI/watering_shop_card.gd").new()
 			watering_body.add_child(watering_choices)
