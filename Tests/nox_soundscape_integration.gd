@@ -40,6 +40,15 @@ func run() -> void:
  context.elapsed=210
  for i in range(100):mix.tick(context,0.1,woods,true,false)
  check(db_to_linear(mix.layers.forest_birds.volume_db)<0.001,"Rare forest birds fade outside visit window")
+ mix.fires.clear()
+ mix.fires.append(center)
+ mix.scan=100
+ for i in range(50):mix.tick(context,0.1,center+Vector3(2.5,0,0),true,true)
+ check(absf(db_to_linear(mix.layers.fire.volume_db)-0.12)<0.001,"Fire reaches full volume at nearby seating distance")
+ for i in range(50):mix.tick(context,0.1,center+Vector3(7.5,0,0),true,false)
+ check(db_to_linear(mix.layers.fire.volume_db)<0.07,"Fire fades before leaving its small area")
+ mix.tick(context,0.1,center+Vector3(10.1,0,0),true,false)
+ check(not mix.layers.fire.playing,"Fire cannot be heard beyond ten units and has no lingering tail")
  var before: int=world.get_node("Inventory").money
  for surface: String in ["grass","dirtyground","wood","leaves","rock","sand","gravel","mud","water","snow","tile","metal"]:
   for i in range(10):

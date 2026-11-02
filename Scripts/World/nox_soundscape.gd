@@ -14,6 +14,7 @@ var had_feet:=false
 var grounded_before:=true
 var scan:=0.0
 var fires: Array[Vector3]=[]
+var small_fires: Array[Vector3]=[]
 var step: AudioStreamPlayer
 
 func _ready() -> void:
@@ -41,7 +42,8 @@ func _ready() -> void:
 
 func gain(id: String, amount: float, delta: float) -> void:
  var player: AudioStreamPlayer=layers[id]
- var level:=lerpf(db_to_linear(player.volume_db),amount,1-exp(-delta*0.8))
+ var level:=lerpf(db_to_linear(player.volume_db),amount,1-exp(-delta*(3.0 if id=="fire" else 0.8)))
+ if id=="fire" and amount<=0:level=0.0
  player.volume_db=linear_to_db(maxf(level,0.00001))
  if level>0.0002 and not player.playing:player.play()
  elif level<=0.0002 and amount<=0:player.stop()
@@ -111,10 +113,14 @@ func tick(context: Node3D, delta: float, feet: Vector3, grounded: bool, seated: 
  if scan<=0:
   scan=1.0
   fires.clear()
+  small_fires.clear()
   for item: Node in world.get_children():
-   if item is Building and item.get_building_type() in ["campfire","fire_oven","fire_forge","fire_torch"] and item.is_operational():fires.append(item.global_position)
+   if item is Building and item.is_operational():
+    if item.get_building_type()=="campfire":fires.append(item.global_position)
+    elif item.get_building_type() in ["fire_oven","fire_forge","fire_torch"]:small_fires.append(item.global_position)
  var fire_gain:=0.0
- for at: Vector3 in fires:fire_gain=maxf(fire_gain,(1-smoothstep(2,13,feet.distance_to(at)))*0.12)
+ for at: Vector3 in fires:fire_gain=maxf(fire_gain,pow(1-smoothstep(2.8,10.0,Vector2(feet.x-at.x,feet.z-at.z).length()),2)*0.12)
+ for at: Vector3 in small_fires:fire_gain=maxf(fire_gain,(1-smoothstep(0.7,3.0,Vector2(feet.x-at.x,feet.z-at.z).length()))*0.025)
  gain("fire",fire_gain,delta)
  var traveled:=feet.distance_to(last_feet) if had_feet else 0.0
  var surface:=surface_at(world,feet)
