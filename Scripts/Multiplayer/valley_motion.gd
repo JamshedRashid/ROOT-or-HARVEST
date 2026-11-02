@@ -56,6 +56,7 @@ static func floor_height(world: Node3D, point: Vector3) -> float:
 	return world.get_node("FarmWork").height()
 
 static func step(world: Node3D, person: Dictionary, delta: float, base_speed: float) -> void:
+	person["swing"] = maxf(0, float(person.get("swing", 0)) - delta)
 	var work: FarmWork = world.get_node("FarmWork")
 	var seating: Node3D=world.get_node("WorldAtmosphere")
 	if int(person.get("seat",-1))>=0 and not seating.valid_seat(int(person.seat)):person.erase("seat")
@@ -118,7 +119,6 @@ static func step(world: Node3D, person: Dictionary, delta: float, base_speed: fl
 	person["vertical"] = vertical
 	person["velocity"] = [velocity.x, velocity.y]
 	person["running"] = sprint
-	person["swing"] = maxf(0, float(person.get("swing", 0)) - delta)
 	person["processed_input"] = int(person.get("input_sequence", 0))
 
 static func snapshot(person: Dictionary) -> Dictionary:

@@ -65,6 +65,14 @@ func run() -> void:
  host.player_input.rpc_id(1,seq+1,Vector2.ZERO,original_yaw,false,false,false,NAN,0.0,0.0)
  await create_timer(0.04).timeout
  check(int(person.input_sequence)==seq,"Host rejects nonfinite pose input")
+ person["swing"]=0.35
+ person["seat_gesture"]=0.35
+ for i in range(40):preload("res://Scripts/Multiplayer/valley_motion.gd").step(world,person,0.016,5.0)
+ check(is_zero_approx(float(person.swing)) and is_zero_approx(float(person.seat_gesture)),"Both click and gesture timers expire while seated")
+ ui.local_server.publish_players(code)
+ await create_timer(0.15).timeout
+ observer.controller.render(0.3)
+ check(absf(avatar.right_arm.rotation.x)<0.01,"Friend sees arm return to resting pose after one click")
  var other: Dictionary=room.players[remote.multiplayer.get_unique_id()]
  other.position=[stool.global_position.x+1,stool.global_position.z]
  remote.request_seat.rpc_id(1,index)
