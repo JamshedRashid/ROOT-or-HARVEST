@@ -40,6 +40,31 @@ func run() -> void:
   check(absf(wrapf(float(person.yaw)-snappedf(facing,PI/2),-PI,PI))<0.001,"Stool retains standing direction snapped to a quarter turn")
  var remote:=guest()
  await wait_join(remote)
+ host.select_profession.rpc_id(1,"dairy")
+ remote.select_profession.rpc_id(1,"farmer")
+ await create_timer(0.15).timeout
+ var observer: ValleyClientUI=remote.get_node("ClientUI")
+ observer.set_process(false)
+ observer.set_physics_process(false)
+ person.position=[stool.global_position.x+1,stool.global_position.z]
+ host.request_seat.rpc_id(1,index)
+ await create_timer(0.05).timeout
+ var original_yaw: float=person.yaw
+ var original_position: Array=person.position.duplicate()
+ var seq: int=int(person.get("input_sequence",0))+1000
+ host.player_input.rpc_id(1,seq,Vector2.ZERO,original_yaw,false,false,false,2.0,-3.0,0.35)
+ await create_timer(0.15).timeout
+ check(is_equal_approx(float(person.look_pitch),0.22) and is_equal_approx(float(person.look_yaw),-0.65),"Host limits seated neck angles to natural ranges")
+ check(person.position==original_position and is_equal_approx(float(person.yaw),original_yaw),"Looking leaves seat position and body direction fixed")
+ ui.local_server.publish_players(code)
+ await create_timer(0.15).timeout
+ observer.controller.render(0.3)
+ var avatar: VoxelFarmer=observer.actors[str(host.multiplayer.get_unique_id())]
+ check(avatar.head.rotation.x>0.1 and avatar.head.rotation.x<=0.22 and avatar.head.rotation.y< -0.3,"Friend sees subtle replicated seated head tilt and turn")
+ check(avatar.right_arm.rotation.x< -0.1,"Friend sees seated hand gesture")
+ host.player_input.rpc_id(1,seq+1,Vector2.ZERO,original_yaw,false,false,false,NAN,0.0,0.0)
+ await create_timer(0.04).timeout
+ check(int(person.input_sequence)==seq,"Host rejects nonfinite pose input")
  var other: Dictionary=room.players[remote.multiplayer.get_unique_id()]
  other.position=[stool.global_position.x+1,stool.global_position.z]
  remote.request_seat.rpc_id(1,index)

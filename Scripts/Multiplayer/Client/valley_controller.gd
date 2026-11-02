@@ -104,7 +104,7 @@ func physics(delta: float) -> void:
 	var movement := right * direction.x + back * direction.y
 	sequence += 1
 	var command := {"seq": sequence, "direction": Vector2(movement.x, movement.z).limit_length(), "yaw": movement_yaw(movement), "sprint": active and (Input.is_key_pressed(KEY_SHIFT) or (client.touch_controls != null and client.touch_controls.sprint)), "sneak": active and (Input.is_key_pressed(KEY_CTRL) or (client.touch_controls != null and client.touch_controls.sneak)), "jump": active and (Input.is_key_pressed(KEY_SPACE) or (client.touch_controls != null and client.touch_controls.jump)), "delta": delta}
-	client.network.player_input.rpc_id(1, sequence, command.direction, command.yaw, command.sprint, command.sneak, command.jump)
+	client.network.player_input.rpc_id(1, sequence, command.direction, command.yaw, command.sprint, command.sneak, command.jump, clampf(-client.camera_pitch*0.25,-0.22,0.22) if active else 0.0, clampf(wrapf(client.camera_yaw-float(predicted.get("yaw",0.0)),-PI,PI),-0.65,0.65) if active else 0.0, swing if active else 0.0)
 	apply_command(predicted, command)
 	Motion.step(client.world, predicted, delta, walking_speed())
 	pending.append(command)
@@ -151,7 +151,16 @@ func render(delta: float) -> void:
 		if not seated and not bool(motion.get("grounded", true)):
 			avatar.left_leg.rotation.x = -0.25
 			avatar.right_leg.rotation.x = 0.25
+		var stool_pose: bool=int(motion.get("seat",-1))>=1000
+		var head_pitch: float=float(motion.get("look_pitch",0.0)) if stool_pose else 0.0
+		var head_yaw: float=float(motion.get("look_yaw",0.0)) if stool_pose else 0.0
+		if stool_pose and id==own:
+			head_pitch=clampf(-client.camera_pitch*0.25,-0.22,0.22)
+			head_yaw=clampf(wrapf(client.camera_yaw-float(motion.get("yaw",0.0)),-PI,PI),-0.65,0.65)
+		avatar.head.rotation.x=lerpf(avatar.head.rotation.x,head_pitch,1-exp(-8*delta))
+		avatar.head.rotation.y=lerp_angle(avatar.head.rotation.y,head_yaw,1-exp(-8*delta))
 		var action: float = motion.get("swing", 0)
+		if stool_pose:action=maxf(action,float(motion.get("seat_gesture",0.0)))
 		if id == own: action = maxf(action, swing)
 		if action > 0:
 			var active_arm: Node3D = avatar.left_arm if bool(person.get("offhand", false)) else avatar.right_arm

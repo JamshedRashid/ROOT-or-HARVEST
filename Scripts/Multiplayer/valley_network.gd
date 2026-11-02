@@ -9,7 +9,7 @@ const CONNECT_TIMEOUT_MS := 12000
 const WORLD_LOAD_TIMEOUT_MS := 120000
 # Bump when wire rules change, independently of save formats.
 const PROTOCOL := "friends-valley-2-opus1"
-const GAME_VERSION := "2026.11.02.13"
+const GAME_VERSION := "2026.11.02.14"
 var voice_arrivals := 0
 var voice_unmatched := 0
 var game_version_tag := GAME_VERSION
@@ -324,8 +324,8 @@ func equip_item(item_id: String) -> void:
 	publish_world(str(membership[sender]))
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 1)
-func player_input(sequence: int, direction: Vector2, yaw: float, sprint: bool, sneak: bool, jump: bool) -> void:
-	if not server_mode or not direction.is_finite() or not is_finite(yaw): return
+func player_input(sequence: int, direction: Vector2, yaw: float, sprint: bool, sneak: bool, jump: bool, look_pitch: float = 0.0, look_yaw: float = 0.0, gesture: float = 0.0) -> void:
+	if not server_mode or not direction.is_finite() or not is_finite(yaw) or not is_finite(look_pitch) or not is_finite(look_yaw) or not is_finite(gesture): return
 	var sender := multiplayer.get_remote_sender_id()
 	if not membership.has(sender): return
 	var person: Dictionary = rooms[membership[sender]].players[sender]
@@ -335,6 +335,10 @@ func player_input(sequence: int, direction: Vector2, yaw: float, sprint: bool, s
 	person.direction = [direction.limit_length().x, direction.limit_length().y]
 	if int(person.get("seat",-1)) < 0 or direction.length_squared()>0.01 or jump: person["yaw"] = wrapf(yaw, -PI, PI)
 	var staying_seated: bool = int(person.get("seat",-1)) >= 0 and direction.length_squared() <= 0.01 and not jump
+	var stool_pose: bool=staying_seated and int(person.get("seat",-1))>=1000
+	person["look_pitch"]=clampf(look_pitch,-0.22,0.22) if stool_pose else 0.0
+	person["look_yaw"]=clampf(look_yaw,-0.65,0.65) if stool_pose else 0.0
+	person["seat_gesture"]=clampf(gesture,0.0,0.35) if stool_pose else 0.0
 	person["sprint"] = sprint and not staying_seated
 	person["sneak"] = sneak and not staying_seated
 	person["jump"] = jump

@@ -6,6 +6,7 @@ var rope_coil: Node3D
 var logs: Node3D
 var axe: Node3D
 var rig: Node3D
+var head: Node3D
 var torso: Node3D
 var left_arm: Node3D
 var right_arm: Node3D
@@ -40,7 +41,7 @@ func _ready() -> void:
 	box(torso, Vector3(0, 0.36, 0), Vector3(0.66, 0.72, 0.38), ("c29657" if role == "builder" else "4d9192" if role == "fisherman" else "467faa" if role == "visitor" else "f3eee0" if role == "farmer" else "8ca276" if role == "woodcutter" else "b66a55"))
 	box(torso, Vector3(0, 0.72, 0.13), Vector3(0.22, 0.05, 0.15), "cbb896")
 	box(torso, Vector3(0, 0.88, 0), Vector3(0.21, 0.2, 0.23), "b9845b")
-	var head := pivot(torso, Vector3(0, 1.08, 0))
+	head = pivot(torso, Vector3(0, 1.08, 0))
 	box(head, Vector3.ZERO, Vector3(0.51, 0.49, 0.46), "c49167")
 	box(head, Vector3(0, 0.12, -0.21), Vector3(0.53, 0.25, 0.08), "3a3027")
 	for side: float in [-1.0, 1.0]:

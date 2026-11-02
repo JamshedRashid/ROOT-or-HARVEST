@@ -64,6 +64,7 @@ static func step(world: Node3D, person: Dictionary, delta: float, base_speed: fl
 		person.position=[anchor.x,anchor.z]
 		person["y"]=anchor.y
 		if int(person.seat)<1000:person["yaw"]=seating.seat_yaw(int(person.seat))
+		person["seat_gesture"]=maxf(0.0,float(person.get("seat_gesture",0.0))-delta)
 		person["velocity"]=[0.0,0.0]
 		person["grounded"]=true
 		person["processed_input"]=int(person.get("input_sequence",0))
@@ -122,6 +123,6 @@ static func step(world: Node3D, person: Dictionary, delta: float, base_speed: fl
 
 static func snapshot(person: Dictionary) -> Dictionary:
 	var result := {}
-	for key: String in ["y", "air", "vertical", "velocity", "grounded", "sneak", "running", "yaw", "swing", "processed_input", "jump_held", "seat"]:
+	for key: String in ["y", "air", "vertical", "velocity", "grounded", "sneak", "running", "yaw", "swing", "processed_input", "jump_held", "seat", "look_pitch", "look_yaw", "seat_gesture"]:
 		if person.has(key): result[key] = person[key]
 	return result
