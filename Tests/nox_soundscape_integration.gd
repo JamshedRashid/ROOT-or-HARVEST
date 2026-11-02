@@ -9,6 +9,10 @@ func run() -> void:
  check(audio!=null,"Rendered Solo world creates audio")
  check(root.get_node_or_null("BackgroundMusic")==null and audio.music==null,"Old soundtrack and village music fallback are disabled")
  var mix: Node=audio.soundscape
+ check(mix.step.bus=="SFX","Footsteps, jump and landing share Sound effects")
+ for layer: AudioStreamPlayer in mix.layers.values():check(layer.bus=="Music","Ambient layer follows Music slider")
+ check(audio.thunder.bus=="Music" and audio.animals.bus=="Music" and audio.harbor.bus=="Music","Other environmental sounds follow Music")
+ check(audio.interact.bus=="SFX","Direct interaction stays under Sound effects")
  audio.set_process(false)
  context.set_process(false)
  var cycle: DayNightCycle=world.get_node("DayNightCycle")

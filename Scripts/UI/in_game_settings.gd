@@ -12,7 +12,6 @@ var hint: Label
 var previously_paused := false
 var music_slider: HSlider
 var sfx_slider: HSlider
-var master_slider: HSlider
 var labels_toggle: CheckButton
 var camera_follow_toggle: CheckButton
 var mouse_lock_toggle: CheckButton
@@ -66,7 +65,6 @@ func _ready() -> void:
 	body.add_theme_constant_override("separation", 12)
 	scroll.add_child(body)
 	body.add_child(label("Settings", 26))
-	master_slider = audio_control(body, "Overall volume", "master_volume", 100.0)
 	music_slider = audio_control(body, "Music", "music_volume", 80.0)
 	sfx_slider = audio_control(body, "Sound effects", "sfx_volume", 80.0)
 	for category: String in ["Music", "SFX"]:

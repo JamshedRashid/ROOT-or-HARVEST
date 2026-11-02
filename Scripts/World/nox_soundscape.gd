@@ -27,7 +27,7 @@ func _ready() -> void:
   var sound: AudioStreamOggVorbis=load(ROOT+id+".ogg").duplicate()
   sound.loop=true
   player.stream=sound
-  player.bus="SFX"
+  player.bus="Music"
   player.volume_db=-80
   add_child(player)
   layers[id]=player

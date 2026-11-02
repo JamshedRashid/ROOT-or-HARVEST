@@ -23,7 +23,9 @@ static func ensure_buses() -> void:
 
 static func audio() -> void:
 	ensure_buses()
-	for entry in [["Master", "master_volume", 100.0], ["Music", "music_volume", 80.0], ["SFX", "sfx_volume", 80.0]]:
+	AudioServer.set_bus_mute(0, false)
+	AudioServer.set_bus_volume_db(0, 0.0)
+	for entry in [["Music", "music_volume", 80.0], ["SFX", "sfx_volume", 80.0]]:
 		var index := AudioServer.get_bus_index(entry[0])
 		if index < 0: continue
 		var value: float = clampf(float(read("audio", entry[1], entry[2])), 0.0, 100.0)

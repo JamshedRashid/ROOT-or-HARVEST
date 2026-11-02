@@ -23,11 +23,12 @@ func run() -> void:
 	settings.music_slider.value = 0
 	settings.sfx_slider.value = 0
 	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")) and AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "zero sliders mute music and effects immediately")
-	settings.master_slider.value = 0
-	check(AudioServer.is_bus_mute(0), "overall volume zero mutes all audio")
-	settings.master_slider.value = 100
+	GameSettings.write("audio","master_volume",0)
+	GameSettings.audio()
+	check(not AudioServer.is_bus_mute(0) and is_zero_approx(AudioServer.get_bus_volume_db(0)), "legacy overall volume cannot reduce independent sliders")
 	settings.music_slider.value = 65
 	check(not AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")) and float(GameSettings.read("audio", "music_volume", -1)) == 65, "volume settings persist and unmute correctly")
+	check(AudioServer.is_bus_mute(AudioServer.get_bus_index("SFX")), "raising Music leaves Sound effects muted independently")
 	settings.labels_toggle.button_pressed = false
 	settings._process(0.0)
 	check(not worker("farmer").status.visible, "worker label setting applies")

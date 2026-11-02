@@ -39,8 +39,8 @@ func initialize(world: Node3D) -> void:
 	harbor=spatial("harbor",35,false)
 	harbor.global_position=context.get_parent().get_node("TradeBoat").home_position
 	interact=spatial("interact",18,false)
-	wind=looping("wind","SFX",-29)
-	rainfall=looping("rain","SFX",-70)
+	wind=looping("wind","Music",-29)
+	rainfall=looping("rain","Music",-70)
 	soundscape=preload("res://Scripts/World/nox_soundscape.gd").new()
 	add_child(soundscape)
 	for old: Node in [waves,river,stream_flow,wind,rainfall]:old.stop()
@@ -57,7 +57,7 @@ func stream(id: String,loop: bool) -> AudioStreamWAV:
 func spatial(id: String,distance: float,loop: bool) -> AudioStreamPlayer3D:
 	var node=AudioStreamPlayer3D.new()
 	node.stream=stream(id,loop)
-	node.bus="SFX"
+	node.bus="SFX" if id in ["footsteps","interact"] else "Music"
 	node.unit_size=8
 	node.max_distance=distance
 	node.volume_db=-18 if id!="thunder" else -12
