@@ -9,6 +9,7 @@ static func quaternius(kind: String, variant: int) -> bool:
 static func owned_key(kind: String, variant: int) -> String:
  return kind+("_quaternius_owned" if quaternius(kind,variant) else "_harvest_owned" if variant==2 else "_rustic_owned")
 static func price(kind: String, variant: int) -> int:
+ if variant==0:return 0
  return 750 if kind=="well" and variant==2 else int(PRICES.get(kind,0))
 static func label(kind: String, variant: int) -> String:
  if variant==0:return "Original "+kind.capitalize()

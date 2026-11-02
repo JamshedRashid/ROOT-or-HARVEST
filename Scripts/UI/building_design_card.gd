@@ -18,8 +18,8 @@ static func populate(context: VillageUI, valley: ValleyClientUI, category: Strin
   var section: String=context.category_for(base)
   if category not in ["All","Building styles",section]:continue
   for variant: int in Styles.variants_for(kind):
-   if variant==0:continue
    var path: String="res://Assets/Previews/quaternius_"+kind+".png" if Styles.quaternius(kind,variant) else "res://Assets/Previews/harvest_"+kind+".png" if (kind=="coop" or variant==2) else "res://Assets/Previews/rustic_well.png" if kind=="well" else "res://Assets/Previews/rustic_windmill.png"
+   if variant==0:path="res://Assets/Previews/"+str({"well":"drinking_well","coop":"chicken_coop","windmill":"mill"}[kind])+".png"
    var name:=Styles.label(kind,variant)
    var body:=context.card(name,"",load(path),true)
    var title:=context.label(name,18)
@@ -62,7 +62,7 @@ func _process(_delta: float) -> void:
  if world==null:return
  var options: Dictionary=world.get_node("SoloServices").worker_levels
  var active: bool=int(options.get(kind+"_style",0))==variant
- var owned: bool=int(options.get(Styles.owned_key(kind,variant),0))>0
+ var owned: bool=variant==0 or int(options.get(Styles.owned_key(kind,variant),0))>0
  choose_button.text="Design selected" if active else "Switch free" if owned else "Buy design · $"+str(Styles.price(kind,variant))
  choose_button.disabled=active
  place_button.disabled=not active

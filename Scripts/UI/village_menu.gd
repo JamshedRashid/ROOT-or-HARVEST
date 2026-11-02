@@ -162,6 +162,7 @@ func open_menu(next_mode: String) -> void:
 			body.add_child(choices)
 			choices.setup(ctx)
 		for data: BuildingData in ctx.catalog.buildings:
+			if data.building_type in ["mill","drinking_well","chicken_coop"]:continue
 			if ctx.category != "All" and ctx.category_for(data) != ctx.category:
 				continue
 			var detail := ""

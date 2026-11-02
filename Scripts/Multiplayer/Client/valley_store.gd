@@ -48,6 +48,7 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 			choices.setup(ui,client)
 		for data: BuildingData in catalog.buildings:
 			if not ValleyPersonalRules.allowed(data, role): continue
+			if data.building_type in ["mill","drinking_well","chicken_coop"]:continue # Unified design cards own selection and placement.
 			if categories.selected > 0 and ui.category_for(data) != categories.get_item_text(categories.selected): continue
 			var detail := "\n%s×%s footprint · Road beside it required" % [data.footprint.x, data.footprint.y] if data.road_required else "\nNo adjacent road required"
 			var body := ui.card(data.display_name, detail, ui.building_previews.get(data.building_type, data.icon), true)

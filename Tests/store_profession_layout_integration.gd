@@ -29,7 +29,7 @@ func run() -> void:
   var design_count:=0
   for node: Node in ui.actions_body.find_children("*","VBoxContainer",true,false):
    if node.get_script()!=null and node.get_script().resource_path.ends_with("building_design_card.gd"):design_count+=1
-  check(design_count==(5 if role=="builder" else 2 if role=="dairy" else 0),"All visibly includes the profession's new design cards")
+  check(design_count==(7 if role=="builder" else 3 if role=="dairy" else 0),"All visibly includes the profession's new design cards")
   var picker: OptionButton=ui.actions_body.find_children("*","OptionButton",true,false)[0]
   var labels: Array[String]=[]
   for i in range(picker.item_count):labels.append(picker.get_item_text(i))
@@ -37,11 +37,21 @@ func run() -> void:
   check(labels.has("Tools")== (role in ["farmer","woodcutter"]),"Tools category matches profession")
   if role=="builder":
    var selected_card: Node
+   var original_card: Node
    for node: Node in ui.actions_body.find_children("*","VBoxContainer",true,false):
-    if node.get_script()!=null and node.get_script().resource_path.ends_with("building_design_card.gd"):selected_card=node;break
+    if node.get_script()!=null and node.get_script().resource_path.ends_with("building_design_card.gd") and node.kind=="windmill":
+     if node.variant==1:selected_card=node
+     if node.variant==0:original_card=node
    selected_card.choose()
    await create_timer(0.2).timeout
    check(not selected_card.place_button.disabled,"Buying a design enables its placement action")
+   var paid_balance: int=wallet.money
+   original_card.choose()
+   await create_timer(0.15).timeout
+   check(not original_card.place_button.disabled and wallet.money==paid_balance,"Original blue windmill switches back free")
+   selected_card.choose()
+   await create_timer(0.15).timeout
+   check(not selected_card.place_button.disabled and wallet.money==paid_balance,"Owned rustic windmill switches back free")
    selected_card.place()
    check(ui.world.get_node("BuildingPlacement").placement_mode_active,"Design card starts actual building placement")
    ui.cancel_carry()
