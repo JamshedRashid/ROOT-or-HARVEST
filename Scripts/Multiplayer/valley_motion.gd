@@ -9,7 +9,7 @@ static func clear_at(work: FarmWork, point: Vector3) -> bool:
 		var candidate := point + Vector3(offset.x, 0, offset.y)
 		var cell := work.grid.world_to_grid(candidate)
 		if work.grid.is_inside_grid(cell):
-			if not work.walkable(cell): return false
+			if not work.player_walkable(candidate): return false
 		elif not work.get_parent().get_node("WorldAtmosphere").terrain.walkable_point(candidate): return false
 	return true
 
@@ -22,6 +22,12 @@ static func overlaps_placement(grid: GridManager,cell: Vector2i,footprint: Vecto
 static func recover_point(world: Node3D,point: Vector3) -> Vector3:
 	var work: FarmWork = world.get_node("FarmWork")
 	if clear_at(work,point): return point
+	# Small props and benches can overlap a restored position; recover locally first.
+	for radius: float in [0.25,0.5,0.75,1.0,1.5,2.0]:
+		for sector in range(16):
+			var angle:=sector*TAU/16
+			var nearby:=point+Vector3(cos(angle),0,sin(angle))*radius
+			if clear_at(work,nearby):return nearby
 	var grid: GridManager = work.grid
 	var best := point
 	var distance := INF
@@ -51,7 +57,13 @@ static func floor_height(world: Node3D, point: Vector3) -> float:
 
 static func step(world: Node3D, person: Dictionary, delta: float, base_speed: float) -> void:
 	var work: FarmWork = world.get_node("FarmWork")
+	var seating: Node3D=world.get_node("WorldAtmosphere")
+	if int(person.get("seat",-1))>=0 and not seating.valid_seat(int(person.seat)):person.erase("seat")
 	if int(person.get("seat", -1))>=0:
+		var anchor: Vector3=seating.seat_position(int(person.seat))
+		person.position=[anchor.x,anchor.z]
+		person["y"]=anchor.y
+		person["yaw"]=seating.seat_yaw(int(person.seat))
 		person["velocity"]=[0.0,0.0]
 		person["grounded"]=true
 		person["processed_input"]=int(person.get("input_sequence",0))

@@ -367,6 +367,26 @@ func visuals(delta: float) -> void:
 			trail.scale=Vector3.ONE*(2.0 if str(event.kind)=="bright" else 1.0)
 	if is_instance_valid(robins): robins.tick(self)
 
+# Dynamic stool IDs are tied to grid cells, never instance order or network IDs.
+func seat_stool(index: int) -> Building:
+	if index<1000: return null
+	var grid: GridManager=get_parent().get_node("GridManager")
+	var key:=index-1000
+	var item:=grid.get_building(Vector2i(key%grid.grid_dimensions.x,key/grid.grid_dimensions.x))
+	return item if item!=null and item.get_building_type()=="farm_stool" and item.construction.is_empty() and not item.is_queued_for_deletion() else null
+
+func valid_seat(index: int) -> bool:
+	return (index>=0 and index<terrain.seats.size()) or seat_stool(index)!=null
+
+func seat_position(index: int) -> Vector3:
+	if index<1000:return terrain.seats[index]
+	var item:=seat_stool(index)
+	var bounds: AABB=FarmWork.prop_bounds(item)
+	return item.to_global(Vector3(bounds.get_center().x,bounds.end.y-0.95,bounds.get_center().z))
+
+func seat_yaw(index: int) -> float:
+	return terrain.seat_yaws[index] if index<1000 else seat_stool(index).global_rotation.y
+
 func nearest_seat(position: Vector3) -> int:
 	var nearest: int=-1
 	var distance: float=3.0
@@ -375,6 +395,13 @@ func nearest_seat(position: Vector3) -> int:
 		if candidate<distance:
 			distance=candidate
 			nearest=index
+	var grid: GridManager=get_parent().get_node("GridManager")
+	for item: Node in get_parent().get_children():
+		if not item is Building or item.get_building_type()!="farm_stool" or not item.construction.is_empty() or item.is_queued_for_deletion():continue
+		var candidate: float=Vector2(item.global_position.x-position.x,item.global_position.z-position.z).length()
+		if candidate<minf(distance,2.0):
+			distance=candidate
+			nearest=1000+item.grid_position.x+item.grid_position.y*grid.grid_dimensions.x
 	return nearest
 
 func _exit_tree() -> void:

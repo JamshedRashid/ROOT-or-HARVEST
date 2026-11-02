@@ -41,7 +41,7 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 			var choices=preload("res://Scripts/UI/watering_shop_card.gd").new()
 			body.add_child(choices)
 			choices.setup(ui,client)
-		if role == "woodcutter" and categories.get_item_text(categories.selected)=="Tools":
+		if role == "woodcutter" and categories.get_item_text(categories.selected) in ["All","Tools"]:
 			var body:=ui.card("Woodcutter axes","Keep both · Switch whenever you like",load("res://Assets/Previews/camping_axe.png"),true)
 			var choices=preload("res://Scripts/UI/axe_shop_card.gd").new()
 			body.add_child(choices)

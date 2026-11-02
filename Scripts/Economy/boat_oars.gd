@@ -17,7 +17,7 @@ func _ready() -> void:
  var mat := StandardMaterial3D.new()
  mat.albedo_color = Color("a0845f")
  mat.roughness = 0.95
- for side in [-1,1]:
+ for side in [1]:
   var oar := MeshInstance3D.new()
   oar.mesh = mesh
   oar.material_override = mat
@@ -28,16 +28,16 @@ func animate(boat: TradeBoat, delta: float, moving: bool) -> void:
  var angle := boat.elapsed*2.6
  var stroke := sin(angle)*blend
  var lift := (0.5+0.5*cos(angle))*0.5*blend
- boat.boatman.left_arm.rotation.x = -0.8+stroke*0.28
- boat.boatman.right_arm.rotation.x = -0.8+stroke*0.28
- boat.boatman.left_elbow.rotation.x = -0.75-stroke*0.18
- boat.boatman.right_elbow.rotation.x = -0.75-stroke*0.18
+ boat.boatman.left_arm.rotation.x = -0.25
+ boat.boatman.right_arm.rotation.x = -1.1+stroke*0.2
+ boat.boatman.left_elbow.rotation.x = -0.35
+ boat.boatman.right_elbow.rotation.x = -0.9-stroke*0.14
  boat.boatman.rig.rotation.x = stroke*0.055
- for i in range(2):
-  var hand: Node3D = boat.boatman.left_elbow if i==0 else boat.boatman.right_elbow
+ for i in range(oars.size()):
+  var hand: Node3D = boat.boatman.right_elbow
   var grip := hand.to_global(Vector3(0,-0.36,0))
   var side := -1.0 if boat.vessel.to_local(grip).x<0 else 1.0
-  var direction := boat.vessel.global_basis * Vector3(side*2.9,lerpf(-0.7,-2.2+lift,blend),stroke*1.0)
+  var direction := boat.vessel.global_basis * Vector3(side*2.7,lerpf(-2.7,-3.2+lift,blend),stroke*0.65)
   var x := direction.normalized()
   var z := x.cross(Vector3.UP).normalized()
   var y := z.cross(x).normalized()

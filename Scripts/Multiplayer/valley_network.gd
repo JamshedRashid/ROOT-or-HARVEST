@@ -9,7 +9,7 @@ const CONNECT_TIMEOUT_MS := 12000
 const WORLD_LOAD_TIMEOUT_MS := 120000
 # Bump when wire rules change, independently of save formats.
 const PROTOCOL := "friends-valley-2-opus1"
-const GAME_VERSION := "2026.11.02.6"
+const GAME_VERSION := "2026.11.02.7"
 var voice_arrivals := 0
 var voice_unmatched := 0
 var game_version_tag := GAME_VERSION
@@ -413,19 +413,20 @@ func request_seat(index: int) -> void:
 		publish_players(code)
 		return
 	var atmosphere: Node3D = room.world.get_node("WorldAtmosphere")
-	if index<0 or index>=atmosphere.terrain.seats.size(): return
-	var at: Vector3 = atmosphere.terrain.seats[index]
+	if not atmosphere.valid_seat(index): return
+	var at: Vector3 = atmosphere.seat_position(index)
 	if Vector2(person.position[0]-at.x,person.position[1]-at.z).length()>3.0: return
 	var occupied := {}
 	for other: Dictionary in room.players.values():
 		if int(other.get("seat",-1))>=0: occupied[int(other.seat)] = true
 	if occupied.has(index):
+		if index>=1000:return
 		index = index+1 if index%2 == 0 else index-1
 		if occupied.has(index): return
-		at = atmosphere.terrain.seats[index]
+		at = atmosphere.seat_position(index)
 		if Vector2(person.position[0]-at.x,person.position[1]-at.z).length()>3.0: return
 	person["seat"]=index
-	person["yaw"]=atmosphere.terrain.seat_yaws[index]
+	person["yaw"]=atmosphere.seat_yaw(index)
 	person.position=[at.x,at.z]
 	person["y"]=at.y
 	person.direction=[0.0,0.0]

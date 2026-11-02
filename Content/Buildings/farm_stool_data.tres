@@ -15,4 +15,4 @@ build_cost = 50
 construction_seconds = 0.0
 road_required = false
 preview_size = Vector3(3,0.2,3)
-description = "Placeable farm decoration. No production or resource consumption."
+description = "One-person seat. Stand nearby and press F to sit or stand."

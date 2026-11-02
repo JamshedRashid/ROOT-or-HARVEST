@@ -152,7 +152,7 @@ func open_menu(next_mode: String) -> void:
 			body.add_child(controls)
 			controls.setup(ctx)
 		preload("res://Scripts/UI/building_design_card.gd").populate(ctx,null,ctx.category)
-		if ctx.category=="Tools":
+		if ctx.category in ["All","Tools"]:
 			var watering_body:=ctx.card("Farmer watering tools","For your Farmer workers · Appearance only",load("res://Assets/Previews/farm_watering_can.png"),true)
 			var watering_choices=preload("res://Scripts/UI/watering_shop_card.gd").new()
 			watering_body.add_child(watering_choices)

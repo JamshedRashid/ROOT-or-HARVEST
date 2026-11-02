@@ -61,6 +61,15 @@ func update_selection_outline() -> void:
 	var depth := footprint.y * ctx.grid_manager.cell_size
 	ctx.selection_outline.global_position = ctx.grid_manager.grid_to_world(ctx.inspected_building.grid_position if is_instance_valid(ctx.inspected_building) else ctx.inspected_cell) + Vector3((footprint.x - 1) * ctx.grid_manager.cell_size / 2.0, 0.0, (footprint.y - 1) * ctx.grid_manager.cell_size / 2.0)
 	ctx.selection_outline.global_position.y = ctx.get_parent().get_node("FarmWork").height() + 0.10
+	ctx.selection_outline.rotation.y=0
+	if is_instance_valid(ctx.inspected_building) and ctx.inspected_building.get_building_type() in ["farm_stool","farm_scarecrow"]:
+		var bounds:=FarmWork.prop_bounds(ctx.inspected_building)
+		width=bounds.size.x+0.08
+		depth=bounds.size.z+0.08
+		var center: Vector3=ctx.inspected_building.to_global(bounds.get_center())
+		ctx.selection_outline.global_position.x=center.x
+		ctx.selection_outline.global_position.z=center.z
+		ctx.selection_outline.rotation.y=ctx.inspected_building.global_rotation.y
 	for i in range(4):
 		var mesh: MeshInstance3D = ctx.selection_outline.get_child(i)
 		mesh.mesh.size = Vector3(width, 0.10, 0.12) if i < 2 else Vector3(0.12, 0.10, depth)
@@ -146,4 +155,3 @@ func get_ground_position(mouse_position: Vector2) -> Dictionary:
 	var plane := Plane(Vector3.UP, ctx.get_parent().get_node("FarmWork").height())
 	var point: Variant = plane.intersects_ray(ctx.camera.project_ray_origin(mouse_position), ctx.camera.project_ray_normal(mouse_position))
 	return {"position": point} if point is Vector3 else {}
-

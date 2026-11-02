@@ -281,7 +281,10 @@ func update_camera(avatar: VoxelFarmer, motion: Dictionary, delta: float, equipp
 			held.position = Vector3(0.03, -0.8, 0.1)
 			held.rotation.z = PI
 			# Axe visual roots use a downward carry pose; turn it forward in camera space.
-			if equipped == "tool:axe": held.rotation.x = PI
+			if equipped == "tool:axe":
+				held.rotation.x = PI
+				# Camera carry is independent of the third-person horizontal pose.
+				held.get_child(0).rotation = Vector3(PI, -PI/2, 0)
 			client.first_person_arm.add_child(held)
 			held.show()
 		elif preload("res://Scripts/Characters/resource_bits_visuals.gd").supported(equipped):

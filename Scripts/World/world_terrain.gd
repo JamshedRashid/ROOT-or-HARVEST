@@ -55,6 +55,11 @@ func base_height_at(x: float,z: float) -> float:
 	return base_y+blend*(north_height if north>0 else hills)
 
 func walkable_point(point: Vector3) -> bool:
+	# Bench collision follows its wooden seat, leaving the surrounding ground open.
+	for index in range(0,seats.size(),2):
+		var middle: Vector3=(seats[index]+seats[index+1])*0.5
+		var local: Vector3=Basis(Vector3.UP,-seat_yaws[index])*(point-middle)
+		if absf(local.x)<1.1 and local.z> -0.35 and local.z<0.36:return false
 	for wall: Rect2 in cave_bounds:
 		if wall.has_point(Vector2(point.x, point.z)): return false
 	if point.x >= village.end.x and point.x <= village.end.x+TradeBoat.DOCK_LENGTH and absf(point.z-dock_z)<TradeBoat.DOCK_HALF_WIDTH: return true

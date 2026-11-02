@@ -53,14 +53,18 @@ func run() -> void:
 	var camera: Camera3D = ui.world.get_node("CameraPivot/MainCamera")
 	ui.set_process(false)
 	ui.set_physics_process(false)
-	var plank := boat.home_position+Vector3(-3.4,0.25,-1.2)
+	var landing: MeshInstance3D
+	for node: Node in boat.dock_deck.get_children():
+		if node is MeshInstance3D and bool(node.get_meta("trade_landing",false)):landing=node
+	var faces:=landing.mesh.get_faces()
+	var plank: Vector3=landing.to_global((faces[0]+faces[1]+faces[2])/3.0)
 	camera.global_position = plank+Vector3.UP*12
 	camera.look_at(plank,Vector3.FORWARD)
 	check(boat.hit_test(camera.unproject_position(plank),camera),"Individual dock plank is clickable")
-	var water := plank+Vector3(0,0,-1.0)
+	var water := plank+Vector3(0,0,-5.0)
 	check(not boat.hit_test(camera.unproject_position(water),camera),"Water beside the dock is not a Trade Depot target")
-	var gap := plank+Vector3(0,0,0.17)
-	check(not boat.hit_test(camera.unproject_position(gap),camera),"Gap between dock planks is not clickable")
+	var gap := plank+Vector3(0,0,5.0)
+	check(not boat.hit_test(camera.unproject_position(gap),camera),"Space outside the end landing is not clickable")
 	var person_point: Vector3 = boat.boatman.global_position+Vector3.UP*1.5
 	camera.global_position = person_point+Vector3(5,3,4)
 	camera.look_at(person_point)

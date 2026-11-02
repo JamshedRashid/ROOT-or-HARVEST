@@ -147,17 +147,24 @@ func can_stand(at: Vector3) -> bool:
   var candidate := at + offset
   var cell := grid.world_to_grid(candidate)
   if grid.is_inside_grid(cell):
-   if not work.walkable(cell): return false
+   if not work.player_walkable(candidate): return false
   elif not get_parent().get_node("WorldAtmosphere").terrain.walkable_point(candidate): return false
  return true
 
 func move_screen(direction: Vector2, delta: float, sprinting: bool = false, sneaking: bool = false, jumping: bool = false) -> void:
+ var seating: Node3D=get_parent().get_node("WorldAtmosphere")
+ if scenic_seat>=0 and not seating.valid_seat(scenic_seat):scenic_seat=-1
  if scenic_seat >= 0:
+  global_position=seating.seat_position(scenic_seat)
+  rotation.y=seating.seat_yaw(scenic_seat)
   if direction.length_squared() > 0.01 or jumping: scenic_seat = -1
   else:
    avatar.pose("IDLE", delta, 0, {})
+   avatar.rig.position.y=0.1
    avatar.left_leg.rotation.x = -PI/2
    avatar.right_leg.rotation.x = -PI/2
+   avatar.left_knee.rotation.x=PI/2
+   avatar.right_knee.rotation.x=PI/2
    return
  var camera: Camera3D = $"../CameraPivot/MainCamera"
  var right := camera.global_basis.x
@@ -234,8 +241,8 @@ func interact() -> void:
  var nearby_seat: int = atmosphere.nearest_seat(global_position)
  if walk_mode and camera_controls_free() and nearby_seat>=0:
   scenic_seat=nearby_seat
-  global_position=atmosphere.terrain.seats[scenic_seat]
-  rotation.y=PI/2 if scenic_seat<2 else PI
+  global_position=atmosphere.seat_position(scenic_seat)
+  rotation.y=atmosphere.seat_yaw(scenic_seat)
   ui.notify("Enjoy the view · F or movement to stand")
   return
  if not walk_mode or ui.overlay.visible: return

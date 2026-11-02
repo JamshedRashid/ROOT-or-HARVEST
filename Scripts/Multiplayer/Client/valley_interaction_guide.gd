@@ -110,6 +110,14 @@ func refresh_target(pointer_override: Vector2 = Vector2.INF, allow_nearby: bool 
 	var size := Vector2(target.building_data.footprint.x * grid.cell_size, target.building_data.footprint.y * grid.cell_size)
 	var first := grid.grid_to_world(target_cell)
 	outline.global_position = Vector3(first.x + (size.x - grid.cell_size) / 2, client.world.get_node("FarmWork").height() + 0.12, first.z + (size.y - grid.cell_size) / 2)
+	outline.rotation.y=0
+	if target.get_building_type() in ["farm_stool","farm_scarecrow"]:
+		var bounds:=FarmWork.prop_bounds(target)
+		size=Vector2(bounds.size.x,bounds.size.z)+Vector2.ONE*0.08
+		var center: Vector3=target.to_global(bounds.get_center())
+		outline.global_position.x=center.x
+		outline.global_position.z=center.z
+		outline.rotation.y=target.global_rotation.y
 	for index in range(4):
 		var edge: MeshInstance3D = outline.get_child(index)
 		edge.mesh.size = Vector3(size.x, 0.08, 0.08) if index < 2 else Vector3(0.08, 0.08, size.y)

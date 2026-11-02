@@ -39,13 +39,13 @@ func run() -> void:
  boat.state="OUTBOUND"
  boat.elapsed=3.0
  boat.update_visual(0.1)
- check(boat.rowing.oars.size()==2,"Two native oars replace the old pole")
+ check(boat.rowing.oars.size()==1,"One native oar replaces the old pole")
  var first: Transform3D=boat.rowing.oars[0].global_transform
  boat.elapsed=3.2
  boat.update_visual(0.1)
  check(not first.is_equal_approx(boat.rowing.oars[0].global_transform),"Rowing follows smooth trip-clock motion")
- for i in range(2):
-  var hand: Node3D=boat.boatman.left_elbow if i==0 else boat.boatman.right_elbow
+ for i in range(boat.rowing.oars.size()):
+  var hand: Node3D=boat.boatman.right_elbow
   check(boat.rowing.oars[i].global_position.distance_to(hand.to_global(Vector3(0,-0.36,0)))<0.001,"Oar grip follows boatman's hand")
   var grip_x: float=boat.vessel.to_local(boat.rowing.oars[i].global_position).x
   var blade: Vector3=boat.vessel.global_basis.inverse()*boat.rowing.oars[i].global_basis.x

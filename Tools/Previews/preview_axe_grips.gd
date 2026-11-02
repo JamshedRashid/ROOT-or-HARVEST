@@ -59,6 +59,7 @@ func run() -> void:
 		arm.add_child(tool)
 		tool.position=Vector3(0.03,-0.8,0.1)
 		tool.rotation=Vector3(PI,0,PI)
+		tool.get_child(0).rotation=Vector3(PI,-PI/2,0)
 		tool.show()
 		await process_frame
 		await RenderingServer.frame_post_draw
