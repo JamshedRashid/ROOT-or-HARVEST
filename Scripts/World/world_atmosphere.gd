@@ -29,6 +29,8 @@ var light_refresh = 0.0
 var rainbow: MeshInstance3D
 var lightning: Node3D
 var wildlife: Node3D
+var crow: Node3D
+var fireflies: Node3D
 var dolphins: Node3D
 var moonlight: DirectionalLight3D
 var was_wet = false
@@ -115,6 +117,14 @@ func initialize() -> void:
 	wildlife.name="ForestWildlife"
 	add_child(wildlife)
 	wildlife.configure()
+	fireflies=preload("res://Scripts/World/forest_fireflies.gd").new()
+	fireflies.name="ForestFireflies"
+	add_child(fireflies)
+	fireflies.configure()
+	crow=preload("res://Scripts/World/crow_visits.gd").new()
+	crow.name="CrowVisits"
+	add_child(crow)
+	crow.configure()
 	make_rainbow()
 	make_lightning()
 	moonlight=DirectionalLight3D.new()
@@ -286,6 +296,8 @@ func bird_perch(index: int,epoch: int) -> Vector3:
 	return terrain.center+Vector3(0,8,0)
 
 func visuals(delta: float) -> void:
+	if is_instance_valid(crow):crow.tick(self)
+	if is_instance_valid(fireflies):fireflies.tick(self,delta)
 	if is_instance_valid(dolphins): dolphins.tick(self)
 	if is_instance_valid(wildlife): wildlife.tick(self)
 	var cycle: DayNightCycle=get_parent().get_node("DayNightCycle")
