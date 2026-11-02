@@ -7,6 +7,7 @@ static func enabled(world: Node) -> bool:
 	return bool(world.get_node("SaveManager").room_metadata.get("personal_mode", false))
 
 static func store_role(data: BuildingData) -> String:
+	if data.building_type=="drinking_well":return "builder"
 	if data.building_type in ["garden_beehive","farm_scarecrow"]:return "farmer"
 	if data.building_type=="farm_stool":return "dairy"
 	if data.menu_category == "Trees" or data.storage_category == "wood": return "woodcutter"

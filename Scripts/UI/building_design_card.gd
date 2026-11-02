@@ -12,14 +12,14 @@ var notice: Label
 static func populate(context: VillageUI, valley: ValleyClientUI, category: String) -> void:
  var world: Node=valley.world if valley!=null else context.get_parent()
  var role: String=str(valley.game_interface.own().get("role","")) if valley!=null else ""
- for kind: String in ["well","coop","windmill"]:
+ for kind: String in ["well","coop","windmill","pump"]:
   if valley!=null and role!=Styles.role_for(kind):continue
-  var base: BuildingData=world.get_node("BuildingPlacement").catalog.building_for({"well":"drinking_well","coop":"chicken_coop","windmill":"mill"}[kind])
+  var base: BuildingData=world.get_node("BuildingPlacement").catalog.building_for({"well":"drinking_well","coop":"chicken_coop","windmill":"mill","pump":"wind_pump"}[kind])
   var section: String=context.category_for(base)
   if category not in ["All","Building styles",section]:continue
   for variant: int in Styles.variants_for(kind):
-   var path: String="res://Assets/Previews/quaternius_"+kind+".png" if Styles.quaternius(kind,variant) else "res://Assets/Previews/harvest_"+kind+".png" if (kind=="coop" or variant==2) else "res://Assets/Previews/rustic_well.png" if kind=="well" else "res://Assets/Previews/rustic_windmill.png"
-   if variant==0:path="res://Assets/Previews/"+str({"well":"drinking_well","coop":"chicken_coop","windmill":"mill"}[kind])+".png"
+   var path: String="res://Assets/Previews/quaternius_"+("windmill" if kind=="pump" else kind)+".png" if Styles.quaternius(kind,variant) else "res://Assets/Previews/harvest_"+kind+".png" if (kind=="coop" or variant==2) else "res://Assets/Previews/rustic_well.png" if kind=="well" else "res://Assets/Previews/rustic_windmill.png"
+   if variant==0:path="res://Assets/Previews/"+str({"well":"drinking_well","coop":"chicken_coop","windmill":"mill","pump":"wind_pump"}[kind])+".png"
    var name:=Styles.label(kind,variant)
    var body:=context.card(name,"",load(path),true)
    var title:=context.label(name,18)
@@ -31,7 +31,7 @@ static func populate(context: VillageUI, valley: ValleyClientUI, category: Strin
 func setup(context: VillageUI, valley: ValleyClientUI, id: String, selected: int) -> void:
  ui=context;client=valley;kind=id;variant=selected
  world=client.world if client!=null else ui.get_parent()
- data=world.get_node("BuildingPlacement").catalog.building_for({"well":"drinking_well","coop":"chicken_coop","windmill":"mill"}[kind])
+ data=world.get_node("BuildingPlacement").catalog.building_for({"well":"drinking_well","coop":"chicken_coop","windmill":"mill","pump":"wind_pump"}[kind])
  var detail:=ui.label("Design for "+data.display_name+" · Changes existing matching buildings too.",12)
  detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  add_child(detail)

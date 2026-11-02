@@ -25,13 +25,13 @@ func build(variant: int = 1) -> void:
  variants[variant]=alternative
  var imported: bool=preload("res://Scripts/Economy/building_styles.gd").quaternius(kind,variant)
  if imported or kind=="coop" or (kind=="well" and variant==2):
-  var path: String="res://Assets/Models/QuaterniusFarm/"+str({"coop":"ChickenCoop","well":"Well","windmill":"Windmill"}[kind])+".fbx" if imported else "res://Assets/Models/FarmHarvest/"+("mdvl_farm_chicken_coop_01" if kind=="coop" else "mdvl_farm_well_cover_01")+".glb"
+  var path: String="res://Assets/Models/QuaterniusFarm/"+str({"coop":"ChickenCoop","well":"Well","windmill":"Windmill","pump":"Windmill"}[kind])+".fbx" if imported else "res://Assets/Models/FarmHarvest/"+("mdvl_farm_chicken_coop_01" if kind=="coop" else "mdvl_farm_well_cover_01")+".glb"
   var model: Node3D=load(path).instantiate()
   alternative.add_child(model)
   var box:=AABB()
   var found:=false
   for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
-   if imported and kind=="windmill" and mesh.get_aabb().size.y<mesh.get_aabb().size.x*0.15:imported_rotors.append(mesh)
+   if imported and kind in ["windmill","pump"] and mesh.get_aabb().size.y<mesh.get_aabb().size.x*0.15:imported_rotors.append(mesh)
    var local_box: AABB=(alternative.global_transform.affine_inverse()*mesh.global_transform)*mesh.get_aabb()
    box=local_box if not found else box.merge(local_box)
    found=true

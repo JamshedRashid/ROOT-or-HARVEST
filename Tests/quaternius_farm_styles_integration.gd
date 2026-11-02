@@ -47,8 +47,8 @@ func run() -> void:
  check(int(farmer.water_pail.get_meta("variant",0))==1 and farmer.water_pail.visible,"Solo Farmer shows owned watering can")
  check(Styles.purchase(solo,"well",2).contains("updated"),"Harvest well can be bought as third style")
  check(Styles.purchase(solo,"coop",1).contains("updated"),"Farmhouse coop style can be bought")
- for kind: String in ["coop","well","windmill"]:
-  var variant: int=3 if kind=="well" else 2
+ for kind: String in ["coop","well","pump"]:
+  var variant: int=3 if kind=="well" else 1 if kind=="pump" else 2
   var before: int=inventory.money
   check(Styles.purchase(solo,kind,variant).contains("updated"),"Quaternius "+kind+" is purchasable")
   check(inventory.money==before-Styles.price(kind,variant),"New style pays exact price")
@@ -61,7 +61,7 @@ func run() -> void:
  for id: String in ["farm_stool","garden_beehive","farm_scarecrow"]:
   var data: BuildingData=save.get_building_data(id)
   check(data!=null and data.menu_category=="Decoration" and data.icon!=null,"Catalog and preview contain "+id)
-  check(ValleyPersonalRules.allowed(data,"farmer"),"Decoration is available to Farmer")
+  check(ValleyPersonalRules.allowed(data,"dairy" if id=="farm_stool" else "farmer"),"Decoration matches its profession")
   var cell:=Vector2i(24,20+["farm_stool","garden_beehive","farm_scarecrow"].find(id))
   while not solo.get_node("GridManager").can_place_footprint(cell,data.footprint):cell.x+=1
   prop_cells.append(cell)
@@ -71,6 +71,10 @@ func run() -> void:
  for node: Node in coop.find_children("*","Node3D",true,false):
   if node.get_script()!=null and node.get_script().resource_path.ends_with("building_style_visual.gd"):coop_style=node
  check(coop_style!=null and coop_style.variants.has(2) and coop_style.variants[2].visible,"New coop shelter renders without replacing production")
+ var pump_cell:=Vector2i(1,12)
+ while not solo.get_node("GridManager").can_place_footprint(pump_cell,Vector2i.ONE):pump_cell.x+=1
+ mill=save.create_building(save.get_building_data("wind_pump"),pump_cell,{"legacy_road_exempt":true})
+ await create_timer(0.1).timeout
  var mill_style: Node
  for node: Node in mill.find_children("*","Node3D",true,false):
   if node.get_script()!=null and node.get_script().resource_path.ends_with("building_style_visual.gd"):mill_style=node
@@ -100,7 +104,7 @@ func run() -> void:
  check(boat.rowing.blend<0.01,"Rowing settles smoothly while docked")
  var snapshot: Dictionary=services.worker_levels.duplicate(true)
  check(save.save_game() and save.load_game(),"Styles save and reload")
- check(int(solo.get_node("SoloServices").worker_levels.get("well_style",0))==3 and int(solo.get_node("SoloServices").worker_levels.get("windmill_style",0))==2 and int(solo.get_node("SoloServices").worker_levels.get("well_rustic_owned",0))==1 and int(solo.get_node("SoloServices").worker_levels.get("windmill_rustic_owned",0))==1,"Purchased choices persist")
+ check(int(solo.get_node("SoloServices").worker_levels.get("well_style",0))==3 and int(solo.get_node("SoloServices").worker_levels.get("windmill_style",0))==1 and int(solo.get_node("SoloServices").worker_levels.get("well_rustic_owned",0))==1 and int(solo.get_node("SoloServices").worker_levels.get("windmill_rustic_owned",0))==1,"Purchased choices persist")
  for cell: Vector2i in prop_cells:check(solo.get_node("GridManager").get_building(cell)!=null,"Placed farm decoration survives reload")
  solo.queue_free()
  await process_frame
@@ -148,6 +152,8 @@ func run() -> void:
  remote_ui.controller.held_id=""
  remote_ui.controller.render(0.1)
  check(is_instance_valid(remote_ui.controller.held) and remote_ui.controller.held.get_meta("variant",0)==1,"First-person arm clones the selected watering tool")
+ remote.select_profession.rpc_id(1,"builder")
+ await create_timer(0.1).timeout
  var failed_save: Node=world.get_node("SaveManager")
  var original_path: String=failed_save.save_path
  failed_save.save_path="user://absent-style-directory/fail.json"

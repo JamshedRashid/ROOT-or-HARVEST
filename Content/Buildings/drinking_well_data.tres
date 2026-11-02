@@ -14,6 +14,6 @@ build_cost = 100
 resource_costs = {"wood": 3}
 road_required = false
 drinking_water_source = true
-menu_category = "Livestock"
+menu_category = "Production"
 preview_size = Vector3(3, 0.2, 3)
 description = "Fresh drinking water for cows, goats and chickens. Beside a farm it supplies water directly; farther away a dairy keeper carries a bucket. No fish or crop irrigation."

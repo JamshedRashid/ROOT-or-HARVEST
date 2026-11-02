@@ -10,7 +10,7 @@ func setup(ui: VillageUI, valley: ValleyClientUI=null, only_kind: String="") -> 
  var caption:=ui.label("Buy once, switch free · Applies to matching buildings",14)
  caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  add_child(caption)
- for kind: String in ["well","windmill","coop"]:
+ for kind: String in ["well","windmill","coop","pump"]:
   if not only_kind.is_empty() and kind!=only_kind:continue
   if client!=null and str(client.game_interface.own().get("role",""))!=Styles.role_for(kind):continue
   for variant in Styles.variants_for(kind):
@@ -24,7 +24,7 @@ func setup(ui: VillageUI, valley: ValleyClientUI=null, only_kind: String="") -> 
     button.expand_icon=true
     button.add_theme_constant_override("icon_max_width",64)
    if Styles.quaternius(kind,variant):
-    button.icon=load("res://Assets/Previews/quaternius_"+kind+".png")
+    button.icon=load("res://Assets/Previews/quaternius_"+("windmill" if kind=="pump" else kind)+".png")
     button.expand_icon=true
     button.add_theme_constant_override("icon_max_width",64)
    add_child(button)

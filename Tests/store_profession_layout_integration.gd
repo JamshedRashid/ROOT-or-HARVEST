@@ -9,6 +9,7 @@ func run() -> void:
  code=host.local_room
  var ui: ValleyClientUI=host.get_node("ClientUI")
  var save: Node=ui.local_server.rooms[code].world.get_node("SaveManager")
+ check(ValleyPersonalRules.allowed(save.get_building_data("drinking_well"),"builder") and not ValleyPersonalRules.allowed(save.get_building_data("drinking_well"),"dairy"),"Original well belongs to Builder with all other designs")
  check(not ValleyPersonalRules.allowed(save.get_building_data("cow_barn"),"farmer"),"Farmer cannot buy cow barns")
  check(ValleyPersonalRules.allowed(save.get_building_data("cow_barn"),"dairy"),"Dairy Farmer can buy cow barns")
  check(ValleyPersonalRules.allowed(save.get_building_data("farm_scarecrow"),"farmer") and not ValleyPersonalRules.allowed(save.get_building_data("farm_scarecrow"),"builder"),"Scarecrow is Farmer-only")
@@ -29,7 +30,7 @@ func run() -> void:
   var design_count:=0
   for node: Node in ui.actions_body.find_children("*","VBoxContainer",true,false):
    if node.get_script()!=null and node.get_script().resource_path.ends_with("building_design_card.gd"):design_count+=1
-  check(design_count==(7 if role=="builder" else 3 if role=="dairy" else 0),"All visibly includes the profession's new design cards")
+  check(design_count==(8 if role=="builder" else 3 if role=="dairy" else 0),"All visibly includes the profession's new design cards")
   var picker: OptionButton=ui.actions_body.find_children("*","OptionButton",true,false)[0]
   var labels: Array[String]=[]
   for i in range(picker.item_count):labels.append(picker.get_item_text(i))
@@ -78,6 +79,16 @@ func run() -> void:
         check(text_width+50<=button.size.x,"Design action and price fit without clipping")
     await RenderingServer.frame_post_draw
     root.get_texture().get_image().save_png("res://Docs/store-"+role+"-styles-fixed.png")
+    if role=="builder":
+     var scroll: ScrollContainer=ui.actions_panel.find_children("*","ScrollContainer",true,false)[0]
+     for target: String in ["windmill","pump"]:
+      for node: Node in ui.actions_body.find_children("*","VBoxContainer",true,false):
+       if node.get_script()!=null and node.get_script().resource_path.ends_with("building_design_card.gd") and node.kind==target and node.variant==0:
+        scroll.ensure_control_visible(node.get_parent().get_parent())
+        await create_timer(0.1).timeout
+        await RenderingServer.frame_post_draw
+        root.get_texture().get_image().save_png("res://Docs/"+target+"-switch-pair.png")
+        break
   ui.game_interface.close_menu()
  for dimensions: Vector2i in [Vector2i(1920,1080),Vector2i(900,600),Vector2i(390,844)]:
   root.size=dimensions

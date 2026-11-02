@@ -231,6 +231,7 @@ func restore(data: Dictionary) -> void:
  if not job.is_empty() and str(job.get("id", "")) not in ["dock", "repair", "farmer", "woodcutter", "dairy", "fisherman"]: job.clear()
  var levels: Variant = data.get("worker_levels", {})
  worker_levels = levels.duplicate(true) if levels is Dictionary else {}
+ preload("res://Scripts/Economy/building_styles.gd").migrate(worker_levels)
  path.clear()
  returning = false
  if not job.is_empty():
