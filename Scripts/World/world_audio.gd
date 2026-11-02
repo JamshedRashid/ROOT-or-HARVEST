@@ -1,5 +1,6 @@
 extends Node3D
 
+var soundscape: Node
 var context: Node3D
 var waves: AudioStreamPlayer3D
 var river: AudioStreamPlayer3D
@@ -42,6 +43,9 @@ func initialize(world: Node3D) -> void:
 	rainfall=looping("rain","SFX",-70)
 	var existing: AudioStreamPlayer=get_node_or_null("/root/BackgroundMusic")
 	if existing==null or not existing.playing: music=looping("music","Music",-24)
+	soundscape=preload("res://Scripts/World/nox_soundscape.gd").new()
+	add_child(soundscape)
+	for old: Node in [waves,river,stream_flow,wind,rainfall]:old.stop()
 	GameSettings.audio()
 
 func stream(id: String,loop: bool) -> AudioStreamWAV:
@@ -77,8 +81,6 @@ func _process(delta: float) -> void:
 	var camera: Camera3D=context.get_parent().get_node("CameraPivot/MainCamera")
 	var position=camera.global_position
 	waves.position.z=clampf(position.z,context.terrain.center.z-170,context.terrain.center.z+170)
-	rainfall.volume_db=lerpf(rainfall.volume_db,linear_to_db(maxf(0.0003,context.rain*0.25)),1-exp(-delta*2))
-	wind.volume_db=lerpf(wind.volume_db,-29+context.rain*8,1-exp(-delta*2))
 	if context.lightning_at!=last_lightning:
 		last_lightning=context.lightning_at
 		if context.elapsed-last_lightning<2:
@@ -112,15 +114,14 @@ func _process(delta: float) -> void:
 		harbor.play()
 	step_due-=delta
 	var feet: Vector3=context.get_parent().get_node("TownPlayer").global_position
-	var walking: bool=context.get_parent().get_node("TownPlayer").walk_mode
+	var walking: bool=context.get_parent().get_node("TownPlayer").walk_mode and bool(context.get_parent().get_node("TownPlayer").motion.get("grounded",true))
 	var client: Node=context.get_parent().get_parent().get_node_or_null("ClientUI")
 	if client!=null and client.session_active():
 		var id: String=str(client.network.multiplayer.get_unique_id())
 		if client.actors.has(id): feet=client.actors[id].global_position
 		walking=bool(client.controller.predicted.get("grounded",true))
-	if step_due<=0 and walking and feet.distance_to(last_position)>0.025 and feet.distance_to(last_position)<2:
-		footsteps.global_position=feet
-		footsteps.pitch_scale=0.9+fmod(context.elapsed,0.2)
-		footsteps.play()
-		step_due=0.38
+	var seated:=false
+	if client!=null and client.session_active():seated=int(client.controller.predicted.get("seat",-1))>=0
+	else:seated=context.get_parent().get_node("TownPlayer").scenic_seat>=0 or not context.get_parent().get_node("TownPlayer").walk_mode
+	soundscape.tick(context,delta,feet,walking,seated)
 	last_position=feet

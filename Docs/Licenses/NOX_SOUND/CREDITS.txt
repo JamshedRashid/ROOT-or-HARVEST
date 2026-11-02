@@ -1,0 +1,1 @@
+NOX SOUND — Essentials Series. Included README states all sounds are CC0. Original filenames are mapped in Assets/Audio/NOX/SOURCE_FILES.json. Recordings converted to OGG for game playback.
