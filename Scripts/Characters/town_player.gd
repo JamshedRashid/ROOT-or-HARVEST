@@ -156,7 +156,7 @@ func move_screen(direction: Vector2, delta: float, sprinting: bool = false, snea
  if scenic_seat>=0 and not seating.valid_seat(scenic_seat):scenic_seat=-1
  if scenic_seat >= 0:
   global_position=seating.seat_position(scenic_seat)
-  rotation.y=seating.seat_yaw(scenic_seat)
+  if scenic_seat<1000:rotation.y=seating.seat_yaw(scenic_seat)
   if direction.length_squared() > 0.01 or jumping: scenic_seat = -1
   else:
    avatar.pose("IDLE", delta, 0, {})
@@ -242,7 +242,7 @@ func interact() -> void:
  if walk_mode and camera_controls_free() and nearby_seat>=0:
   scenic_seat=nearby_seat
   global_position=atmosphere.seat_position(scenic_seat)
-  rotation.y=atmosphere.seat_yaw(scenic_seat)
+  rotation.y=snappedf(rotation.y,PI/2) if scenic_seat>=1000 else atmosphere.seat_yaw(scenic_seat)
   ui.notify("Enjoy the view · F or movement to stand")
   return
  if not walk_mode or ui.overlay.visible: return

@@ -29,6 +29,15 @@ func run() -> void:
  await create_timer(0.1).timeout
  check(int(person.get("seat",-1))==index,"F request sits on stool")
  check(Vector3(person.position[0],person.y,person.position[1]).is_equal_approx(atmosphere.seat_position(index)),"Stool seat height aligns with actual model top")
+ for facing: float in [0.1,PI/2-0.1,PI+0.1,-PI/2+0.1]:
+  host.request_seat.rpc_id(1,index)
+  await create_timer(0.04).timeout
+  person.position=[stool.global_position.x+1,stool.global_position.z]
+  person.yaw=facing
+  host.request_seat.rpc_id(1,index)
+  await create_timer(0.04).timeout
+  preload("res://Scripts/Multiplayer/valley_motion.gd").step(world,person,0.016,5.0)
+  check(absf(wrapf(float(person.yaw)-snappedf(facing,PI/2),-PI,PI))<0.001,"Stool retains standing direction snapped to a quarter turn")
  var remote:=guest()
  await wait_join(remote)
  var other: Dictionary=room.players[remote.multiplayer.get_unique_id()]

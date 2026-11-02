@@ -63,7 +63,7 @@ static func step(world: Node3D, person: Dictionary, delta: float, base_speed: fl
 		var anchor: Vector3=seating.seat_position(int(person.seat))
 		person.position=[anchor.x,anchor.z]
 		person["y"]=anchor.y
-		person["yaw"]=seating.seat_yaw(int(person.seat))
+		if int(person.seat)<1000:person["yaw"]=seating.seat_yaw(int(person.seat))
 		person["velocity"]=[0.0,0.0]
 		person["grounded"]=true
 		person["processed_input"]=int(person.get("input_sequence",0))

@@ -9,7 +9,7 @@ const CONNECT_TIMEOUT_MS := 12000
 const WORLD_LOAD_TIMEOUT_MS := 120000
 # Bump when wire rules change, independently of save formats.
 const PROTOCOL := "friends-valley-2-opus1"
-const GAME_VERSION := "2026.11.02.7"
+const GAME_VERSION := "2026.11.02.8"
 var voice_arrivals := 0
 var voice_unmatched := 0
 var game_version_tag := GAME_VERSION
@@ -426,7 +426,7 @@ func request_seat(index: int) -> void:
 		at = atmosphere.seat_position(index)
 		if Vector2(person.position[0]-at.x,person.position[1]-at.z).length()>3.0: return
 	person["seat"]=index
-	person["yaw"]=atmosphere.seat_yaw(index)
+	person["yaw"]=snappedf(float(person.get("yaw",0.0)),PI/2) if index>=1000 else atmosphere.seat_yaw(index)
 	person.position=[at.x,at.z]
 	person["y"]=at.y
 	person.direction=[0.0,0.0]
