@@ -45,7 +45,7 @@ func make_sheet() -> void:
 	ctx.categories = OptionButton.new()
 	ctx.categories.custom_minimum_size = Vector2(0, 44)
 	ctx.categories.add_theme_font_size_override("font_size", 18)
-	for name in ["All", "Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape", "Decoration", "Tools", "Building styles", "Cow barns"]:
+	for name in ["All", "Workers", "Fields", "Livestock", "Production", "Trees", "Storage", "Landscape", "Decoration", "Tools", "Building styles", "Cow barns", "Flock"]:
 		ctx.categories.add_item(name)
 	ctx.categories.item_selected.connect(func(index: int): ctx.category = ctx.categories.get_item_text(index); ctx.open_menu("shop"))
 	ctx.content.add_child(ctx.categories)
@@ -152,6 +152,7 @@ func open_menu(next_mode: String) -> void:
 			body.add_child(controls)
 			controls.setup(ctx)
 		preload("res://Scripts/UI/building_design_card.gd").populate(ctx,null,ctx.category)
+		preload("res://Scripts/UI/yard_flock_shop.gd").populate(ctx,null,ctx.category)
 		if ctx.category in ["All","Tools"]:
 			var watering_body:=ctx.card("Farmer watering tools","For your Farmer workers · Appearance only",load("res://Assets/Previews/farm_watering_can.png"),true)
 			var watering_choices=preload("res://Scripts/UI/watering_shop_card.gd").new()

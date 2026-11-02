@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" load_steps=4 format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/PigeonLoft.tscn" id="scene"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/pigeon_loft.png" id="icon"]
+[resource]
+script=ExtResource("data")
+building_type="pigeon_loft"
+display_name="Pigeon Loft"
+icon=ExtResource("icon")
+building_scene=ExtResource("scene")
+menu_category="Livestock"
+build_cost=350
+footprint=Vector2i(2,2)
+preview_size=Vector3(3.8,0.2,3.2)
+road_required=false
+construction_seconds=0.0
+description="Wooden pigeon home with eight entrance holes and landing shelves. Buy pigeons separately in Flock. Daily feed and water; birds return before sunset."
+needs_drinking_water=true

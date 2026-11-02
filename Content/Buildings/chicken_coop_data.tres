@@ -4,7 +4,7 @@
 [ext_resource type="Resource" path="res://Content/Recipes/recipe_eggs.tres" id="eggs"]
 [ext_resource type="Texture2D" uid="uid://hh5didlkbywm" path="res://Assets/Icons/eggs.svg" id="icon"]
 [ext_resource type="Script" uid="uid://civtngdnetclj" path="res://Scripts/Data/recipe_data.gd" id="recipe_script"]
-[ext_resource type="PackedScene" path="res://Scenes/Buildings/Mill.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/YardCoop.tscn" id="scene"]
 
 [resource]
 script = ExtResource("data")
@@ -13,7 +13,7 @@ resource_costs = {
 "rope": 1,
 "wood": 8
 }
-description = "1 animal feed → 2 eggs / 40s. Eggs enter shared inventory."
+description = "Empty coop: buy adult hens and roosters separately. Each bird needs 1 feed + 1 water; hens produce 2 eggs per cycle. Rare chicks grow over 10 active minutes."
 menu_category = "Livestock"
 icon = ExtResource("icon")
 display_name = "Chicken Coop"

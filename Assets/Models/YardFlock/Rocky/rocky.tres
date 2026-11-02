@@ -1,0 +1,64 @@
+[gd_resource type="SpriteFrames" load_steps=19 format=3]
+[ext_resource type="Texture2D" path="walk.png" id="walk"]
+[ext_resource type="Texture2D" path="run.png" id="run"]
+[sub_resource type="AtlasTexture" id="walk0"]
+atlas = ExtResource("walk")
+region = Rect2(0,0,103,103)
+[sub_resource type="AtlasTexture" id="walk1"]
+atlas = ExtResource("walk")
+region = Rect2(103,0,103,103)
+[sub_resource type="AtlasTexture" id="walk2"]
+atlas = ExtResource("walk")
+region = Rect2(206,0,103,103)
+[sub_resource type="AtlasTexture" id="walk3"]
+atlas = ExtResource("walk")
+region = Rect2(309,0,103,103)
+[sub_resource type="AtlasTexture" id="walk4"]
+atlas = ExtResource("walk")
+region = Rect2(412,0,103,103)
+[sub_resource type="AtlasTexture" id="walk5"]
+atlas = ExtResource("walk")
+region = Rect2(515,0,103,103)
+[sub_resource type="AtlasTexture" id="walk6"]
+atlas = ExtResource("walk")
+region = Rect2(618,0,103,103)
+[sub_resource type="AtlasTexture" id="walk7"]
+atlas = ExtResource("walk")
+region = Rect2(721,0,103,103)
+[sub_resource type="AtlasTexture" id="run0"]
+atlas = ExtResource("run")
+region = Rect2(0,0,103,103)
+[sub_resource type="AtlasTexture" id="run1"]
+atlas = ExtResource("run")
+region = Rect2(103,0,103,103)
+[sub_resource type="AtlasTexture" id="run2"]
+atlas = ExtResource("run")
+region = Rect2(206,0,103,103)
+[sub_resource type="AtlasTexture" id="run3"]
+atlas = ExtResource("run")
+region = Rect2(309,0,103,103)
+[sub_resource type="AtlasTexture" id="run4"]
+atlas = ExtResource("run")
+region = Rect2(412,0,103,103)
+[sub_resource type="AtlasTexture" id="run5"]
+atlas = ExtResource("run")
+region = Rect2(515,0,103,103)
+[sub_resource type="AtlasTexture" id="run6"]
+atlas = ExtResource("run")
+region = Rect2(618,0,103,103)
+[sub_resource type="AtlasTexture" id="run7"]
+atlas = ExtResource("run")
+region = Rect2(721,0,103,103)
+[resource]
+animations = [{"frames": [{"duration": 1.0, "texture": SubResource("walk0")}, {"duration": 1.0, "texture": SubResource("walk1")}, {"duration": 1.0, "texture": SubResource("walk2")}, {"duration": 1.0, "texture": SubResource("walk3")}, {"duration": 1.0, "texture": SubResource("walk4")}, {"duration": 1.0, "texture": SubResource("walk5")}, {"duration": 1.0, "texture": SubResource("walk6")}, {"duration": 1.0, "texture": SubResource("walk7")}], "loop": true, "name": &"walk_south", "speed": 6.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("run0")}, {"duration": 1.0, "texture": SubResource("run1")}, {"duration": 1.0, "texture": SubResource("run2")}, {"duration": 1.0, "texture": SubResource("run3")}, {"duration": 1.0, "texture": SubResource("run4")}, {"duration": 1.0, "texture": SubResource("run5")}, {"duration": 1.0, "texture": SubResource("run6")}, {"duration": 1.0, "texture": SubResource("run7")}], "loop": true, "name": &"run_south", "speed": 10.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk0")}], "loop": true, "name": &"idle_south", "speed": 6.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk0")}, {"duration": 1.0, "texture": SubResource("walk1")}, {"duration": 1.0, "texture": SubResource("walk2")}, {"duration": 1.0, "texture": SubResource("walk3")}, {"duration": 1.0, "texture": SubResource("walk4")}, {"duration": 1.0, "texture": SubResource("walk5")}, {"duration": 1.0, "texture": SubResource("walk6")}, {"duration": 1.0, "texture": SubResource("walk7")}], "loop": true, "name": &"walk_west", "speed": 6.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("run0")}, {"duration": 1.0, "texture": SubResource("run1")}, {"duration": 1.0, "texture": SubResource("run2")}, {"duration": 1.0, "texture": SubResource("run3")}, {"duration": 1.0, "texture": SubResource("run4")}, {"duration": 1.0, "texture": SubResource("run5")}, {"duration": 1.0, "texture": SubResource("run6")}, {"duration": 1.0, "texture": SubResource("run7")}], "loop": true, "name": &"run_west", "speed": 10.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk0")}], "loop": true, "name": &"idle_west", "speed": 6.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk0")}, {"duration": 1.0, "texture": SubResource("walk1")}, {"duration": 1.0, "texture": SubResource("walk2")}, {"duration": 1.0, "texture": SubResource("walk3")}, {"duration": 1.0, "texture": SubResource("walk4")}, {"duration": 1.0, "texture": SubResource("walk5")}, {"duration": 1.0, "texture": SubResource("walk6")}, {"duration": 1.0, "texture": SubResource("walk7")}], "loop": true, "name": &"walk_east", "speed": 6.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("run0")}, {"duration": 1.0, "texture": SubResource("run1")}, {"duration": 1.0, "texture": SubResource("run2")}, {"duration": 1.0, "texture": SubResource("run3")}, {"duration": 1.0, "texture": SubResource("run4")}, {"duration": 1.0, "texture": SubResource("run5")}, {"duration": 1.0, "texture": SubResource("run6")}, {"duration": 1.0, "texture": SubResource("run7")}], "loop": true, "name": &"run_east", "speed": 10.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk0")}], "loop": true, "name": &"idle_east", "speed": 6.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk0")}, {"duration": 1.0, "texture": SubResource("walk1")}, {"duration": 1.0, "texture": SubResource("walk2")}, {"duration": 1.0, "texture": SubResource("walk3")}, {"duration": 1.0, "texture": SubResource("walk4")}, {"duration": 1.0, "texture": SubResource("walk5")}, {"duration": 1.0, "texture": SubResource("walk6")}, {"duration": 1.0, "texture": SubResource("walk7")}], "loop": true, "name": &"walk_north", "speed": 6.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("run0")}, {"duration": 1.0, "texture": SubResource("run1")}, {"duration": 1.0, "texture": SubResource("run2")}, {"duration": 1.0, "texture": SubResource("run3")}, {"duration": 1.0, "texture": SubResource("run4")}, {"duration": 1.0, "texture": SubResource("run5")}, {"duration": 1.0, "texture": SubResource("run6")}, {"duration": 1.0, "texture": SubResource("run7")}], "loop": true, "name": &"run_north", "speed": 10.0},
+{"frames": [{"duration": 1.0, "texture": SubResource("walk0")}], "loop": true, "name": &"idle_north", "speed": 6.0}]

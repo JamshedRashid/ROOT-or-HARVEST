@@ -1,0 +1,106 @@
+[gd_resource type="SpriteFrames" load_steps=33 format=3]
+[ext_resource type="Texture2D" path="../Pigeon/pigeon_walking.png" id="walk"]
+[ext_resource type="Texture2D" path="../Pigeon/pigeon_pecking.png" id="eat"]
+[sub_resource type="AtlasTexture" id="walk0"]
+atlas=ExtResource("walk")
+region=Rect2(0,0,32,32)
+[sub_resource type="AtlasTexture" id="walk1"]
+atlas=ExtResource("walk")
+region=Rect2(32,0,32,32)
+[sub_resource type="AtlasTexture" id="walk2"]
+atlas=ExtResource("walk")
+region=Rect2(64,0,32,32)
+[sub_resource type="AtlasTexture" id="walk3"]
+atlas=ExtResource("walk")
+region=Rect2(96,0,32,32)
+[sub_resource type="AtlasTexture" id="walk4"]
+atlas=ExtResource("walk")
+region=Rect2(128,0,32,32)
+[sub_resource type="AtlasTexture" id="walk5"]
+atlas=ExtResource("walk")
+region=Rect2(160,0,32,32)
+[sub_resource type="AtlasTexture" id="walk6"]
+atlas=ExtResource("walk")
+region=Rect2(192,0,32,32)
+[sub_resource type="AtlasTexture" id="walk7"]
+atlas=ExtResource("walk")
+region=Rect2(224,0,32,32)
+[sub_resource type="AtlasTexture" id="walk8"]
+atlas=ExtResource("walk")
+region=Rect2(256,0,32,32)
+[sub_resource type="AtlasTexture" id="walk9"]
+atlas=ExtResource("walk")
+region=Rect2(288,0,32,32)
+[sub_resource type="AtlasTexture" id="walk10"]
+atlas=ExtResource("walk")
+region=Rect2(320,0,32,32)
+[sub_resource type="AtlasTexture" id="walk11"]
+atlas=ExtResource("walk")
+region=Rect2(352,0,32,32)
+[sub_resource type="AtlasTexture" id="walk12"]
+atlas=ExtResource("walk")
+region=Rect2(384,0,32,32)
+[sub_resource type="AtlasTexture" id="walk13"]
+atlas=ExtResource("walk")
+region=Rect2(416,0,32,32)
+[sub_resource type="AtlasTexture" id="walk14"]
+atlas=ExtResource("walk")
+region=Rect2(448,0,32,32)
+[sub_resource type="AtlasTexture" id="walk15"]
+atlas=ExtResource("walk")
+region=Rect2(480,0,32,32)
+[sub_resource type="AtlasTexture" id="walk16"]
+atlas=ExtResource("walk")
+region=Rect2(512,0,32,32)
+[sub_resource type="AtlasTexture" id="walk17"]
+atlas=ExtResource("walk")
+region=Rect2(544,0,32,32)
+[sub_resource type="AtlasTexture" id="walk18"]
+atlas=ExtResource("walk")
+region=Rect2(576,0,32,32)
+[sub_resource type="AtlasTexture" id="walk19"]
+atlas=ExtResource("walk")
+region=Rect2(608,0,32,32)
+[sub_resource type="AtlasTexture" id="walk20"]
+atlas=ExtResource("walk")
+region=Rect2(640,0,32,32)
+[sub_resource type="AtlasTexture" id="walk21"]
+atlas=ExtResource("walk")
+region=Rect2(672,0,32,32)
+[sub_resource type="AtlasTexture" id="walk22"]
+atlas=ExtResource("walk")
+region=Rect2(704,0,32,32)
+[sub_resource type="AtlasTexture" id="walk23"]
+atlas=ExtResource("walk")
+region=Rect2(736,0,32,32)
+[sub_resource type="AtlasTexture" id="eat0"]
+atlas=ExtResource("eat")
+region=Rect2(0,0,32,32)
+[sub_resource type="AtlasTexture" id="eat1"]
+atlas=ExtResource("eat")
+region=Rect2(32,0,32,32)
+[sub_resource type="AtlasTexture" id="eat2"]
+atlas=ExtResource("eat")
+region=Rect2(64,0,32,32)
+[sub_resource type="AtlasTexture" id="eat3"]
+atlas=ExtResource("eat")
+region=Rect2(96,0,32,32)
+[sub_resource type="AtlasTexture" id="eat4"]
+atlas=ExtResource("eat")
+region=Rect2(128,0,32,32)
+[sub_resource type="AtlasTexture" id="eat5"]
+atlas=ExtResource("eat")
+region=Rect2(160,0,32,32)
+[resource]
+animations=[{"frames":[{"duration":1.0,"texture":SubResource("walk0")}, {"duration":1.0,"texture":SubResource("walk1")}, {"duration":1.0,"texture":SubResource("walk2")}, {"duration":1.0,"texture":SubResource("walk3")}, {"duration":1.0,"texture":SubResource("walk4")}, {"duration":1.0,"texture":SubResource("walk5")}],"loop":true,"name":&"walk_south","speed":6.0},
+{"frames":[{"duration":1.0,"texture":SubResource("eat0")}, {"duration":1.0,"texture":SubResource("eat1")}, {"duration":1.0,"texture":SubResource("eat2")}, {"duration":1.0,"texture":SubResource("eat3")}, {"duration":1.0,"texture":SubResource("eat4")}, {"duration":1.0,"texture":SubResource("eat5")}],"loop":true,"name":&"eat_south","speed":6.0},
+{"frames":[{"duration":1.0,"texture":SubResource("eat0")}],"loop":true,"name":&"idle_south","speed":6.0},
+{"frames":[{"duration":1.0,"texture":SubResource("walk6")}, {"duration":1.0,"texture":SubResource("walk7")}, {"duration":1.0,"texture":SubResource("walk8")}, {"duration":1.0,"texture":SubResource("walk9")}, {"duration":1.0,"texture":SubResource("walk10")}, {"duration":1.0,"texture":SubResource("walk11")}],"loop":true,"name":&"walk_west","speed":6.0},
+{"frames":[{"duration":1.0,"texture":SubResource("eat0")}, {"duration":1.0,"texture":SubResource("eat1")}, {"duration":1.0,"texture":SubResource("eat2")}, {"duration":1.0,"texture":SubResource("eat3")}, {"duration":1.0,"texture":SubResource("eat4")}, {"duration":1.0,"texture":SubResource("eat5")}],"loop":true,"name":&"eat_west","speed":6.0},
+{"frames":[{"duration":1.0,"texture":SubResource("eat0")}],"loop":true,"name":&"idle_west","speed":6.0},
+{"frames":[{"duration":1.0,"texture":SubResource("walk12")}, {"duration":1.0,"texture":SubResource("walk13")}, {"duration":1.0,"texture":SubResource("walk14")}, {"duration":1.0,"texture":SubResource("walk15")}, {"duration":1.0,"texture":SubResource("walk16")}, {"duration":1.0,"texture":SubResource("walk17")}],"loop":true,"name":&"walk_east","speed":6.0},
+{"frames":[{"duration":1.0,"texture":SubResource("eat0")}, {"duration":1.0,"texture":SubResource("eat1")}, {"duration":1.0,"texture":SubResource("eat2")}, {"duration":1.0,"texture":SubResource("eat3")}, {"duration":1.0,"texture":SubResource("eat4")}, {"duration":1.0,"texture":SubResource("eat5")}],"loop":true,"name":&"eat_east","speed":6.0},
+{"frames":[{"duration":1.0,"texture":SubResource("eat0")}],"loop":true,"name":&"idle_east","speed":6.0},
+{"frames":[{"duration":1.0,"texture":SubResource("walk18")}, {"duration":1.0,"texture":SubResource("walk19")}, {"duration":1.0,"texture":SubResource("walk20")}, {"duration":1.0,"texture":SubResource("walk21")}, {"duration":1.0,"texture":SubResource("walk22")}, {"duration":1.0,"texture":SubResource("walk23")}],"loop":true,"name":&"walk_north","speed":6.0},
+{"frames":[{"duration":1.0,"texture":SubResource("eat0")}, {"duration":1.0,"texture":SubResource("eat1")}, {"duration":1.0,"texture":SubResource("eat2")}, {"duration":1.0,"texture":SubResource("eat3")}, {"duration":1.0,"texture":SubResource("eat4")}, {"duration":1.0,"texture":SubResource("eat5")}],"loop":true,"name":&"eat_north","speed":6.0},
+{"frames":[{"duration":1.0,"texture":SubResource("eat0")}],"loop":true,"name":&"idle_north","speed":6.0}]

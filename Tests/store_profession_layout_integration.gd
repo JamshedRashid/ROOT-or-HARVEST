@@ -63,7 +63,7 @@ func run() -> void:
    for index in range(picker.item_count):labels.append(picker.get_item_text(index))
    await RenderingServer.frame_post_draw
    root.get_texture().get_image().save_png("res://Docs/store-builder-fixed.png")
-  for category: String in ["Building styles","Cow barns","Tools"]:
+  for category: String in ["Building styles","Cow barns","Tools","Flock"]:
    if not labels.has(category):continue
    picker.select(labels.find(category))
    picker.item_selected.emit(labels.find(category))
@@ -104,7 +104,7 @@ func run() -> void:
  root.add_child(solo)
  await process_frame
  var solo_ui: VillageUI=solo.get_node("UI")
- for category: String in ["All","Building styles","Cow barns","Tools"]:
+ for category: String in ["All","Building styles","Cow barns","Tools","Flock"]:
   solo_ui.category=category
   solo_ui.open_menu("shop")
   await create_timer(0.15).timeout

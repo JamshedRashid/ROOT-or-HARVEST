@@ -1,0 +1,23 @@
+Core Systems Asset Factory - Asset Licence
+Farmstead 00: The Yard Flock
+
+Copyright (c) 2026 Core Systems Asset Factory
+
+YOU MAY:
+  - Use these assets in commercial and non-commercial projects, including paid games.
+  - Use them in an unlimited number of your own projects.
+  - Modify, recolour, resize and extend them freely.
+  - Ship them inside a compiled or packaged game.
+
+YOU MAY NOT:
+  - Resell or redistribute the assets themselves, modified or unmodified, as an asset
+    pack, a template, an NFT, or as part of any collection whose value is the art.
+  - Claim authorship of the original artwork.
+
+No attribution is required. Attribution is welcome and never expected.
+
+THE ASSETS ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+
+AI DISCLOSURE: the sprites in this pack were generated with an AI image model and then
+palette-locked, aligned and proofed by our own tooling. Graphics: yes. Code: yes.
+Sounds: no. Text and dialog: no.

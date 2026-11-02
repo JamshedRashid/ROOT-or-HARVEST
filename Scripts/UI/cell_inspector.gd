@@ -264,7 +264,7 @@ func refresh() -> void:
 			if amount > 0: refund.append("%s %s" % [amount, id.replace("_", " ")])
 		sell_button.tooltip_text = "Returns every reserved, carried and delivered material, plus the construction price. Confirmation required." if not selected.construction.is_empty() else "Returns half the construction price" + (" and " + ", ".join(refund) if not refund.is_empty() else "") + ". Confirm or cancel before selling."
 	environment_label.show()
-	production_button.visible = selected is ProductionBuilding and selected.is_operational()
+	production_button.visible = selected is ProductionBuilding and not selected is YardCoop and selected.is_operational()
 	recipe_picker.visible = selected is ProductionBuilding and selected.is_operational() and selected.building_data.recipes.size() > 1
 	if recipe_picker.visible:
 		recipe_picker.clear()

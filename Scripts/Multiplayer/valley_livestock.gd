@@ -1,6 +1,6 @@
 extends RefCounted
 ## Friends' Valley animal cycles. All mutations execute on the host.
-const TYPES := ["cow_shed", "goat_shed", "chicken_coop", "sheep_pen", "turkey_ranch"]
+const TYPES := ["cow_shed", "goat_shed", "chicken_coop", "sheep_pen", "turkey_ranch", "pigeon_loft"]
 
 static func animal(building: Building) -> bool:
 	return building != null and (building is MilkCow or building.get_building_type() in TYPES)
@@ -11,7 +11,7 @@ static func enabled(building: Building) -> bool:
 	return save.world_kind == "friends_valley" and bool(save.room_metadata.get("personal_mode", false))
 
 static func requirement(building: Building) -> int:
-	return building.cow_count if building is CowBarn else 1
+	return building.needed() if building is YardCoop else building.cow_count if building is CowBarn else 1
 
 static func fixed_recipe(building: ProductionBuilding) -> Dictionary:
 	if not building.building_data.recipes.is_empty():

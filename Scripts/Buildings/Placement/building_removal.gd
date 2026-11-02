@@ -8,6 +8,7 @@ func _init(context: VillagePlacement) -> void:
 	ctx = context
 
 func removal_problem(building: Building) -> String:
+	if building is YardCoop and not building.flock.is_empty():return "Move this coop instead; its birds must keep their home."
 	if building is CowBarn and building.cow_count>0:return "Move this barn instead; its housed cows must stay with their shelter."
 	if not is_instance_valid(building) or building.is_queued_for_deletion(): return "This building is no longer available"
 	if building is ProductionBuilding and not building.manual_orders.is_empty() and not preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building): return "Collect completed orders and cancel waiting orders before removing this workshop"

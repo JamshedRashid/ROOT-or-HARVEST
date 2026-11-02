@@ -268,6 +268,9 @@ func interact() -> void:
   ui.notify("Fish ready for your fisherman." if building.fish_ready() else "Pond fish are replenishing · Build a fisherman courtyard for home delivery.")
  elif building is FarmerHome:
   ui.notify(building.building_data.display_name + " · Your worker handles gathering and home delivery.")
+ elif building is YardCoop:
+  ui.category="Flock"
+  ui.open_menu("shop")
  elif building is ProductionBuilding:
   ui.notify("Choose a recipe in the workshop panel. NPCs run production.")
  else:
