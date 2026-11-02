@@ -35,14 +35,7 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 			var controls=preload("res://Scripts/UI/cow_barn_shop.gd").new()
 			body.add_child(controls)
 			controls.setup(ui,client)
-		if categories.get_item_text(categories.selected)=="Building styles":
-			for kind: String in ["well","windmill","coop"]:
-				if role!=preload("res://Scripts/Economy/building_styles.gd").role_for(kind):continue
-				var preview: String={"well":"quaternius_well","windmill":"quaternius_windmill","coop":"quaternius_coop"}[kind]
-				var body:=ui.card(kind.capitalize()+" styles","Buy once · Switch free",load("res://Assets/Previews/"+preview+".png"),true)
-				var choices=preload("res://Scripts/UI/building_style_shop.gd").new()
-				body.add_child(choices)
-				choices.setup(ui,client,kind)
+		preload("res://Scripts/UI/building_design_card.gd").populate(ui,client,categories.get_item_text(categories.selected))
 		if role == "farmer" and categories.get_item_text(categories.selected)=="Tools":
 			var body:=ui.card("Farmer watering tools","Farmer only · Buy once, switch free",load("res://Assets/Previews/farm_watering_can.png"),true)
 			var choices=preload("res://Scripts/UI/watering_shop_card.gd").new()

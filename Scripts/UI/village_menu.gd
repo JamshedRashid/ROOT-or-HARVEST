@@ -151,13 +151,7 @@ func open_menu(next_mode: String) -> void:
 			var controls=preload("res://Scripts/UI/cow_barn_shop.gd").new()
 			body.add_child(controls)
 			controls.setup(ctx)
-		if ctx.category=="Building styles":
-			for kind: String in ["well","windmill","coop"]:
-				var preview: String={"well":"quaternius_well","windmill":"quaternius_windmill","coop":"quaternius_coop"}[kind]
-				var body:=ctx.card(kind.capitalize()+" styles","Buy once · Switch free",load("res://Assets/Previews/"+preview+".png"),true)
-				var choices=preload("res://Scripts/UI/building_style_shop.gd").new()
-				body.add_child(choices)
-				choices.setup(ctx,null,kind)
+		preload("res://Scripts/UI/building_design_card.gd").populate(ctx,null,ctx.category)
 		if ctx.category=="Tools":
 			var watering_body:=ctx.card("Farmer watering tools","For your Farmer workers · Appearance only",load("res://Assets/Previews/farm_watering_can.png"),true)
 			var watering_choices=preload("res://Scripts/UI/watering_shop_card.gd").new()

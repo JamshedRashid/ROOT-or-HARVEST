@@ -26,12 +26,30 @@ func run() -> void:
   ui.game_interface.open_menu("Store")
   await create_timer(0.2).timeout
   check_panel(ui.actions_panel,1280,role+" catalog")
+  var design_count:=0
+  for node: Node in ui.actions_body.find_children("*","VBoxContainer",true,false):
+   if node.get_script()!=null and node.get_script().resource_path.ends_with("building_design_card.gd"):design_count+=1
+  check(design_count==(5 if role=="builder" else 2 if role=="dairy" else 0),"All visibly includes the profession's new design cards")
   var picker: OptionButton=ui.actions_body.find_children("*","OptionButton",true,false)[0]
   var labels: Array[String]=[]
   for i in range(picker.item_count):labels.append(picker.get_item_text(i))
   check(labels.has("Cow barns")== (role=="dairy"),"Barn management only appears for Dairy")
   check(labels.has("Tools")== (role in ["farmer","woodcutter"]),"Tools category matches profession")
   if role=="builder":
+   var selected_card: Node
+   for node: Node in ui.actions_body.find_children("*","VBoxContainer",true,false):
+    if node.get_script()!=null and node.get_script().resource_path.ends_with("building_design_card.gd"):selected_card=node;break
+   selected_card.choose()
+   await create_timer(0.2).timeout
+   check(not selected_card.place_button.disabled,"Buying a design enables its placement action")
+   selected_card.place()
+   check(ui.world.get_node("BuildingPlacement").placement_mode_active,"Design card starts actual building placement")
+   ui.cancel_carry()
+   ui.game_interface.open_menu("Store")
+   await create_timer(0.15).timeout
+   picker=ui.actions_body.find_children("*","OptionButton",true,false)[0]
+   labels.clear()
+   for index in range(picker.item_count):labels.append(picker.get_item_text(index))
    await RenderingServer.frame_post_draw
    root.get_texture().get_image().save_png("res://Docs/store-builder-fixed.png")
   for category: String in ["Building styles","Cow barns","Tools"]:
@@ -42,13 +60,12 @@ func run() -> void:
    check_panel(ui.actions_panel,1280,role+" "+category)
    if category=="Building styles":
     for node: Node in ui.actions_body.find_children("*","VBoxContainer",true,false):
-     if node.get_script()!=null and node.get_script().resource_path.ends_with("building_style_shop.gd"):
-      for row: Dictionary in node.rows:
-       check(preload("res://Scripts/Economy/building_styles.gd").role_for(row.kind)==role,"Style buttons match role")
-       var button: Button=row.button
+     if node.get_script()!=null and node.get_script().resource_path.ends_with("building_design_card.gd"):
+      check(preload("res://Scripts/Economy/building_styles.gd").role_for(node.kind)==role,"Design cards match role")
+      for button: Button in [node.choose_button,node.place_button]:
        for line: String in button.text.split("\n"):
         var text_width: float=button.get_theme_font("font").get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,button.get_theme_font_size("font_size")).x
-        check(text_width+100<=button.size.x,"Style name and price fit without clipping")
+        check(text_width+50<=button.size.x,"Design action and price fit without clipping")
     await RenderingServer.frame_post_draw
     root.get_texture().get_image().save_png("res://Docs/store-"+role+"-styles-fixed.png")
   ui.game_interface.close_menu()

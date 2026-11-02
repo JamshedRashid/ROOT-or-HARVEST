@@ -1,5 +1,5 @@
-[gd_scene format=3]
-[ext_resource type="Script" path="res://Scripts/Buildings/village_expansion_visual.gd" id="data"]
-[node name="Visual" type="Node3D"]
-script = ExtResource("data")
-kind = "wind_pump"
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://Scripts/Buildings/quaternius_wind_pump.gd" id="script"]
+[node name="WindPump" type="Node3D"]
+script = ExtResource("script")
+metadata/preserve_model_proportions = true
