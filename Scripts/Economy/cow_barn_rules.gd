@@ -2,13 +2,14 @@ extends RefCounted
 const COW_PRICE := 250
 static func action(world: Node, barn: CowBarn, operation: String, person: Dictionary={}) -> String:
  if not world.get_node("SaveManager").authoritative:return "Barn actions require the village host."
- if not is_instance_valid(barn) or not barn.is_operational() or not barn.road_access_active():return "Approach an operational roadside cow barn."
+ if not is_instance_valid(barn) or not barn.is_operational():return "Choose a completed animal barn."
  var purchasing:=operation=="buy" or operation.begins_with("buy_")
+ if not purchasing and not barn.road_access_active():return "Connect a road beside this barn before managing production."
  var breed:=operation.trim_prefix("buy_") if operation.begins_with("buy_") else str(barn.breeds()[0])
  if purchasing and breed not in barn.breeds():return "Choose the matching animal barn."
  if not purchasing and operation not in ["upgrade","feed","water","collect"]:return "Unknown barn action."
  var wallet: Dictionary=ValleyPersonalRules.account(world,str(person.identity)) if not person.is_empty() else {}
- if not person.is_empty() and not ValleyPersonalRules.near(world,person,barn.grid_position,barn.building_data.footprint):return "Walk closer to the cow barn."
+ if not purchasing and not person.is_empty() and not ValleyPersonalRules.near(world,person,barn.grid_position,barn.building_data.footprint):return "Walk closer to the cow barn."
  if not wallet.is_empty() and (purchasing or operation in ["upgrade","collect"]) and str(wallet.role)!="dairy":return "Choose Dairy Farmer to manage cows or collect milk."
  var bank: Node=world.get_node("Inventory")
  var inventory: Dictionary=wallet.inventory if not wallet.is_empty() else bank.resources
