@@ -2,13 +2,9 @@ extends RefCounted
 class_name ContentCardDetails
 
 static func attach_item(body: VBoxContainer, ui: VillageUI, item: ItemData) -> void:
-	var note := ui.label("Stored in %s storage.\n%s\nSell price: $%s each." % [item.storage_category, ui.item_source(item.item_id), item.sell_price], 14, ui.INK)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var info := ui.button("i · Goods information", func(): note.visible = not note.visible)
-	info.name = "InformationButton"
-	body.add_child(info)
-	body.add_child(note)
-	note.hide()
+	var note:=ui.label("Stored in %s storage.\n%s\nSell price: $%s each." % [item.storage_category,ui.item_source(item.item_id),item.sell_price],13,ui.INK)
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	body.get_meta("store_details").add_child(note)
 
 static func description(data: BuildingData, catalog: GameCatalog) -> String:
 	var text := data.description + "\n\n"
@@ -32,44 +28,6 @@ static func description(data: BuildingData, catalog: GameCatalog) -> String:
 	return text + ("\n\nPlace beside a road." if data.road_required else "\n\nNo adjacent road needed.")
 
 static func attach(body: VBoxContainer, ui: VillageUI, data: BuildingData) -> void:
-	var original: Array[Control] = []
-	for child: Node in body.get_children(): original.append(child)
-	var heading := HBoxContainer.new()
-	body.add_child(heading)
-	body.move_child(heading, 0)
-	var title := ui.label(data.display_name, 18, ui.GREEN)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_child(title)
-	var details := VBoxContainer.new()
-	details.name = "ContentInformation"
-	details.custom_minimum_size.y = 175
-	body.add_child(details)
-	var note := ui.label(description(data, ui.catalog), 14, ui.INK)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	details.add_child(note)
-	details.hide()
-	var info := ui.button("i", func():
-		details.visible = not details.visible
-		for control: Control in original: control.visible = not details.visible)
-	info.name = "InformationButton"
-	info.tooltip_text = "Production, time and description"
-	info.custom_minimum_size = Vector2(36, 36)
-	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var box: StyleBox = info.get_theme_stylebox(state).duplicate()
-		box.content_margin_left = 7
-		box.content_margin_right = 7
-		info.add_theme_stylebox_override(state, box)
-	heading.add_child(info)
-	if not data.worker_role.is_empty() or data.building_type == "builder_yard":
-		var role := data.worker_role if not data.worker_role.is_empty() else "builder"
-		var portrait := TextureRect.new()
-		var portrait_path := "res://Assets/Portraits/%s.svg" % role
-		if ResourceLoader.exists(portrait_path): portrait.texture = load(portrait_path)
-		portrait.custom_minimum_size = Vector2(64, 64)
-		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		original[0].add_child(portrait)
-		var wage := ui.label(BuildingEffects.labor(ui.get_parent(), role), 12, ui.EARTH)
-		wage.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		body.add_child(wage)
+	var note:=ui.label(description(data,ui.catalog),13,ui.INK)
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	body.get_meta("store_details").add_child(note)

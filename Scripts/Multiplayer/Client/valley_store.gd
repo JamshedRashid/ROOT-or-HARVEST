@@ -22,7 +22,7 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	client.actions_body.add_child(grid)
-	var resize := func(): grid.columns = 1 if client.actions_panel.size.x < 720 or categories.get_item_text(categories.selected) in ["Cow barns","Tools"] or (role=="dairy" and categories.get_item_text(categories.selected)=="Building styles") else 2
+	var resize := func(): grid.columns = 4 if client.actions_panel.size.x>=850 else 3 if client.actions_panel.size.x>=650 else 2 if client.actions_panel.size.x>=440 else 1
 	client.actions_panel.resized.connect(resize)
 	grid.tree_exiting.connect(func():
 		if client.actions_panel.resized.is_connected(resize): client.actions_panel.resized.disconnect(resize))

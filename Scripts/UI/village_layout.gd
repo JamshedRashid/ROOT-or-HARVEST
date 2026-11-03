@@ -27,7 +27,7 @@ func resize() -> void:
 	var height := maxf(180, minf(800, size.y - 48))
 	ctx.sheet.position = Vector2((size.x - width) / 2.0, (size.y - height) / 2.0)
 	ctx.sheet.size = Vector2(width, height)
-	ctx.grid.columns = 1 if width < 620 else 3 if ctx.mode == "shop" else 2
+	ctx.grid.columns = (4 if width>=850 else 3 if width>=650 else 2 if width>=440 else 1) if ctx.mode=="shop" else 2 if width>=620 else 1
 	ctx.shop_button.text = "Build" if compact else "Build farm"
 	ctx.market_button.text = "Market" if compact else "Sell produce"
 	for action: Button in [ctx.shop_button, ctx.market_button, ctx.remove_button]:

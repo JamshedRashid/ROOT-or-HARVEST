@@ -92,35 +92,64 @@ func make_sheet() -> void:
 	ctx.content.add_child(ctx.menu_hint)
 	ctx.overlay.hide()
 
-func card(title: String, detail: String, icon_texture: Texture2D, large_preview: bool = false) -> VBoxContainer:
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", ctx.style(Color("fffdf5"), 14, Color("e0ddce")))
+func card(title: String, detail: String, icon_texture: Texture2D, _large_preview: bool = false) -> VBoxContainer:
+	var panel:=PanelContainer.new()
+	panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	panel.add_theme_stylebox_override("panel",ctx.style(Color("fffdf5"),10,Color("e0ddce")))
 	ctx.grid.add_child(panel)
-	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 12)
+	var body:=VBoxContainer.new()
+	body.add_theme_constant_override("separation",6)
 	panel.add_child(body)
-	var row: BoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	body.add_child(row)
-	var icon := TextureRect.new()
-	icon.texture = icon_texture
+	var heading:=HBoxContainer.new()
+	body.add_child(heading)
+	var label:=ctx.label(title,14,ctx.GREEN)
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	heading.add_child(label)
+	var details:=VBoxContainer.new()
+	details.name="ContentInformation"
+	details.hide()
+	var info:=ctx.button("i",func():details.visible=not details.visible)
+	info.name="InformationButton"
+	info.tooltip_text="Description and purchase options"
+	info.custom_minimum_size=Vector2(28,28)
+	for state: String in ["normal","hover","pressed","disabled","focus"]:
+		var box: StyleBox=info.get_theme_stylebox(state).duplicate()
+		box.content_margin_left=6;box.content_margin_right=6
+		box.content_margin_top=4;box.content_margin_bottom=4
+		info.add_theme_stylebox_override(state,box)
+	heading.add_child(info)
+	var icon:=TextureRect.new()
+	icon.texture=icon_texture
 	if icon_texture is AtlasTexture:icon.texture_filter=Control.TEXTURE_FILTER_NEAREST
-	icon.custom_minimum_size = Vector2(0, 112) if large_preview else Vector2(52, 52)
-	icon.size_flags_horizontal = Control.SIZE_EXPAND_FILL if large_preview else Control.SIZE_FILL
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	row.add_child(icon)
-	var name_label := ctx.label(title, 20, ctx.GREEN)
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.add_child(name_label)
-	if large_preview: name_label.hide()
-	var description := ctx.label(detail, 14, ctx.MUTED)
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	description.custom_minimum_size.y = 0 if large_preview else 30
-	body.add_child(description)
+	icon.custom_minimum_size=Vector2(0,88)
+	icon.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.tooltip_text="Click i for details and purchase options"
+	body.add_child(icon)
+	body.add_child(details)
+	body.set_meta("store_details",details)
+	var description:=ctx.label(detail,13,ctx.MUTED)
+	description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	details.add_child(description)
+	compact_card.call_deferred(body,heading,icon,details,title)
 	return body
+
+func compact_card(body: VBoxContainer, heading: Control, icon: Control, details: VBoxContainer, title: String) -> void:
+	if not is_instance_valid(body):return
+	for child: Node in body.get_children():
+		if child in [heading,icon,details]:continue
+		if child is Label and child.text==title:child.queue_free();continue
+		child.reparent(details,false)
+	for child: Node in details.find_children("*","Control",true,false):
+		if child is Label:child.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		if child is Button:
+			child.clip_text=child is OptionButton
+			if not child is OptionButton:child.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			child.add_theme_font_size_override("font_size",14)
+			child.custom_minimum_size.x=0
+		if child is OptionButton:child.fit_to_longest_item=false
 
 func open_menu(next_mode: String) -> void:
 	var services := ctx.get_parent().get_node_or_null("SoloServices")

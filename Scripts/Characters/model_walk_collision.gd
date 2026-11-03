@@ -10,7 +10,7 @@ static func low_crop(item: Building) -> bool:
 static func visible_mesh(mesh: MeshInstance3D, item: Building) -> bool:
  var parent: Node=mesh
  while parent!=item and parent!=null:
-  if parent is VoxelFarmer:return false
+  if parent is VoxelFarmer or bool(parent.get_meta("free_roaming_animal",false)):return false
   if parent is Node3D and not parent.visible:return false
   parent=parent.get_parent()
  return true

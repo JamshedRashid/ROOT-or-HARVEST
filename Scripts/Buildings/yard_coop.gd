@@ -95,11 +95,17 @@ static func hatch_roll(seed_value: int, serial: int) -> bool:
 
 func home_point(id: int) -> Vector3:
  var work: FarmWork=get_parent().get_node("FarmWork")
- var forward:=global_basis*Vector3(0,0,1)
- for distance: float in [3.5,4.5,5.5,6.5,7.5]:
-  var at:=global_position+forward*(distance+((id-1)/4)*0.85)+global_basis*Vector3(((id-1)%4-1.5)*0.85,0,0)
-  at.y=work.height()
-  if work.player_walkable(at):return at
+ # Spread birds around clear sides instead of hiding every bird behind one wall.
+ var angle:=posmod(id-1,4)*PI/2.0
+ for distance: float in [4.5,5.5,6.5,7.5]:
+  for offset: float in [0.0,0.35,-0.35,PI/2,-PI/2,PI]:
+   var direction:=Vector3(sin(angle+offset),0,cos(angle+offset))
+   var at:=global_position+global_basis*direction*(distance+((id-1)/4)*0.7)
+   at.y=work.height()
+   var clear:=true
+   for edge: Vector3 in [Vector3.ZERO,Vector3(0.35,0,0),Vector3(-0.35,0,0),Vector3(0,0,0.35),Vector3(0,0,-0.35)]:
+    if not work.player_walkable(at+edge):clear=false;break
+   if clear:return at
  var cells:=work.access_cells(self)
  return work.world(cells[0]) if not cells.is_empty() else global_position
 func bird_route(id: int, epoch: int) -> Array[Vector3]:
@@ -221,6 +227,7 @@ func render_library_member(member: Dictionary, time: float, day_out: float) -> v
  if not flock_sprites.has(id):
   var value:=preload("res://Scripts/Visuals/library_animal.gd").new()
   add_child(value)
+  value.set_meta("free_roaming_animal",true)
   value.configure(model,int(member.id))
   value.set_meta("library_model",model)
   flock_sprites[id]=value

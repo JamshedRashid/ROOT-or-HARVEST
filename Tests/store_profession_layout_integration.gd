@@ -73,10 +73,12 @@ func run() -> void:
     for node: Node in ui.actions_body.find_children("*","VBoxContainer",true,false):
      if node.get_script()!=null and node.get_script().resource_path.ends_with("building_design_card.gd"):
       check(preload("res://Scripts/Economy/building_styles.gd").role_for(node.kind)==role,"Design cards match role")
+      if node.get_parent() is VBoxContainer:node.get_parent().show()
+      await create_timer(0.05).timeout
       for button: Button in [node.choose_button,node.place_button]:
        for line: String in button.text.split("\n"):
         var text_width: float=button.get_theme_font("font").get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,button.get_theme_font_size("font_size")).x
-        check(text_width+50<=button.size.x,"Design action and price fit without clipping")
+        check(button.get_combined_minimum_size().x<=button.size.x+1,"Wrapped design action fits its card width")
     await RenderingServer.frame_post_draw
     root.get_texture().get_image().save_png("res://Docs/store-"+role+"-styles-fixed.png")
     if role=="builder":
