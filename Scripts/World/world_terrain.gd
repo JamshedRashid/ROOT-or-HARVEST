@@ -1,12 +1,13 @@
 extends Node3D
 
+const Forest = preload("res://Scripts/World/stylized_forest.gd")
+
 const FOREST_REACH := 237.5
 var center = Vector3.ZERO
 var base_y = 0.0
 var village: Rect2
 var ocean_x = 100.0
 var dock_z = 0.0
-var batches = {}
 var seat_yaws: Array[float] = []
 var seats: Array[Vector3] = []
 var waterfall = Vector3.ZERO
@@ -70,6 +71,7 @@ func walkable_point(point: Vector3) -> bool:
 	return true
 
 func build_land() -> void:
+	var grass := Forest.ground(village) if DisplayServer.get_name() != "headless" else null
 	for cx in range(-8,3):
 		for cz in range(-8,8):
 			var origin = Vector2(center.x+cx*32,center.z+cz*32)
@@ -123,11 +125,7 @@ func build_land() -> void:
 					foothill.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 					visual.mesh=foothill
 				else: visual.mesh=mesh
-				var mat=StandardMaterial3D.new()
-				mat.albedo_color=Color("68834d") if cz>=0 else Color("71816a")
-				mat.roughness=0.95
-				mat.cull_mode=BaseMaterial3D.CULL_DISABLED
-				visual.material_override=mat
+				visual.material_override=grass
 				visual.visibility_range_end=350
 				visual.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(visual)
@@ -148,7 +146,10 @@ func box(at: Vector3,size: Vector3,color: Color,solid: bool=false) -> Node3D:
 func build_details() -> void:
 	var rng=RandomNumberGenerator.new()
 	rng.seed=9182026
-	for index in range(425):
+	var trees: Array[Transform3D] = []
+	var variety := RandomNumberGenerator.new()
+	variety.seed = 9182027
+	for index in range(650):
 		var x=rng.randf_range(center.x-225,village.end.x-8)
 		var z=rng.randf_range(center.z-222.5,center.z+222.5)
 		if village.grow(9).has_point(Vector2(x,z)): continue
@@ -158,31 +159,21 @@ func build_details() -> void:
 		var h=rng.randf_range(8,14)
 		var at=Vector3(x,height_at(x,z),z)
 		if mountains != null and at.y > base_y+mountains.target_peak*0.30: continue
+		# Keep neighbouring trunks apart and preserve the western walking path.
+		if absf(z - (center.z + sin((village.position.x - 5.0 - x) / 4.0 * 0.13) * 9.0)) < 3.0 and x < village.position.x and x > village.position.x - 125.0:
+			continue
+		var too_close := false
+		for tree in trees:
+			if Vector2(tree.origin.x - x, tree.origin.z - z).length_squared() < 49.0:
+				too_close = true
+				break
+		if too_close:
+			continue
 		perches.append(at+Vector3(h*0.1,h*1.08,0))
-		batch("Trunks",at+Vector3(0,h*0.35,0),Vector3(0.55,h*0.7,0.55),Color("75563a"))
-		batch("Canopies",at+Vector3(0,h*0.72,0),Vector3(h*0.4,h*0.4,h*0.4),Color("3c6747"))
-		batch("Tops",at+Vector3(0,h*0.95,0),Vector3(h*0.3,h*0.25,h*0.3),Color("587c49"))
-	for key: String in batches:
-		var mm=MultiMesh.new()
-		mm.transform_format=MultiMesh.TRANSFORM_3D
-		var mesh=BoxMesh.new()
-		mesh.size=Vector3.ONE
-		var mat=StandardMaterial3D.new()
-		mat.albedo_color=batches[key].color
-		mesh.material=mat
-		if key!="Trunks":
-			var leaves=ShaderMaterial.new()
-			leaves.shader=load("res://Assets/Shaders/valley_foliage.gdshader")
-			leaves.set_shader_parameter("leaf_color",batches[key].color)
-			mesh.material=leaves
-			foliage.append(leaves)
-		mm.mesh=mesh
-		mm.instance_count=batches[key].transforms.size()
-		for i in range(mm.instance_count): mm.set_instance_transform(i,batches[key].transforms[i])
-		var visual=MultiMeshInstance3D.new()
-		visual.multimesh=mm
-		visual.visibility_range_end=260
-		add_child(visual)
+		var rotation := Basis(Vector3.UP, variety.randf_range(0, TAU))
+		trees.append(Transform3D(rotation.scaled(Vector3.ONE * h), at))
+	if DisplayServer.get_name() != "headless":
+		Forest.build(self, trees)
 	for index in range(34):
 		var north: float=index*4.0+6
 		var px: float=center.x-22+sin(north*0.023)*18
@@ -261,12 +252,6 @@ func build_details() -> void:
 			sitting_points.append(center_point+(Vector3(0,0,side*0.55) if center_point==seats[0] else Vector3(side*0.55,0,0)))
 			seat_yaws.append(-PI/2 if center_point==seats[0] else 0.0)
 	seats=sitting_points
-
-func batch(key: String,at: Vector3,size: Vector3,color: Color) -> void:
-	if not batches.has(key): batches[key]={"color":color,"transforms":[]}
-	batches[key].transforms.append(Transform3D(Basis.IDENTITY.scaled(size),at))
-
-
 
 func rock(at: Vector3, size: Vector3) -> void:
 	var mesh=MeshInstance3D.new()
