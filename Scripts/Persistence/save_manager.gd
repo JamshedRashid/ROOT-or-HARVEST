@@ -1,7 +1,7 @@
 extends Node
 
 const SAVE_PATH: String = "user://savegame.json"
-const SAVE_VERSION: int = 7
+const SAVE_VERSION: int = 8
 @export var save_path: String = SAVE_PATH
 const ValleyLibrary = preload("res://Scripts/Multiplayer/Client/valley_library.gd")
 var authoritative: bool = true
@@ -50,7 +50,6 @@ func initialize() -> void:
 			save_game()
 			return
 		create_building(building_placement.catalog.building_for("farmer_home"), (Vector2i(14, 15) if world_kind == "friends_valley" else Vector2i(6, 9)), {})
-		create_building(building_placement.catalog.building_for("cow_shed"), (Vector2i(18, 15) if world_kind == "friends_valley" else Vector2i(8, 7)), {"feed_exempt": true})
 		create_building(building_placement.catalog.building_for("drinking_well"), (Vector2i(20, 15) if world_kind == "friends_valley" else Vector2i(10, 7)), {})
 		ensure_bootstrap()
 		add_starter_roads()
@@ -176,6 +175,11 @@ func load_data(data: Dictionary) -> bool:
 		return false
 	if int(data.get("version", 1)) < 6 and not FileAccess.file_exists(save_path + ".production-backup"):
 		DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path), ProjectSettings.globalize_path(save_path + ".production-backup"))
+	var replacing_animals:=false
+	for entry: Dictionary in data.get("buildings",[]):
+		if preload("res://Scripts/Persistence/livestock_barn_migration.gd").TYPES.has(str(entry.get("building_type",""))):replacing_animals=true
+	if replacing_animals and FileAccess.file_exists(save_path) and not FileAccess.file_exists(save_path+".animal-barns-backup"):
+		if DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path),ProjectSettings.globalize_path(save_path+".animal-barns-backup"))!=OK:return false
 	var road_legacy := int(data.get("road_rules_version", 0)) < 1
 	if road_legacy and not FileAccess.file_exists(save_path + ".road-rules-backup"):
 		DirAccess.copy_absolute(ProjectSettings.globalize_path(save_path), ProjectSettings.globalize_path(save_path + ".road-rules-backup"))
@@ -214,12 +218,13 @@ func load_data(data: Dictionary) -> bool:
 				continue
 			var entry: Dictionary = raw
 			var type := str(entry.get("building_type", ""))
-			if (type == "cow") != (pass_index == 1):
+			if (preload("res://Scripts/Persistence/livestock_barn_migration.gd").TYPES.has(type)) != (pass_index == 1):
 				continue
 			if int(data.get("version", 1)) < 6 and type in ["cow", "cow_shed"]:
 				entry = entry.duplicate(true)
 				entry["feed_exempt"] = true
-			var building_data := get_building_data(type)
+			var replacement: String=preload("res://Scripts/Persistence/livestock_barn_migration.gd").TYPES.get(type,type)
+			var building_data := get_building_data(replacement)
 			if building_data == null:
 				unplaced_entries.append(entry.duplicate(true))
 				push_warning("Unknown saved building: " + type)
@@ -230,6 +235,19 @@ func load_data(data: Dictionary) -> bool:
 			var cell := Vector2i(int(entry.get("grid_x", 0)), int(entry.get("grid_y", 0)))
 			if type == "farmer_home" and not grid_manager.can_place_footprint(cell, building_data.footprint):
 				cell = find_space(cell, building_data.footprint)
+			if replacement!=type:
+				var previous_cell:=cell
+				cell=find_space(cell,building_data.footprint)
+				if cell.x<0:
+					unplaced_entries.append(entry.duplicate(true))
+					continue
+				entry=preload("res://Scripts/Persistence/livestock_barn_migration.gd").convert(self,entry)
+				var owners: Dictionary=room_metadata.get("owners",{})
+				var previous_key:="%s,%s"%[previous_cell.x,previous_cell.y]
+				if owners.has(previous_key):
+					var identity: String=str(owners[previous_key])
+					owners.erase(previous_key)
+					owners["%s,%s"%[cell.x,cell.y]]=identity
 			if type == "cow":
 				cell = find_space(cell, building_data.footprint)
 				entry = entry.duplicate(true)
@@ -295,7 +313,9 @@ func create_building(data: BuildingData, cell: Vector2i, entry: Dictionary) -> B
 		push_warning("No room to restore " + data.display_name + " at " + str(cell))
 		return null
 	var building := data.building_scene.instantiate() as Building
-	if building is CowBarn: building.restore_barn(entry.get("barn",{}))
+	if building is CowBarn:
+		building.building_data=data
+		building.restore_barn(entry.get("barn",{}))
 	if building is YardCoop: building.restore_flock(entry.get("flock",{}))
 	building.setup(cell, data)
 	building.apply_orientation(orientation)

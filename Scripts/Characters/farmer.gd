@@ -211,6 +211,9 @@ func collect_into_cargo() -> void:
 		var data: CropData = target.get_crop_data()
 		if data != null and data.produced_item != null and target.try_harvest():
 			cargo[data.produced_item.item_id] = data.harvest_amount
+	elif target is CowBarn:
+		var goods: Dictionary=target.harvest_products()
+		if target.try_collect_milk():cargo.merge(goods,true)
 	elif target is MilkCow and target.try_collect_milk():
 		cargo[target.milk_item_id] = target.milk_output() if target is CowBarn else 1
 	elif target is FishingPond:

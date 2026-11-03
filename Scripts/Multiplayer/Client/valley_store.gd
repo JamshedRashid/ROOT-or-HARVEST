@@ -32,11 +32,7 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 		for child: Node in grid.get_children(): child.free()
 		var solo_grid := ui.grid
 		ui.grid = grid
-		if role=="dairy" and categories.get_item_text(categories.selected)=="Cow barns":
-			var body:=ui.card("Manage cow barns","Buy cows, increase capacity and supply your herd",load("res://Assets/Previews/cow_barn_1.png"),true)
-			var controls=preload("res://Scripts/UI/cow_barn_shop.gd").new()
-			body.add_child(controls)
-			controls.setup(ui,client)
+		if role=="dairy":preload("res://Scripts/UI/cow_barn_shop.gd").populate(ui,client,categories.get_item_text(categories.selected))
 		preload("res://Scripts/UI/building_design_card.gd").populate(ui,client,categories.get_item_text(categories.selected))
 		if role=="dairy":preload("res://Scripts/UI/yard_flock_shop.gd").populate(ui,client,categories.get_item_text(categories.selected))
 		if role == "farmer" and categories.get_item_text(categories.selected)=="Tools":
@@ -51,7 +47,7 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 			choices.setup(ui,client)
 		for data: BuildingData in catalog.buildings:
 			if not ValleyPersonalRules.allowed(data, role): continue
-			if data.building_type in ["mill","drinking_well","chicken_coop","wind_pump"]:continue # Unified design cards own selection and placement.
+			if data.building_type in ["cow_shed","goat_shed","sheep_pen","turkey_ranch","mill","drinking_well","chicken_coop","wind_pump"]:continue # Unified design cards own selection and placement.
 			if categories.selected > 0 and ui.category_for(data) != categories.get_item_text(categories.selected): continue
 			var detail := "\n%s×%s footprint · Road beside it required" % [data.footprint.x, data.footprint.y] if data.road_required else "\nNo adjacent road required"
 			var body := ui.card(data.display_name, detail, ui.building_previews.get(data.building_type, data.icon), true)

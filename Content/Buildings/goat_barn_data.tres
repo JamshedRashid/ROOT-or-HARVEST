@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/CowBarn.tscn" id="scene"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/animal_barn_goat.png" id="icon"]
+[resource]
+script = ExtResource("data")
+building_type = "goat_barn"
+display_name = "Upgradeable Goat Barn"
+building_scene = ExtResource("scene")
+icon = ExtResource("icon")
+menu_category = "Livestock"
+worker_role = "dairy"
+build_cost = 1000
+footprint = Vector2i(4,4)
+needs_drinking_water = true
+construction_seconds = 0.0
+preview_size = Vector3(15,0.2,15)
+description = "Starts empty. Buy goat separately. Fenced yard, nighttime shelter, capacity 2/4/6. Each animal needs 1 feed and 1 water per cycle."

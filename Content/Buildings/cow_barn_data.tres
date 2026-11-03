@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="BuildingData" format=3]
 [ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
 [ext_resource type="PackedScene" path="res://Scenes/Buildings/CowBarn.tscn" id="scene"]
-[ext_resource type="Texture2D" path="res://Assets/Previews/cow_barn_1.png" id="icon"]
+[ext_resource type="Texture2D" path="res://Assets/Previews/animal_barn_cow.png" id="icon"]
 [resource]
 script = ExtResource("data")
 building_type = "cow_barn"

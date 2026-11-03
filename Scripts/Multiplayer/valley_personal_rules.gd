@@ -23,6 +23,7 @@ static func allowed(data: BuildingData, role: String) -> bool:
 
 static func purchase_problem(data: BuildingData, wallet: Dictionary) -> String:
 	if data == null: return "Select an item first."
+	if preload("res://Scripts/Persistence/livestock_barn_migration.gd").TYPES.has(data.building_type):return "Choose an empty animal barn or Turkey Home, then buy animals separately."
 	if not allowed(data, str(wallet.get("role", ""))): return "Your profession cannot buy this item."
 	if int(wallet.get("money", 0)) < data.build_cost: return "Your wallet needs $%s more." % (data.build_cost - int(wallet.get("money", 0)))
 	var missing: Array[String] = []

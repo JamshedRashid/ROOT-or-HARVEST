@@ -25,7 +25,7 @@ func restore_flock(data: Dictionary) -> void:
  cycle_serial=maxi(0,int(data.get("serial",0)))
  next_bird=maxi(1,int(data.get("next",1)))
  for bird: Dictionary in flock:
-  if str(bird.get("kind","")) not in ["hen","rooster","chick","pigeon"]:bird.kind="hen"
+  if str(bird.get("kind","")) not in ["hen","rooster","chick","pigeon","turkey"]:bird.kind="hen"
   bird.age=clampf(float(bird.get("age",0)),0,600)
 func count_kind(kind: String) -> int:
  var total:=0
@@ -36,6 +36,7 @@ func add_bird(kind: String) -> void:
  flock.append({"id":next_bird,"kind":kind,"age":0.0,"joined":float(get_parent().get_node("WorldAtmosphere").elapsed)})
  next_bird+=1
 func needed() -> int:return flock.size()
+func producing_count() -> int:return count_kind("hen")
 func active_recipe() -> Dictionary:
  return {"id":"yard_eggs","inputs":{"animal_feed":needed(),"well_water":needed()},"outputs":{"eggs":count_kind("hen")*2},"duration":40.0,"alternatives":{}}
 func build_workshop_visual() -> void:
@@ -64,7 +65,7 @@ func _process(delta: float) -> void:
  if not pending_outputs.is_empty():return
  if batch.is_empty():
   var required:=needed()
-  if required<=0 or count_kind("hen")==0:return
+  if required<=0 or producing_count()==0:return
   if preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(self):
    livestock_scan_clock-=delta
    if livestock_scan_clock<=0:
@@ -72,7 +73,7 @@ func _process(delta: float) -> void:
     livestock_scan_clock=0.25
   if feed_stock<required or drinking_water<required:return
   batch=active_recipe().duplicate(true)
-  batch.merge({"elapsed":0.0,"output":"eggs","quantity":count_kind("hen")*2,"livestock_cycle":true,"breeding":count_kind("rooster")>0})
+  batch.merge({"elapsed":0.0,"output":str(batch.outputs.keys()[0]),"quantity":int(batch.outputs.values()[0]),"livestock_cycle":true,"breeding":count_kind("rooster")>0})
   feed_stock-=required;drinking_water-=required
   if not save.save_game():feed_stock+=required;drinking_water+=required;batch.clear()
   else:preload("res://Scripts/Multiplayer/valley_livestock.gd").publish_soon(self)
@@ -156,6 +157,9 @@ func render_flock() -> void:
   var kind:=str(bird.kind)
   var style:=str(bird.get("style",""))
   var appearance:=kind+style
+  if not str(bird.get("library_model","")).is_empty():
+   render_library_member(bird,time,day_out)
+   continue
   if flock_sprites.has(id) and str(flock_sprites[id].get_meta("kind",""))!=appearance:
    flock_sprites[id].queue_free();flock_sprites.erase(id)
   if not flock_sprites.has(id):
@@ -207,3 +211,40 @@ func render_flock() -> void:
   last_render_positions[id]=target
  for id: String in flock_sprites.keys():
   if not alive.has(id):flock_sprites[id].queue_free();flock_sprites.erase(id)
+
+func render_library_member(member: Dictionary, time: float, day_out: float) -> void:
+ var id:=str(member.id)
+ var model:=str(member.library_model)
+ if flock_sprites.has(id) and str(flock_sprites[id].get_meta("library_model",""))!=model:
+  flock_sprites[id].queue_free()
+  flock_sprites.erase(id)
+ if not flock_sprites.has(id):
+  var value:=preload("res://Scripts/Visuals/library_animal.gd").new()
+  add_child(value)
+  value.configure(model,int(member.id))
+  value.set_meta("library_model",model)
+  flock_sprites[id]=value
+ var value: Node3D=flock_sprites[id]
+ value.visible=is_operational() and day_out>0.01
+ if not value.visible:return
+ var path:=bird_route(int(member.id),floori(time/100.0))
+ if path.size()<2:path.append(path[0])
+ var t:=fmod(time+int(member.id)*3,24.0)
+ var rest:=t>9 and t<15
+ var travel:=minf(t,9.0) if t<15 else t-6
+ var progress: float=(1-absf(travel/18.0*2-1))*day_out*(path.size()-1)
+ var index:=mini(path.size()-2,maxi(0,floori(progress)))
+ var at:=path[index].lerp(path[index+1],fmod(progress,1.0))
+ var direction:=path[index+1]-path[index]
+ if get_building_type()=="turkey_home":at=to_global(Vector3(0,0,-0.7)).lerp(at,day_out)
+ elif get_parent().get_node("FarmWork").player_walkable(at):
+  var previous: Vector3=last_render_positions.get(id,path[0])
+  for offset in [Vector3(0.3,0,0),Vector3(-0.3,0,0),Vector3(0,0,0.3),Vector3(0,0,-0.3)]:
+   if not get_parent().get_node("FarmWork").player_walkable(at+offset):at=previous;break
+  for other_id: String in last_render_positions:
+   if other_id!=id and last_render_positions[other_id].distance_to(at)<0.5:at=previous;break
+ else:at=last_render_positions.get(id,path[0])
+ value.global_position=at
+ value.rotation.y=atan2(direction.x,direction.z)+(PI if travel>9 else 0)
+ value.pose(time,0.0 if rest else 1.2 if t>19 else 0.6,1.0 if rest else 0.0)
+ last_render_positions[id]=at

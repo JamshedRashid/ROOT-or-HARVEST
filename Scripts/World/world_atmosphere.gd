@@ -28,6 +28,7 @@ var quality = 1
 var light_refresh = 0.0
 var rainbow: MeshInstance3D
 var lightning: Node3D
+var library_fauna: Node3D
 var wildlife: Node3D
 var crow: Node3D
 var fireflies: Node3D
@@ -117,6 +118,9 @@ func initialize() -> void:
 	wildlife.name="ForestWildlife"
 	add_child(wildlife)
 	wildlife.configure()
+	library_fauna=preload("res://Scripts/World/library_fauna.gd").new()
+	add_child(library_fauna)
+	library_fauna.configure()
 	fireflies=preload("res://Scripts/World/forest_fireflies.gd").new()
 	fireflies.name="ForestFireflies"
 	add_child(fireflies)
@@ -378,6 +382,7 @@ func visuals(delta: float) -> void:
 			trail.rotation=Vector3(0.5,base,-0.4)
 			trail.scale=Vector3.ONE*(2.0 if str(event.kind)=="bright" else 1.0)
 	if is_instance_valid(robins): robins.tick(self)
+	if is_instance_valid(library_fauna):library_fauna.tick(self)
 
 # Dynamic stool IDs are tied to grid cells, never instance order or network IDs.
 func seat_stool(index: int) -> Building:

@@ -63,6 +63,14 @@ func render_flock() -> void:
  for bird: Dictionary in flock:
   var id:=str(bird.id)
   if not flock_sprites.has(id):continue
+  if not str(bird.get("library_model","")).is_empty():
+   var value: Node3D=flock_sprites[id]
+   var place:=posmod(int(bird.id)-1,8)
+   var shelf:=to_global(Vector3(-1.35+(place%4)*0.9,2.25+(place/4)*0.86-0.34,1.25))
+   if fmod(time+place*7,100)<25 and day<0.4:
+    value.global_position=shelf
+    value.pose(time,0,0.3 if fmod(time,8)<2 else 0)
+   continue
   var sprite: AnimatedSprite3D=flock_sprites[id]
   var slot:=posmod(int(bird.id)-1,8)
   var perch:=to_global(Vector3(-1.35+(slot%4)*0.9,2.25+(slot/4)*0.86-0.06,1.25))

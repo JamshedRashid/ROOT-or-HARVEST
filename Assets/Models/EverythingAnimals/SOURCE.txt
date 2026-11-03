@@ -1,0 +1,4 @@
+Source: user-supplied EverythingLibrary_Animals_002.zip, containing EverythingLibrary_Animals_001.fbx.
+Standalone vertex-coloured meshes extracted for Friends Valley.
+No skeletons or animation clips were present; motion is procedural in library_animal.gd and library_animal_motion.gdshader.
+No licence document was included in the supplied archive; no licence claim is added here.

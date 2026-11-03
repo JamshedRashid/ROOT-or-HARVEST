@@ -146,11 +146,7 @@ func open_menu(next_mode: String) -> void:
 	ctx.trip_status.visible = ctx.mode == "market"
 	ctx.dock_link.visible = ctx.mode == "market"
 	if ctx.mode == "shop":
-		if ctx.category=="Cow barns":
-			var body:=ctx.card("Cow barns","Buy cows separately · Upgrade capacity",load("res://Assets/Previews/cow_barn_1.png"),true)
-			var controls=preload("res://Scripts/UI/cow_barn_shop.gd").new()
-			body.add_child(controls)
-			controls.setup(ctx)
+		preload("res://Scripts/UI/cow_barn_shop.gd").populate(ctx,null,ctx.category)
 		preload("res://Scripts/UI/building_design_card.gd").populate(ctx,null,ctx.category)
 		preload("res://Scripts/UI/yard_flock_shop.gd").populate(ctx,null,ctx.category)
 		if ctx.category in ["All","Tools"]:
@@ -163,7 +159,7 @@ func open_menu(next_mode: String) -> void:
 			body.add_child(choices)
 			choices.setup(ctx)
 		for data: BuildingData in ctx.catalog.buildings:
-			if data.building_type in ["mill","drinking_well","chicken_coop","wind_pump"]:continue
+			if data.building_type in ["cow_shed","goat_shed","sheep_pen","turkey_ranch","mill","drinking_well","chicken_coop","wind_pump"]:continue
 			if ctx.category != "All" and ctx.category_for(data) != ctx.category:
 				continue
 			var detail := ""

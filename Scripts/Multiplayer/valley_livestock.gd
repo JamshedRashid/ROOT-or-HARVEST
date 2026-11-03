@@ -1,6 +1,6 @@
 extends RefCounted
 ## Friends' Valley animal cycles. All mutations execute on the host.
-const TYPES := ["cow_shed", "goat_shed", "chicken_coop", "sheep_pen", "turkey_ranch", "pigeon_loft"]
+const TYPES := ["cow_shed", "goat_shed", "chicken_coop", "sheep_pen", "turkey_ranch", "pigeon_loft", "turkey_home"]
 
 static func animal(building: Building) -> bool:
 	return building != null and (building is MilkCow or building.get_building_type() in TYPES)

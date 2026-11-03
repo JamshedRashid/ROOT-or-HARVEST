@@ -48,6 +48,7 @@ func harvest_goods(source: Building) -> Dictionary:
 	if source is Crop:
 		var data: CropData = source.get_crop_data()
 		if data != null and data.produced_item != null: return {data.produced_item.item_id: data.harvest_amount}
+	if source is CowBarn:return source.harvest_products()
 	if source is MilkCow: return {source.milk_item_id: source.milk_output() if source is CowBarn else 1}
 	if source is WoodTree: return source.harvest_goods()
 	if source is FishingPond: return {"fish": 2}

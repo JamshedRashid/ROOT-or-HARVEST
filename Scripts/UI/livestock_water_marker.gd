@@ -39,7 +39,8 @@ func animal_indicator(animal: Building) -> void:
 		progress = caption(0.0)
 		product = icon("res://Assets/Icons/animal_feed.svg",0.0)
 		product.position.y = 0.5
-	var busy := Animals.busy(animal)
+	var retired_ready: bool=animal is CowBarn and not animal.retired_products.is_empty()
+	var busy := Animals.busy(animal) or retired_ready
 	feed_icon.visible = not busy
 	water_icon.visible = not busy
 	feed_count.visible = not busy
@@ -47,11 +48,11 @@ func animal_indicator(animal: Building) -> void:
 	feed_count.text = str(Animals.missing(animal,false))
 	water_count.text = str(Animals.missing(animal,true))
 	progress.visible = busy
-	var ready: bool = animal.milk_ready if animal is MilkCow else not animal.pending_outputs.is_empty()
+	var ready: bool = (animal.milk_ready or retired_ready) if animal is MilkCow else not animal.pending_outputs.is_empty()
 	product.visible = ready
 	if ready:
 		progress.text = "READY"
-		var id: String = animal.milk_item_id if animal is MilkCow else str(animal.pending_outputs.keys()[0])
+		var id: String = str(animal.retired_products.keys()[0]) if retired_ready else animal.milk_item_id if animal is MilkCow else str(animal.pending_outputs.keys()[0])
 		var item: ItemData = animal.get_parent().get_node("BuildingPlacement").catalog.item_for(id)
 		if item != null:
 			product.texture = item.icon

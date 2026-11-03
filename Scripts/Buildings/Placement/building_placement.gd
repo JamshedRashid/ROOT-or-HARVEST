@@ -60,7 +60,7 @@ var crop_influence: CropInfluence = CropInfluence.new(self)
 func _ready() -> void:
 	transform_actions = BuildingTransform.new(self)
 	for message: String in catalog.validate(): push_error(message)
-	cow_data = catalog.building_for("cow_shed")
+	cow_data = catalog.building_for("cow_barn")
 	create_preview()
 	
 
@@ -178,6 +178,8 @@ func select_building(data: BuildingData) -> void:
 		push_error("Cannot select building: BuildingData is missing.")
 		return
 
+	var replacement: String=preload("res://Scripts/Persistence/livestock_barn_migration.gd").TYPES.get(data.building_type,data.building_type)
+	if replacement!=data.building_type:data=catalog.building_for(replacement)
 	clear_selection()
 	cancel_removals()
 	selected_building_data = data
