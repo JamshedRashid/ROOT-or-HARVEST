@@ -42,12 +42,27 @@ func run() -> void:
   var bird: Node3D=coop.flock_sprites[id]
   check(bird.visible,"Purchased bird visible after sunrise")
   check(world.get_node("FarmWork").player_walkable(bird.global_position),"Bird is clear of buildings and its own visual mesh")
+ var homes_to_check: Array[Building]=[]
+ for family: String in ["cow","sheep","goat"]:
+  var cell:=Vector2i(10+homes_to_check.size()*5,5)
+  var barn: CowBarn=world.get_node("SaveManager").create_building(world.get_node("SaveManager").get_building_data(family+"_barn"),cell,{"legacy_road_exempt":true,"barn":{"cows":1}})
+  homes_to_check.append(barn)
+ var loft: PigeonLoft=world.get_node("SaveManager").create_building(world.get_node("SaveManager").get_building_data("pigeon_loft"),Vector2i(25,5),{})
+ loft.add_bird("pigeon")
+ homes_to_check.append(loft)
  ui.local_server.publish_world(code)
  await create_timer(0.25).timeout
+ for home: Building in homes_to_check:
+  var copy: Building=ui.world.get_node("GridManager").get_building(home.grid_position)
+  check(copy.is_processing(),"Purchased-animal home receives automatic client updates: "+copy.get_building_type())
+  if copy is CowBarn:
+   check(copy.herd.size()==1 and copy.herd[0].visible and copy.herd[0].is_visible_in_tree(),"Purchased barn animal appears automatically: "+copy.family())
+  else:check(copy.flock_sprites.size()==1,"Pigeon is created automatically on the client")
  var replica: YardCoop=ui.world.get_node("GridManager").get_building(coop.grid_position)
- replica.render_flock()
+ check(replica.is_processing(),"Client keeps owned-flock rendering enabled automatically")
+ check(replica.flock_sprites.size()==4,"Client creates all four birds without a manual render call")
  for id: String in replica.flock_sprites:
-  check(replica.flock_sprites[id].visible,"Client renders the same purchased flock after sunrise")
+  check(replica.flock_sprites[id].visible and replica.flock_sprites[id].is_visible_in_tree(),"Client bird is actually visible in the scene after sunrise")
  var homes: Array[Vector3]=[]
  for id in range(1,5):homes.append(coop.home_point(id))
  check(homes[0].distance_to(homes[2])>5 and homes[1].distance_to(homes[3])>5,"Birds spread around different coop sides")

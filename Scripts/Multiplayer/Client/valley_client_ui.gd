@@ -436,7 +436,7 @@ func apply_world(data: Dictionary) -> void:
 		if building is FarmerHome and not is_instance_valid(building.worker): building.spawn_worker()
 	for child: Node in world.get_children():
 		child.set_process(false)
-		if child is MilkCow and preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(child): child.set_process(true)
+		if child is YardCoop or child is CowBarn or (child is MilkCow and preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(child)): child.set_process(true)
 		if child is TownPlayer: child.hide()
 		if not child is Camera3D: child.set_process_unhandled_input(false)
 	world.get_node("DayNightCycle").set_process(false)

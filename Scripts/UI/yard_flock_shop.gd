@@ -95,11 +95,16 @@ func setup(context: VillageUI, valley: ValleyClientUI, op: String) -> void:
  notice=ui.label("Approach your pigeon loft. Pigeons need daily feed and water and return before sunset." if op=="pigeon" else "Choose a bird home. Supply only the inputs it needs, or collect ready eggs from a chicken coop." if op=="care" else "Approach your selected coop. Hens lay eggs; a rooster enables a 1% hatch chance. Chicks grow over 10 minutes, usually into hens.",14)
  notice.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  add_child(notice)
+ move_child(notice,0)
+ if client!=null:client.network.connection_status.connect(show_result)
+func show_result(message: String) -> void:
+ if is_instance_valid(notice):notice.text=message
 func act(action: String) -> void:
  if coops.is_empty() or picker.selected<0:return
  var coop:=coops[picker.selected]
  if not is_instance_valid(coop):return
  if client!=null:
+  notice.text="Sending request to the host…"
   var record: Dictionary=client.rotation_ui.record(coop.grid_position)
   client.request_id+=1
   client.network.personal_upgrade.rpc_id(1,"flock:%s:%s:%s:%s" % [coop.grid_position.x,coop.grid_position.y,record.get("removal_token",""),action],client.request_id)

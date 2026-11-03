@@ -65,4 +65,4 @@ static func action(world: Node, barn: CowBarn, operation: String, person: Dictio
   for id: String in inventory:
    if int(inventory[id])!=int(old_inventory.get(id,0)):bank.resource_changed.emit(id,int(inventory[id]))
  preload("res://Scripts/Multiplayer/valley_livestock.gd").publish_soon(barn)
- return "Cow barn updated · %s/%s cows · Level %s" % [barn.cow_count,barn.capacity(),barn.barn_level]
+ return "%s barn updated · %s/%s animals · Level %s" % [barn.family().capitalize(),barn.cow_count,barn.capacity(),barn.barn_level]

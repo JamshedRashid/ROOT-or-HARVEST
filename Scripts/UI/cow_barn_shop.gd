@@ -44,9 +44,14 @@ func setup(context: VillageUI, valley: ValleyClientUI=null, selected_breed: Stri
  if rows.is_empty():add_child(wrapped("Place the matching barn from Livestock first.",14))
  notice=wrapped("",14)
  add_child(notice)
+ move_child(notice,0)
+ if client!=null:client.network.connection_status.connect(show_result)
+func show_result(message: String) -> void:
+ if is_instance_valid(notice):notice.text=message
 func act(barn: CowBarn, operation: String) -> void:
  if not is_instance_valid(barn):return
  if client!=null:
+  notice.text="Sending request to the host…"
   var record: Dictionary=client.rotation_ui.record(barn.grid_position)
   var token: String=str(record.get("removal_token",""))
   client.request_id+=1
