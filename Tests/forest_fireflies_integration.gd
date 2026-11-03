@@ -77,6 +77,12 @@ func run() -> void:
  await process_frame
  await RenderingServer.frame_post_draw
  root.get_texture().get_image().save_png("res://Docs/forest-fireflies.png")
+ for fraction: float in [0.0,0.015,0.04,0.46,0.49,0.51,0.54,0.96,0.99,0.25]:
+  cycle.day_fraction=0.75
+  for i in range(80):swarm.tick(context,0.1)
+  cycle.day_fraction=fraction
+  swarm.tick(context,0.1)
+  check(swarm.bugs.all(func(bug):return not bug.visible),"No fireflies or lingering glow in dawn/dusk/daylight: "+str(fraction))
  cycle.day_fraction=0.25
  for i in range(100):swarm.tick(context,0.1)
  check(not swarm.bugs[0].visible,"Fireflies fade out during daylight")

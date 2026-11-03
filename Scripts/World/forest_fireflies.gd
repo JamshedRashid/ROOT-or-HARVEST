@@ -79,8 +79,9 @@ func tick(context: Node3D, delta: float) -> void:
  var time: float=context.elapsed
  var next_epoch:=floori(time/PERIOD)
  if next_epoch!=epoch:choose(context,observer,next_epoch)
- var light: float=context.get_parent().get_node("DayNightCycle").sunlight()
- var night:=1-smoothstep(0.02,0.2,light)
+ # Use signed solar elevation: sunlight() clamps dusk/night/dawn to zero.
+ var elevation:=sin(float(context.get_parent().get_node("DayNightCycle").day_fraction)*TAU)
+ var night:=smoothstep(0.35,0.55,-elevation)
  alpha=0
  for group in range(patches.size()):
   var patch: Dictionary=patches[group]
@@ -88,13 +89,13 @@ func tick(context: Node3D, delta: float) -> void:
   var visit:=smoothstep(0,5,window)*(1-smoothstep(45,55,window))
   var distance:=1-smoothstep(55,85,observer.distance_to(patch.anchor))
   var target:=night*visit*distance*(1-smoothstep(0.3,0.65,float(context.rain)))
-  patch.alpha=lerpf(float(patch.alpha),target,1-exp(-delta*1.1))
+  patch.alpha=lerpf(float(patch.alpha),target,1-exp(-delta*1.1)) if night>0.0 else 0.0
   alpha=maxf(alpha,float(patch.alpha))
  for i in range(bugs.size()):
   var group:=i/BUGS_PER_PATCH
   var local:=i%BUGS_PER_PATCH
   var bug:=bugs[i]
-  bug.visible=group<patches.size() and local<int(patches[group].count) and float(patches[group].alpha)>0.005
+  bug.visible=night>0.0 and group<patches.size() and local<int(patches[group].count) and float(patches[group].alpha)>0.005
   if not bug.visible:continue
   var patch: Dictionary=patches[group]
   var phase:=phases[i]
