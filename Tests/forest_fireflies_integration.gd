@@ -23,12 +23,22 @@ func run() -> void:
    break
  player.global_position=site
  swarm.choose(context,site,0)
- check(swarm.planned and swarm.count>=2 and swarm.count<=5,"Sparse group chooses forest site with two to five bugs")
+ check(swarm.planned and swarm.patches.size()>=3 and swarm.patches.size()<=5,"Three to five forest patches")
+ var deep:=0
+ for patch: Dictionary in swarm.patches:
+  check(patch.count>=2 and patch.count<=15,"Patch population stays bounded")
+  if not context.terrain.village.grow(65).has_point(Vector2(patch.anchor.x,patch.anchor.z)):deep+=1
+ check(deep>=2,"At least two patches are deep in the forest")
+ check(swarm.patches[1].count>=10,"Larger patch has ten to fifteen fireflies")
+ check(swarm.heights.min()<1.7 and swarm.heights.max()>3.5,"Mixed low and higher flight bands")
+ for i in range(swarm.patches.size()):
+  for j in range(i):check(swarm.patches[i].anchor.distance_to(swarm.patches[j].anchor)>=35,"Patches are widely separated")
+ player.global_position=swarm.anchor
  for i in range(80):swarm.tick(context,0.1)
  var visible_count:=0
  for bug: Sprite3D in swarm.bugs:
   if bug.visible:visible_count+=1
- check(visible_count==swarm.count and visible_count<=5,"Night shows only the planned small group")
+ check(visible_count>=2 and visible_count<=75,"Night shows nearby patches within a fixed global budget")
  var first: Vector3=swarm.bugs[0].global_position
  context.elapsed+=0.1
  swarm.tick(context,0.1)

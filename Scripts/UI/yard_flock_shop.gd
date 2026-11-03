@@ -57,8 +57,9 @@ static func populate(context: VillageUI, valley: ValleyClientUI, category: Strin
    texture=crop
   if op in ["pigeon","rocky"]:
    var atlas:=AtlasTexture.new()
-   atlas.atlas=load("res://Assets/Models/Pigeon/pigeon_pecking.png" if op=="pigeon" else "res://Assets/Models/YardFlock/Rocky/walk.png")
+   atlas.atlas=load("res://Assets/Models/Pigeon/pigeon_walking.png" if op=="pigeon" else "res://Assets/Models/YardFlock/Rocky/walk.png")
    atlas.region=Rect2(0,0,32,32) if op=="pigeon" else Rect2(0,0,103,103)
+   atlas.filter_clip=true
    texture=atlas
   if op in ["model_rooster","model_pigeon","turkey"]:texture=load("res://Assets/Previews/animal_"+{"model_rooster":"Chicken","model_pigeon":"GroundedPigeon","turkey":"Turkey"}[op]+".png")
   var body:=context.card(title,"Buy adults separately · 8 birds per coop" if op!="care" else "Chickens: feed + water per cycle; hens lay eggs. Pigeons: daily feed + water.",texture,true)

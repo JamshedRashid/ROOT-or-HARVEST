@@ -105,7 +105,8 @@ func card(title: String, detail: String, icon_texture: Texture2D, large_preview:
 	body.add_child(row)
 	var icon := TextureRect.new()
 	icon.texture = icon_texture
-	icon.custom_minimum_size = Vector2(0, 160) if large_preview else Vector2(52, 52)
+	if icon_texture is AtlasTexture:icon.texture_filter=Control.TEXTURE_FILTER_NEAREST
+	icon.custom_minimum_size = Vector2(0, 112) if large_preview else Vector2(52, 52)
 	icon.size_flags_horizontal = Control.SIZE_EXPAND_FILL if large_preview else Control.SIZE_FILL
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
