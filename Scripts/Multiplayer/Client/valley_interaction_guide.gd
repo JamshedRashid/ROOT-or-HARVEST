@@ -7,6 +7,7 @@ var material: StandardMaterial3D
 var target_cell := Vector2i(-1, -1)
 var tick := 0.0
 var target_hint := ""
+var seat_action := ""
 var candidates: Dictionary = {}
 
 func initialize(context: ValleyClientUI) -> void:
@@ -44,6 +45,7 @@ func _process(delta: float) -> void:
 	crosshair.position = client.get_viewport().get_visible_rect().size / 2 - Vector2(8, 8)
 	if not active:
 		target_hint = ""
+		seat_action = ""
 		if is_instance_valid(outline): outline.hide()
 		return
 	if client.world.get_node("BuildingPlacement").placement_mode_active:
@@ -53,6 +55,15 @@ func _process(delta: float) -> void:
 	if tick < 0.06: return
 	tick = 0
 	refresh_target()
+	if OS.has_feature("ios"):
+		var own_id := str(client.network.multiplayer.get_unique_id())
+		var own: Dictionary = client.network.latest.get("players", {}).get(own_id, {})
+		seat_action = ""
+		if not own.is_empty():
+			if int(own.get("motion", {}).get("seat", -1)) >= 0:
+				seat_action = "Stand"
+			elif nearest_seat(own) >= 0:
+				seat_action = "Sit"
 
 func refresh_target(pointer_override: Vector2 = Vector2.INF, allow_nearby: bool = true) -> void:
 	target_cell = Vector2i(-1, -1)
@@ -155,13 +166,18 @@ func describe(building: Building) -> Dictionary:
 	if work.ready(building): return {"text": title + " · F / click: " + ("Chop wood" if building is WoodTree else "Harvest" if building is Crop else "Collect"), "allowed": true, "action": "gather"}
 	return {"text": title + " · " + ("Growing / not ready" if building is Crop or building is WoodTree else "Not ready · check road, water and production"), "allowed": false, "action": ""}
 
+func nearest_seat(own: Dictionary) -> int:
+	var position: Array = own.get("position", [0.0, 0.0])
+	var height := float(own.get("motion", {}).get("y", 0.0))
+	return client.world.get_node("WorldAtmosphere").nearest_seat(Vector3(position[0], height, position[1]))
+
 func activate(pointer_click: bool = false, pointer_override: Vector2 = Vector2.INF) -> void:
 	if not client.session_active() or not client.game_interface.menu.is_empty() or client.gameplay_settings.opened(): return
 	var own_id := str(client.network.multiplayer.get_unique_id())
 	var own: Dictionary = client.network.latest.get("players", {}).get(own_id, {})
 	var position: Array = own.get("position", [0.0, 0.0])
 	var atmosphere: Node3D = client.world.get_node("WorldAtmosphere")
-	var seat: int = atmosphere.nearest_seat(Vector3(position[0], float(own.get("motion", {}).get("y", 0.0)), position[1]))
+	var seat := nearest_seat(own)
 	if not pointer_click and (int(own.get("motion", {}).get("seat", -1))>=0 or seat>=0):
 		client.network.request_seat.rpc_id(1, seat)
 		return

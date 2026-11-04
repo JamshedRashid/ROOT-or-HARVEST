@@ -294,10 +294,15 @@ func layout_iphone_actions(safe: Rect2, placing: bool, caption: String) -> void:
 	sprint = movement_style == 1
 	sneak = movement_style == 2
 	var interact_button: Button = actions["USE / PLACE"]
-	interact_button.visible = placing or client.game_interface.removal.active or not client.guidance.target_hint.is_empty()
-	interact_button.text = "✓" if placing else ""
-	interact_button.icon = null if placing else preload("res://Assets/Icons/tutorial_hand.svg")
-	interact_button.tooltip_text = "Confirm placement" if placing else caption
+	var removing: bool = client.game_interface.removal.active
+	var seat_action: String = "" if placing or removing else client.guidance.seat_action
+	interact_button.visible = placing or removing or not seat_action.is_empty() or not client.guidance.target_hint.is_empty()
+	interact_button.text = "✓" if placing else seat_action
+	interact_button.icon = preload("res://Assets/Icons/tutorial_hand.svg") if interact_button.text.is_empty() else null
+	var font_size := 32 if seat_action.is_empty() else 13
+	if interact_button.get_theme_font_size("font_size") != font_size:
+		interact_button.add_theme_font_size_override("font_size", font_size)
+	interact_button.tooltip_text = "Confirm placement" if placing else (caption if seat_action.is_empty() else seat_action)
 	for action: String in HUD_DEFAULTS:
 		var layout: Vector3 = hud_overrides.get(action, HUD_DEFAULTS[action])
 		var button: Button = actions[action]
