@@ -41,6 +41,7 @@ var help: Label
 var economy_label: Label
 var professions: OptionButton
 var actions_panel: PanelContainer
+var store_header: HBoxContainer
 var actions_body: VBoxContainer
 var selected_cell := Vector2i(15, 18)
 var action_status: Label
@@ -245,9 +246,22 @@ func _ready() -> void:
 	actions_panel = PanelContainer.new()
 	actions_panel.add_theme_stylebox_override("panel", helper.style(helper.CREAM, 16))
 	root_control.add_child(actions_panel)
+	var actions_content := VBoxContainer.new()
+	actions_panel.add_child(actions_content)
+	store_header = HBoxContainer.new()
+	store_header.hide()
+	actions_content.add_child(store_header)
+	var store_title: Label = helper.label("Store", 18, helper.INK)
+	store_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	store_header.add_child(store_title)
+	var close_store: Button = helper.button("×", func(): game_interface.close_menu())
+	close_store.custom_minimum_size = Vector2(44, 44)
+	close_store.tooltip_text = "Return to the valley"
+	store_header.add_child(close_store)
 	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	actions_panel.add_child(scroll)
+	actions_content.add_child(scroll)
 	actions_body = VBoxContainer.new()
 	actions_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(actions_body)
@@ -299,7 +313,10 @@ func layout() -> void:
 	if actions_panel != null:
 		actions_panel.size = Vector2(minf(960 if bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)) else 520, size.x - 32), maxf(0 if MobileRuntime.enabled() else 220, size.y - 96))
 		actions_panel.position = safe.position + safe.position + Vector2((size.x - actions_panel.size.x) / 2, 48)
-		if game_interface != null and game_interface.menu.begins_with("Remove "):
+		if store_header.visible:
+			actions_panel.position = safe.position
+			actions_panel.size = safe.size
+		elif game_interface != null and game_interface.menu.begins_with("Remove "):
 			actions_panel.size = Vector2(minf(760, size.x - 32), minf(360, size.y - 32))
 			actions_panel.position = safe.position + safe.position + (size - actions_panel.size) / 2
 

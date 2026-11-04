@@ -28,6 +28,12 @@ func _process(_delta: float) -> void:
 	if active and client.game_interface.menu.is_empty():
 		client.game_interface.prompt.text = "REMOVE MODE · Aim at an item, click / F to review · R / right click / Esc to exit"
 		client.game_interface.prompt.position.y = client.get_viewport().get_visible_rect().size.y - 170
+		if OS.has_feature("ios"):
+			var safe := MobileRuntime.safe_rect()
+			var prompt: Label = client.game_interface.prompt
+			prompt.text = "Remove mode · Tap Interact to review · Cancel to exit"
+			prompt.position = Vector2(safe.position.x + safe.size.x * 0.25, safe.end.y - 157)
+			prompt.size.x = safe.size.x * 0.5
 		var message: String = client.game_interface.notice_text if client.game_interface.notice_until > Time.get_ticks_msec() else client.guidance.target_hint
 		if not message.is_empty(): client.game_interface.prompt.text += "\n" + message
 

@@ -70,3 +70,17 @@ Open the project in Godot and allow its import scan to finish after moving files
 Run a single check with Godot's headless mode and `--script res://Tests/content_extension_integration.gd`. The regression runner is `Tests/run_regression_tests.py`; the dedicated-server connection runner is `Tests/run_valley_network_tests.py`. Both currently configure the local Godot executable in the runner, so update that path on another machine. A successful check must contain its zero-failure result and no script errors, even if Godot exits successfully.
 
 Automated local checks do not replace a real-device playtest. Public always-online hosting and the Windows/iOS device builds remain separate work.
+
+## iPhone builds with Godot 4.7.2
+
+After installing the matching Godot export templates, run
+`python3 Tools/Build/patch_ios_template.py` from the repository root. The iOS
+preset uses the generated ZIP for both debug and release. Keep the generated
+ZIP in the ignored `build-staging/` directory.
+
+Export into a fresh directory, open `FriendsValley.xcodeproj` in Xcode, and
+select the development team and connected iPhone. The custom template supplies
+two SDL device helpers missing from the Godot 4.7.2 iOS archives
+([Godot issue #122549](https://github.com/godotengine/godot/issues/122549)).
+When updating Godot, test the matching stock iOS template and clear both custom
+template settings once the stock build links.

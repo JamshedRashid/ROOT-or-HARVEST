@@ -205,6 +205,7 @@ func close_menu(restore_mouse: bool = true) -> void:
 		trade_view = null
 	menu = ""
 	client.actions_panel.hide()
+	client.store_header.hide()
 	overlay.hide()
 	client.camera_drag = false
 	client.get_viewport().gui_release_focus()
@@ -236,8 +237,11 @@ func open_menu(name: String, barn: CowBarn = null) -> void:
 	for child: Node in client.actions_body.get_children():
 		client.actions_body.remove_child(child)
 		child.queue_free()
-	client.actions_body.add_child(make_button("< Back to village", close_menu))
-	if name != "Production": text(name.to_upper())
+	var iphone_store := name == "Store" and OS.has_feature("ios")
+	client.store_header.visible = iphone_store
+	if not iphone_store:
+		client.actions_body.add_child(make_button("< Back to village", close_menu))
+		if name != "Production": text(name.to_upper())
 	var account := own()
 	var role: String = account.get("role", "")
 	match name:

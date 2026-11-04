@@ -11,6 +11,7 @@ var layer: Control
 var stick: Panel
 var knob: Panel
 var actions: Dictionary = {}
+var floating_stick := OS.has_feature("ios")
 var move_finger := -1
 var look_finger := -1
 var held: Dictionary = {}
@@ -30,6 +31,7 @@ func initialize(context: Node) -> void:
 	stick.add_theme_stylebox_override("panel", rim)
 	stick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(stick)
+	stick.visible = not floating_stick
 	knob = Panel.new()
 	var thumb: StyleBoxFlat = client.game_interface.Retro.box(Color("8aa078"))
 	thumb.set_corner_radius_all(23)
@@ -51,6 +53,7 @@ func active() -> bool:
 func reset() -> void:
 	client.pad = Vector2.ZERO
 	move_finger = -1
+	stick.visible = not floating_stick
 	look_finger = -1
 	held.clear()
 	camera_fingers.clear()
@@ -95,7 +98,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		if not event.pressed or event.canceled:
-			if event.index == move_finger: move_finger = -1; client.pad = Vector2.ZERO
+			if event.index == move_finger:
+				move_finger = -1
+				client.pad = Vector2.ZERO
+				stick.visible = not floating_stick
 			elif camera_fingers.has(event.index):
 				camera_fingers.erase(event.index)
 				look_finger = -1 if camera_fingers.is_empty() else int(camera_fingers.keys()[0])
@@ -113,7 +119,7 @@ func _input(event: InputEvent) -> void:
 			else: return
 			get_viewport().set_input_as_handled()
 			return
-		if stick.get_global_rect().has_point(event.position):
+		if not floating_stick and stick.get_global_rect().has_point(event.position):
 			if move_finger < 0:
 				move_finger = event.index
 				move_stick(event.position)
@@ -138,6 +144,16 @@ func _input(event: InputEvent) -> void:
 				held[event.index] = button
 				get_viewport().set_input_as_handled()
 				return
+		var safe := MobileRuntime.safe_rect()
+		var midpoint := safe.get_center().x
+		if floating_stick and safe.has_point(event.position) and event.position.x < midpoint:
+			if move_finger < 0:
+				move_finger = event.index
+				stick.position = event.position - stick.size * 0.5
+				stick.show()
+				move_stick(event.position)
+			get_viewport().set_input_as_handled()
+			return
 		if client.building_actions.holding and client.building_actions.touch_id >= 0:
 			var first: int = client.building_actions.touch_id
 			camera_fingers[first] = client.building_actions.pointer
@@ -155,8 +171,8 @@ func _input(event: InputEvent) -> void:
 				client.update_carry_preview(preview_pointer)
 			get_viewport().set_input_as_handled()
 			return
-		var safe := MobileRuntime.safe_rect()
-		if camera_fingers.size() < 2 and event.position.x > safe.position.x + safe.size.x * 0.4:
+		var look_boundary := midpoint if floating_stick else safe.position.x + safe.size.x * 0.4
+		if camera_fingers.size() < 2 and event.position.x >= look_boundary:
 			camera_fingers[event.index] = event.position
 			if look_finger < 0:
 				look_finger = event.index
@@ -217,8 +233,10 @@ func _process(_delta: float) -> void:
 	for title: String in ["RUN", "SNEAK", "REMOVE"]:
 		actions[title].visible = not compact or (more_open and not placing)
 	var diameter := clampf(float(GameSettings.read("mobile", "joystick_size", 140)), 110.0, 170.0)
-	stick.size = Vector2.ONE * diameter
-	stick.position = Vector2(safe.position.x + 18, safe.end.y - diameter - 64)
+	if move_finger < 0 or not floating_stick:
+		stick.size = Vector2.ONE * diameter
+	if not floating_stick:
+		stick.position = Vector2(safe.position.x + 18, safe.end.y - diameter - 64)
 	if move_finger < 0: knob.position = stick.size/2-Vector2(23,23)
 	var index := 0
 	for title: String in actions:
