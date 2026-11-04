@@ -23,6 +23,7 @@ var input_setting_before := false
 var resample_frames := PackedVector2Array()
 var resample_cursor := 0.0
 var hud: HBoxContainer
+var mic_indicator: TextureRect
 var mic_button: Button
 var speaker_button: Button
 var mic_toggles: Array = []
@@ -66,6 +67,15 @@ func initialize(context: Node) -> void:
 		button.add_theme_constant_override("icon_max_width", 28)
 		button.custom_minimum_size = Vector2(84 if button == mic_button else 52, 48)
 		hud.add_child(button)
+	if OS.has_feature("ios"):
+		mic_indicator = TextureRect.new()
+		mic_indicator.texture = mic_button.icon
+		mic_indicator.custom_minimum_size = Vector2(22, 22)
+		mic_indicator.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mic_indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mic_indicator.modulate = Color("94e884")
+		mic_indicator.hide()
+		client.root_control.add_child(mic_indicator)
 
 func available() -> bool:
 	return ClassDB.class_exists("OpusEncoderNode") and ClassDB.class_exists("OpusDecoderNode")
@@ -362,7 +372,11 @@ func _process(_delta: float) -> void:
 		if label == null: status_labels.remove_at(index)
 		elif label.is_visible_in_tree(): label.text = diagnostic_text()
 	var active: bool = client.session_active()
-	hud.visible = active and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
+	var playing: bool = active and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
+	hud.visible = playing and mic_indicator == null
+	if mic_indicator != null:
+		mic_indicator.position = MobileRuntime.safe_rect().position + Vector2(12, 48)
+		mic_indicator.visible = playing and microphone and input_peak > 0.002
 	hud.position = Vector2(12, 110 if client.get_viewport().get_visible_rect().size.x < 600 else 58)
 	mic_button.text = "WAIT" if permission_pending else ("ON" if microphone else "OFF")
 	mic_button.modulate = Color("94e884") if microphone else Color.WHITE

@@ -11,7 +11,7 @@ var layer: Control
 var stick: Panel
 var knob: Panel
 var actions: Dictionary = {}
-var floating_stick := OS.has_feature("ios")
+var iphone_controls := OS.has_feature("ios")
 var move_finger := -1
 var look_finger := -1
 var held: Dictionary = {}
@@ -19,6 +19,14 @@ var jump := false
 var sprint := false
 var sneak := false
 var was_active := false
+var movement_style := 0
+var hud_overrides: Dictionary = {}
+const HUD_DEFAULTS := {
+	"JUMP": Vector3(1.0, 1.0, 64),
+	"USE / PLACE": Vector3(1.0, 0.70, 52),
+	"CANCEL": Vector3(0.92, 0.70, 48),
+	"ROTATE": Vector3(0.84, 0.70, 48),
+}
 func initialize(context: Node) -> void:
 	client = context
 	enabled = MobileRuntime.enabled()
@@ -31,7 +39,7 @@ func initialize(context: Node) -> void:
 	stick.add_theme_stylebox_override("panel", rim)
 	stick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(stick)
-	stick.visible = not floating_stick
+	stick.visible = not iphone_controls
 	knob = Panel.new()
 	var thumb: StyleBoxFlat = client.game_interface.Retro.box(Color("8aa078"))
 	thumb.set_corner_radius_all(23)
@@ -45,7 +53,35 @@ func initialize(context: Node) -> void:
 		button.add_theme_font_size_override("font_size", 10)
 		layer.add_child(button)
 		actions[title] = button
+	if iphone_controls:
+		hud_overrides = GameSettings.read("mobile", "action_hud", {})
+		movement_style = clampi(int(GameSettings.read("mobile", "movement_style", 0)), 0, 2)
+		for title: String in ["JUMP", "USE / PLACE", "ROTATE", "CANCEL"]:
+			var button: Button = actions[title]
+			style_iphone_button(button)
+			button.custom_minimum_size = Vector2(44, 44)
+			button.add_theme_font_override("font", ThemeDB.fallback_font)
+			button.add_theme_font_size_override("font_size", 32)
+		actions.JUMP.text = "↑"
+		actions.JUMP.tooltip_text = "Jump"
+		actions.CANCEL.text = "×"
+		actions.CANCEL.tooltip_text = "Cancel"
+		actions.ROTATE.text = ""
+		actions.ROTATE.icon = preload("res://Assets/Icons/rotate.svg")
+		actions.ROTATE.tooltip_text = "Rotate"
 	set_process_input(true)
+
+static func style_iphone_button(button: Button) -> void:
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(0.12, 0.18, 0.16, 0.58) if state != "pressed" else Color(0.34, 0.43, 0.38, 0.8)
+		box.border_color = Color(0.92, 0.98, 0.95, 0.48)
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(32)
+		box.set_content_margin_all(6)
+		button.add_theme_stylebox_override(state, box)
+	button.expand_icon = true
+	button.add_theme_constant_override("icon_max_width", 26)
 
 func active() -> bool:
 	return enabled and client.session_active() and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened()
@@ -53,7 +89,7 @@ func active() -> bool:
 func reset() -> void:
 	client.pad = Vector2.ZERO
 	move_finger = -1
-	stick.visible = not floating_stick
+	stick.visible = not iphone_controls
 	look_finger = -1
 	held.clear()
 	camera_fingers.clear()
@@ -101,7 +137,7 @@ func _input(event: InputEvent) -> void:
 			if event.index == move_finger:
 				move_finger = -1
 				client.pad = Vector2.ZERO
-				stick.visible = not floating_stick
+				stick.visible = not iphone_controls
 			elif camera_fingers.has(event.index):
 				camera_fingers.erase(event.index)
 				look_finger = -1 if camera_fingers.is_empty() else int(camera_fingers.keys()[0])
@@ -119,7 +155,7 @@ func _input(event: InputEvent) -> void:
 			else: return
 			get_viewport().set_input_as_handled()
 			return
-		if not floating_stick and stick.get_global_rect().has_point(event.position):
+		if not iphone_controls and stick.get_global_rect().has_point(event.position):
 			if move_finger < 0:
 				move_finger = event.index
 				move_stick(event.position)
@@ -146,7 +182,7 @@ func _input(event: InputEvent) -> void:
 				return
 		var safe := MobileRuntime.safe_rect()
 		var midpoint := safe.get_center().x
-		if floating_stick and safe.has_point(event.position) and event.position.x < midpoint:
+		if iphone_controls and safe.has_point(event.position) and event.position.x < midpoint:
 			if move_finger < 0:
 				move_finger = event.index
 				stick.position = event.position - stick.size * 0.5
@@ -171,7 +207,7 @@ func _input(event: InputEvent) -> void:
 				client.update_carry_preview(preview_pointer)
 			get_viewport().set_input_as_handled()
 			return
-		var look_boundary := midpoint if floating_stick else safe.position.x + safe.size.x * 0.4
+		var look_boundary := midpoint if iphone_controls else safe.position.x + safe.size.x * 0.4
 		if camera_fingers.size() < 2 and event.position.x >= look_boundary:
 			camera_fingers[event.index] = event.position
 			if look_finger < 0:
@@ -227,17 +263,23 @@ func _process(_delta: float) -> void:
 	elif "f / click: chop" in hint or "f / click: deliver" in hint:
 		caption = "Use tool"
 	actions["USE / PLACE"].text = "Confirm" if placing else caption
+	if iphone_controls:
+		layout_iphone_actions(safe, placing, caption)
 	var compact := MobileRuntime.enabled()
 	actions.MORE.visible = compact and not placing
 	actions.MORE.text = "Less" if more_open else "More"
 	for title: String in ["RUN", "SNEAK", "REMOVE"]:
 		actions[title].visible = not compact or (more_open and not placing)
 	var diameter := clampf(float(GameSettings.read("mobile", "joystick_size", 140)), 110.0, 170.0)
-	if move_finger < 0 or not floating_stick:
+	if move_finger < 0 or not iphone_controls:
 		stick.size = Vector2.ONE * diameter
-	if not floating_stick:
+	if not iphone_controls:
 		stick.position = Vector2(safe.position.x + 18, safe.end.y - diameter - 64)
 	if move_finger < 0: knob.position = stick.size/2-Vector2(23,23)
+	if iphone_controls:
+		for title: String in ["MORE", "CAMERA", "RUN", "SNEAK", "REMOVE"]:
+			actions[title].hide()
+		return
 	var index := 0
 	for title: String in actions:
 		var button: Button = actions[title]
@@ -247,6 +289,22 @@ func _process(_delta: float) -> void:
 		button.size = Vector2(104,48)
 		button.modulate = Color("94e884") if (title == "RUN" and sprint) or (title == "SNEAK" and sneak) or (title == "REMOVE" and client.game_interface.removal.active) else Color.WHITE
 		index += 1
+
+func layout_iphone_actions(safe: Rect2, placing: bool, caption: String) -> void:
+	sprint = movement_style == 1
+	sneak = movement_style == 2
+	var interact_button: Button = actions["USE / PLACE"]
+	interact_button.visible = placing or client.game_interface.removal.active or not client.guidance.target_hint.is_empty()
+	interact_button.text = "✓" if placing else ""
+	interact_button.icon = null if placing else preload("res://Assets/Icons/tutorial_hand.svg")
+	interact_button.tooltip_text = "Confirm placement" if placing else caption
+	for action: String in HUD_DEFAULTS:
+		var layout: Vector3 = hud_overrides.get(action, HUD_DEFAULTS[action])
+		var button: Button = actions[action]
+		button.size = Vector2.ONE * clampf(layout.z, 44, 88)
+		var area := (safe.size - Vector2(40, 112) - button.size).max(Vector2.ZERO)
+		button.position = safe.position + Vector2(20, 70) + area * Vector2(layout.x, layout.y).clamp(Vector2.ZERO, Vector2.ONE)
+
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT] and is_instance_valid(client):

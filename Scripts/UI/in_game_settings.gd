@@ -79,6 +79,31 @@ func _ready() -> void:
 	if valley_client != null:
 		voice_section = VBoxContainer.new()
 		body.add_child(voice_section)
+		if OS.has_feature("ios"):
+			body.add_child(label("Camera view", 18))
+			var view := OptionButton.new()
+			for caption: String in ["Third person", "First person", "Isometric"]: view.add_item(caption)
+			view.custom_minimum_size.y = 48
+			valley_client.camera_mode = clampi(int(GameSettings.read("mobile", "camera_view", 0)), 0, 2)
+			view.select(valley_client.camera_mode)
+			view.item_selected.connect(func(index: int):
+				valley_client.camera_mode = index
+				preference("mobile", "camera_view", index))
+			body.add_child(view)
+			body.add_child(label("Movement", 18))
+			var movement := OptionButton.new()
+			for caption: String in ["Walk", "Run", "Sneak"]: movement.add_item(caption)
+			movement.custom_minimum_size.y = 48
+			movement.select(clampi(int(GameSettings.read("mobile", "movement_style", 0)), 0, 2))
+			movement.item_selected.connect(func(index: int):
+				valley_client.touch_controls.movement_style = index
+				preference("mobile", "movement_style", index))
+			body.add_child(movement)
+			body.add_child(button("Enter Remove Mode", func():
+				close()
+				if valley_client.game_interface.removal.allowed() and not valley_client.game_interface.removal.active:
+					valley_client.game_interface.removal.toggle()))
+			add_hud_settings(body)
 	var graphics := OptionButton.new()
 	for caption: String in ["World quality: Low", "World quality: Medium", "World quality: High"]: graphics.add_item(caption)
 	graphics.select(clampi(int(GameSettings.read("display", "world_quality", 1)), 0, 2))
@@ -255,6 +280,44 @@ func audio_control(body: VBoxContainer, caption: String, key: String, fallback: 
 		preference("audio", key, value)
 		GameSettings.audio())
 	return slider
+
+func add_hud_settings(body: VBoxContainer) -> void:
+	var defaults: Dictionary = preload("res://Scripts/Multiplayer/Client/valley_touch_controls.gd").HUD_DEFAULTS
+	var layout := VBoxContainer.new()
+	body.add_child(button("Customize HUD", func(): layout.visible = not layout.visible))
+	body.add_child(layout)
+	layout.hide()
+	var chooser := OptionButton.new()
+	var actions := ["JUMP", "USE / PLACE", "CANCEL", "ROTATE"]
+	for caption: String in ["Jump", "Interact / Place", "Cancel", "Rotate"]: chooser.add_item(caption)
+	chooser.custom_minimum_size.y = 48
+	layout.add_child(chooser)
+	var sliders: Array[HSlider] = []
+	for axis: String in ["Horizontal position", "Vertical position", "Button size"]:
+		layout.add_child(label(axis, 12))
+		var slider := HSlider.new()
+		slider.custom_minimum_size.y = 44
+		slider.min_value = 44 if sliders.size() == 2 else 0
+		slider.max_value = 88 if sliders.size() == 2 else 1
+		slider.step = 2 if sliders.size() == 2 else 0.01
+		layout.add_child(slider)
+		sliders.append(slider)
+	var refresh := func(index: int):
+		var saved: Dictionary = GameSettings.read("mobile", "action_hud", {})
+		var value: Vector3 = saved.get(actions[index], defaults[actions[index]])
+		for axis in range(sliders.size()): sliders[axis].set_value_no_signal(value[axis])
+	chooser.item_selected.connect(refresh)
+	refresh.call(0)
+	for slider: HSlider in sliders:
+		slider.drag_ended.connect(func(changed: bool):
+			if not changed: return
+			var overrides: Dictionary = valley_client.touch_controls.hud_overrides
+			overrides[actions[chooser.selected]] = Vector3(sliders[0].value, sliders[1].value, sliders[2].value)
+			preference("mobile", "action_hud", overrides))
+	layout.add_child(button("Reset HUD to default", func():
+		valley_client.touch_controls.hud_overrides.clear()
+		preference("mobile", "action_hud", {})
+		refresh.call(chooser.selected)))
 
 func preference(section: String, key: String, value: Variant) -> void:
 	if not GameSettings.write(section, key, value): hint.text = "Settings could not be saved. Please try again."

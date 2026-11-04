@@ -53,6 +53,7 @@ func initialize(context: ValleyClientUI) -> void:
 	client.root_control.add_child(quick)
 	for entry: Array in [["S", "Store"], ["E", "Backpack"], ["B", "Village bank"], ["P", "Profession"], ["O", "Settings"], ["L", "Multiplayer lobby"]]:
 		var target: String = entry[1]
+		if OS.has_feature("ios") and target == "Multiplayer lobby": continue
 		var button := make_button("", func(): open_menu(target))
 		var icon_name: String = {"Store": "market", "Backpack": "sacks", "Wallet": "coin", "Village bank": "home", "Missions": "tutorial_hand", "Profession": "harvest_emblem", "Settings": "settings", "Multiplayer lobby": "home"}[target]
 		button.icon = Retro.pixel_icon(load("res://Assets/Icons/%s.svg" % icon_name))
@@ -60,6 +61,7 @@ func initialize(context: ValleyClientUI) -> void:
 		button.add_theme_constant_override("icon_max_width", 30)
 		button.tooltip_text = "Wallet / Sell at Trade Depot" if target == "Wallet" else target
 		button.custom_minimum_size = Vector2(52, 48)
+		if OS.has_feature("ios"): preload("res://Scripts/Multiplayer/Client/valley_touch_controls.gd").style_iphone_button(button)
 		quick.add_child(button)
 	removal = preload("res://Scripts/Multiplayer/Client/valley_removal_ui.gd").new()
 	add_child(removal)
@@ -177,7 +179,7 @@ func sync() -> void:
 	for button: Button in quick.get_children():
 		if button.custom_minimum_size.x != toolbar_width: button.custom_minimum_size = Vector2(toolbar_width,48)
 	bar.position = safe.position + Vector2((size.x - bar.size.x) / 2, size.y - 66)
-	quick.position = safe.position + Vector2(size.x - quick.size.x - 12, 48 if size.x < 900 else 12)
+	quick.position = safe.position + Vector2(size.x - quick.size.x - 12, 12 if OS.has_feature("ios") or size.x >= 900 else 48)
 	balances.position = safe.position + Vector2(12, 16)
 	selected_label.text = str(bindings[selected].get("id", "")).trim_prefix("tool:").replace("_", " ").capitalize() if bindings.size() > selected else ""
 	selected_label.position = safe.position + Vector2(16, size.y - 116)
