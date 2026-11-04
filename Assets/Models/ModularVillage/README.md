@@ -1,1 +1,1 @@
-Models supplied in modular_village_collection.zip. Original OBJ and MTL retained. No license document was included in the supplied archive; do not describe these assets as CC0.
+Models from the Modular Village Pack by Keith at Fertile Soil Productions. The creator lists the pack under CC0 1.0 Universal. Original OBJ and MTL retained. Source is https://fertile-soil-productions.itch.io/modular-village-pack

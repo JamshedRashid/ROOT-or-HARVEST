@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dch7qw60bb2jo"
+path="res://.godot/imported/Stucco_Window_Rounded_Narrow.obj-4525b36d9706632d98304e29e100b068.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Stucco_Window_Rounded_Narrow.obj-4525b36d9706632d98304e29e100b068.mesh"]
+
+source_file="res://Assets/Models/ModularVillage/Stucco_Window_Rounded_Narrow.obj"
+dest_files=["res://.godot/imported/Stucco_Window_Rounded_Narrow.obj-4525b36d9706632d98304e29e100b068.mesh", "res://.godot/imported/Stucco_Window_Rounded_Narrow.obj-4525b36d9706632d98304e29e100b068.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

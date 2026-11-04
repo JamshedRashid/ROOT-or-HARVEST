@@ -7,7 +7,12 @@ var home_label: Label3D
 
 func _ready() -> void:
 	var role: String = building_data.worker_role
-	if building_data.visual_scene != null:
+	if get_building_type() == "farmer_home":
+		var cottage := Node3D.new()
+		cottage.set_meta("preserve_model_proportions", true)
+		add_child(cottage)
+		preload("res://Scripts/Visuals/modular_village_buildings.gd").cottage(cottage, Vector3.ZERO, 3.0, 2.9, 2.25)
+	elif building_data.visual_scene != null:
 		add_child(building_data.visual_scene.instantiate())
 	else:
 		FarmVisuals.hut(self, Vector3.ZERO, 2.5 if role == "woodcutter" else 3.0, Color("a47b4f") if role == "woodcutter" else Color("eee3c5") if role == "dairy" else Color("ded1a8"), Color("51716a") if role == "woodcutter" else Color("798fa0") if role == "dairy" else Color("ab6548"))

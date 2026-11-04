@@ -59,6 +59,12 @@ static func storage_stage(building: StorageBuilding) -> int:
 static func storage(building: StorageBuilding) -> void:
 	var stage=storage_stage(building)
 	var existing=building.get_node_or_null("VisibleStock")
+	if building.get_building_type() == "woodshed":
+		if existing != null:
+			building.remove_child(existing)
+			existing.queue_free()
+		building.set_meta("fill_stage", stage)
+		return
 	if existing!=null: existing.visible=building.is_operational()
 	var inventory: Node = building.get_parent().get_node("Inventory")
 	var signature := str(stage)

@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://416qyjc1njlk"
+path="res://.godot/imported/Waterwheel_1.obj-25be3eff2ba63f6182c4f5104261b214.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Waterwheel_1.obj-25be3eff2ba63f6182c4f5104261b214.mesh"]
+
+source_file="res://Assets/Models/ModularVillage/Waterwheel_1.obj"
+dest_files=["res://.godot/imported/Waterwheel_1.obj-25be3eff2ba63f6182c4f5104261b214.mesh", "res://.godot/imported/Waterwheel_1.obj-25be3eff2ba63f6182c4f5104261b214.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
