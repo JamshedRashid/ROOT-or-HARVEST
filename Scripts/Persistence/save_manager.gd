@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 		save_game()
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or (MobileRuntime.enabled() and what == NOTIFICATION_APPLICATION_PAUSED):
 		save_game()
 
 func capture_state() -> Dictionary:
@@ -81,6 +81,7 @@ func capture_state() -> Dictionary:
 			continue
 		checked[id] = true
 		var entry := {"building_type": building.get_building_type(), "grid_x": building.grid_position.x, "grid_y": building.grid_position.y, "position_y": building.global_position.y, "orientation": building.orientation}
+		if building.get_building_type() == "tidal_mill": entry["energy_elapsed"] = building.elapsed
 		if building is Crop or building is WoodTree:
 			entry["growth_progress"] = building.growth_progress
 		if building is WoodTree:
@@ -317,6 +318,7 @@ func create_building(data: BuildingData, cell: Vector2i, entry: Dictionary) -> B
 		building.building_data=data
 		building.restore_barn(entry.get("barn",{}))
 	if building is YardCoop: building.restore_flock(entry.get("flock",{}))
+	if data.building_type == "tidal_mill": building.elapsed = clampf(float(entry.get("energy_elapsed", 0)), 0, 9.99)
 	building.setup(cell, data)
 	building.apply_orientation(orientation)
 	data = building.building_data

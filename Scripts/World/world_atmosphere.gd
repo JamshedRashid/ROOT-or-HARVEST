@@ -306,6 +306,11 @@ func visuals(delta: float) -> void:
 	if is_instance_valid(wildlife): wildlife.tick(self)
 	var cycle: DayNightCycle=get_parent().get_node("DayNightCycle")
 	cycle.shadows_allowed=quality>0
+	if MobileRuntime.enabled():
+		var shadow_distance := 80.0 if quality < 2 else 125.0
+		if cycle.sun.directional_shadow_max_distance != shadow_distance:
+			cycle.sun.directional_shadow_max_distance = shadow_distance
+			moonlight.directional_shadow_max_distance = shadow_distance
 	var moon_direction: Vector3=-cycle.sun_direction()
 	moonlight.light_energy=0.025*smoothstep(0.0,0.3,moon_direction.y)
 	moonlight.shadow_enabled=quality>0 and moon_direction.y>0.1
@@ -361,6 +366,7 @@ func visuals(delta: float) -> void:
 	rain_particles.global_position=camera.global_position+Vector3(0,12,0)
 	rain_particles.emitting=rain>0.03
 	var drops: int = 160 if quality==0 else 450 if quality==1 else 700
+	if MobileRuntime.enabled(): drops = mini(drops, 450)
 	if rain_particles.amount!=drops: rain_particles.amount=drops
 	var ground: MeshInstance3D=get_parent().get_node("Ground")
 	var material: Material=ground.get_surface_override_material(0)

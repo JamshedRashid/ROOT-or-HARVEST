@@ -19,6 +19,8 @@ var shade_bar: ProgressBar
 var cast_label: Label
 var labor_label: Label
 var glass: ColorRect
+var barn_management: VBoxContainer
+var managed_barn: CowBarn
 
 func effect_row(body: Control, icon_path: String) -> Label:
 	var row := HBoxContainer.new()
@@ -212,6 +214,16 @@ func refresh() -> void:
 	progress.add_theme_stylebox_override("fill", ui.style(color, 8))
 	timer_label.text = "Ready!" if progress.value >= 100 else "%s%%" % roundi(progress.value)
 	var inspected: Building = ui.placement.inspected_building
+	if managed_barn != inspected or (inspected is CowBarn and not is_instance_valid(barn_management)):
+		if is_instance_valid(barn_management):
+			get_child(0).remove_child(barn_management)
+			barn_management.queue_free()
+		managed_barn = inspected as CowBarn
+		if managed_barn != null:
+			var controls := preload("res://Scripts/UI/cow_barn_shop.gd").new()
+			get_child(0).add_child(controls)
+			controls.setup(ui, null, "", managed_barn)
+			barn_management = controls
 	if inspected is Crop and not inspected.is_finished:
 		timer_label.text = BuildingEffects.timer((1 - inspected.growth_progress) * inspected.crop_data.growth_time / maxf(0.001,inspected.growth_speed))
 	water_value.text = "Water level · %.2f× growth" % float(data.water)

@@ -62,10 +62,17 @@ static func select(world: Node,person: Dictionary,cell: Vector2i,id: String) -> 
  if building.manual_orders.size() >= 32: return "Workshop queue is full. Collect or cancel an order first."
  var current := draft(building,str(person.identity))
  if not current.is_empty() and not current.supplies.is_empty(): return "Finish supplying or cancel your existing order first."
+ var inventory: Node = world.get_node("Inventory")
+ var energy := int(recipe.inputs.get("energy", 0))
+ if inventory.get_resource_amount("energy") < energy: return "The village needs %s Energy. Build a Tidal Mill or wait for it to generate more." % energy
  var save: Node = world.get_node("SaveManager")
  var previous: Dictionary = save.capture_state()
+ var supplies := {}
+ if energy > 0:
+  inventory.remove_resource("energy", energy)
+  supplies["energy"] = energy
  if not current.is_empty(): building.manual_orders.erase(current)
- building.manual_orders.append({"identity":str(person.identity),"name":str(person.get("name","Player")),"recipe":recipe,"supplies":{},"state":"ready" if recipe.inputs.is_empty() else "waiting","outputs":{}})
+ building.manual_orders.append({"identity":str(person.identity),"name":str(person.get("name","Player")),"recipe":recipe,"supplies":supplies,"state":"ready" if ready({"recipe":recipe,"supplies":supplies}) else "waiting","outputs":{}})
  building.enabled = true
  if not ValleyPersonalRules.commit(world,previous): return "Order could not be saved."
  return "Order added. Supply its ingredients; cooking starts when the workshop is free."
@@ -96,7 +103,9 @@ static func transfer(world: Node,person: Dictionary,cell: Vector2i,operation: St
    for id: String in building.supplies: wallet.inventory[id] = int(wallet.inventory.get(id,0)) + int(building.supplies[id])
    building.supplies.clear()
   else:
-   for id: String in order.supplies: wallet.inventory[id] = int(wallet.inventory.get(id,0)) + int(order.supplies[id])
+   for id: String in order.supplies:
+    if id == "energy": world.get_node("Inventory").add_resource(id, int(order.supplies[id]))
+    else: wallet.inventory[id] = int(wallet.inventory.get(id,0)) + int(order.supplies[id])
    building.manual_orders.erase(order)
  elif operation == "collect":
   var collected := false

@@ -232,6 +232,7 @@ func show_tools(avatar: VoxelFarmer, id: String) -> void:
 func update_camera(avatar: VoxelFarmer, motion: Dictionary, delta: float, equipped: String) -> void:
 	var camera: Camera3D = client.world.get_node("CameraPivot/MainCamera")
 	var pivot: Node3D = client.world.get_node("CameraPivot")
+	var zoom: float = client.touch_controls.zoom if client.touch_controls != null and client.touch_controls.enabled else 1.0
 	avatar.visible = client.camera_mode != 1
 	pivot.global_position = avatar.global_position
 	pivot.rotation = Vector3.ZERO
@@ -246,14 +247,14 @@ func update_camera(avatar: VoxelFarmer, motion: Dictionary, delta: float, equipp
 	var behind := Vector3(sin(client.camera_yaw) * cos(client.camera_pitch), -sin(client.camera_pitch), cos(client.camera_yaw) * cos(client.camera_pitch))
 	if client.camera_mode == 2:
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-		camera.size = 42
+		camera.size = 42 * zoom
 		camera.global_position = aim + Vector3(sin(client.camera_yaw + PI / 4) * 50, 40, cos(client.camera_yaw + PI / 4) * 50)
 		camera.look_at(aim)
 	else:
 		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
-		camera.fov = camera_fov
+		camera.fov = clampf(camera_fov * zoom, 45.0, 95.0) if client.camera_mode == 1 else camera_fov
 		camera.near = 0.05
-		var goal := aim + behind * (8.0 if client.camera_mode == 0 else 0.0)
+		var goal := aim + behind * (8.0 * zoom if client.camera_mode == 0 else 0.0)
 		if client.camera_mode == 0:
 			var hit := client.world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(aim, goal))
 			if not hit.is_empty(): goal = hit.position + hit.normal * 0.25

@@ -151,6 +151,7 @@ func describe(building: Building) -> Dictionary:
 	if role == "farmer" and equipped == "tool:watering" and building is Crop: return {"text": title + " · F / click: Water field", "allowed": true, "action": "care"}
 	if (preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building) or (role == "dairy" and building.building_data.needs_drinking_water)) and not work.ready(building) and equipped in ["tool:pail", "tool:watering", "animal_feed", "well_water"]: return {"text": title + " · F / click: Give water or feed", "allowed": true, "action": "care"}
 	if bool(client.network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)) and ValleyPersonalRules.store_role(building.building_data) != role: return {"text": title + " · Needs " + ValleyPersonalRules.store_role(building.building_data).capitalize(), "allowed": false, "action": ""}
+	if building is CowBarn and role == "dairy": return {"text": title + " · F / click: Manage barn", "allowed": true, "action": "barn"}
 	if work.ready(building): return {"text": title + " · F / click: " + ("Chop wood" if building is WoodTree else "Harvest" if building is Crop else "Collect"), "allowed": true, "action": "gather"}
 	return {"text": title + " · " + ("Growing / not ready" if building is Crop or building is WoodTree else "Not ready · check road, water and production"), "allowed": false, "action": ""}
 
@@ -189,6 +190,9 @@ func activate(pointer_click: bool = false, pointer_override: Vector2 = Vector2.I
 	if description.action == "production":
 		client.game_interface.open_production(building.grid_position)
 		return
+	if building is CowBarn and client.game_interface.own().get("role", "") == "dairy" and (description.action == "barn" or pointer_click):
+		client.game_interface.open_menu("Barn", building)
+		return
 	if description.action == "storage":
 		client.game_interface.open_storage(building.grid_position)
 		return
@@ -209,7 +213,7 @@ func placement_problem() -> String:
 	var placement: Node = client.world.get_node("BuildingPlacement")
 	var data: BuildingData = placement.selected_building_data
 	var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
-	var error := ValleyPersonalRules.placement_problem(client.world, own, data, client.selected_cell, client.game_interface.own(), client.network.latest.get("players", {}).values())
+	var error := ValleyPersonalRules.placement_problem(client.world, own, data, client.selected_cell, client.game_interface.own(), client.network.latest.get("players", {}).values(), placement.preview_turn)
 	if not error.is_empty(): return error
 	var key := data.get_instance_id()
 	if not candidates.has(key):

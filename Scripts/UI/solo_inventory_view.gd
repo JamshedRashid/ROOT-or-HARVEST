@@ -166,16 +166,17 @@ func close() -> void:
 
 func layout() -> void:
  if not is_inside_tree() or not is_instance_valid(panel): return
- var size := get_viewport().get_visible_rect().size
+ var safe := MobileRuntime.safe_rect()
+ var size := safe.size
  var side := 32 if size.x < 620 else 48
  bar.size = Vector2(side * 9 + 32, side)
- bar.position = Vector2((size.x - (side * 9 + 32)) / 2, size.y - side - 12)
+ bar.position = safe.position + Vector2((size.x - (side * 9 + 32)) / 2, size.y - side - 12)
  caption.position = Vector2(bar.position.x, bar.position.y - 22)
  caption.size = Vector2(side * 9 + 32, 18)
- quick.position = Vector2(maxf(8, size.x - 208), 12)
+ quick.position = safe.position + Vector2(maxf(8, size.x - 208), 12)
  slots_grid.columns = 5 if size.x < 620 else 9
  panel.size = Vector2(minf(560, size.x - 24), minf(470, size.y - 32))
- panel.position = (size - panel.size) / 2
+ panel.position = safe.position + (size - panel.size) / 2
 
 func restore_layout(data: Dictionary) -> void:
  var saved: Variant = data.get("quick_slots", [])

@@ -16,6 +16,9 @@ static func visible_mesh(mesh: MeshInstance3D, item: Building) -> bool:
  return true
 
 static func shapes(item: Building, ground: float) -> Array[Rect2]:
+ # Block the stock woodshed's open bay up to its outer posts.
+ if item.get_building_type() == "woodshed" and item.construction.is_empty():
+  return [Rect2(-1.4,-1.375,2.8,2.555)]
  var stamp:=int(Time.get_ticks_msec()/1000)
  var key:=str(stamp)+":"+str(item.orientation)+":"+str(item.construction.is_empty())
  if str(item.get_meta("walk_shape_key",""))==key:return item.get_meta("walk_shapes")
@@ -38,7 +41,9 @@ static func shapes(item: Building, ground: float) -> Array[Rect2]:
  item.set_meta("walk_shapes",result)
  return result
 
-static func clear(work: FarmWork, point: Vector3) -> bool:
+static func clear(work: FarmWork, point: Vector3, radius: float = 0.0) -> bool:
+ var terrain: Node3D=work.get_parent().get_node("WorldAtmosphere").terrain
+ if not terrain.natural_clear(point,radius):return false
  var cell:=work.grid.world_to_grid(point)
  if not work.grid.is_inside_grid(cell):return work.get_parent().get_node("WorldAtmosphere").terrain.walkable_point(point)
  var checked: Dictionary={}
@@ -51,5 +56,7 @@ static func clear(work: FarmWork, point: Vector3) -> bool:
    if item.building_data.is_road or ((item.building_data.walkable_ground_cover or low_crop(item)) and item.construction.is_empty()):continue
    var local:=item.to_local(point)
    for shape: Rect2 in shapes(item,work.height()):
-    if shape.has_point(Vector2(local.x,local.z)):return false
+    var center:=Vector2(local.x,local.z)
+    if shape.has_point(center):return false
+    if radius>0.0 and center.distance_squared_to(center.clamp(shape.position,shape.end))<radius*radius:return false
  return true

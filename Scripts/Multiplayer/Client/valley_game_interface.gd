@@ -171,17 +171,18 @@ func sync() -> void:
 		if not problem.is_empty(): prompt.text = problem
 		elif not client.world.get_node("BuildingPlacement").current_position_is_valid: prompt.text = "Aim down at clear land within reach to place this item."
 	prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var size := client.get_viewport().get_visible_rect().size
+	var safe := MobileRuntime.safe_rect()
+	var size := safe.size
 	var toolbar_width: float = minf(52,floorf((size.x-49)/6))
 	for button: Button in quick.get_children():
 		if button.custom_minimum_size.x != toolbar_width: button.custom_minimum_size = Vector2(toolbar_width,48)
-	bar.position = Vector2((size.x - bar.size.x) / 2, size.y - 66)
-	quick.position = Vector2(size.x - quick.size.x - 12, 48 if size.x < 900 else 12)
-	balances.position = Vector2(12, 16)
+	bar.position = safe.position + Vector2((size.x - bar.size.x) / 2, size.y - 66)
+	quick.position = safe.position + Vector2(size.x - quick.size.x - 12, 48 if size.x < 900 else 12)
+	balances.position = safe.position + Vector2(12, 16)
 	selected_label.text = str(bindings[selected].get("id", "")).trim_prefix("tool:").replace("_", " ").capitalize() if bindings.size() > selected else ""
-	selected_label.position = Vector2(16, size.y - 116)
+	selected_label.position = safe.position + Vector2(16, size.y - 116)
 	selected_label.size.x = size.x - 32
-	prompt.position = Vector2(16, size.y - 94)
+	prompt.position = safe.position + Vector2(16, size.y - 94)
 	prompt.size.x = size.x - 32
 
 func open_storage(cell: Vector2i) -> void:
@@ -210,7 +211,7 @@ func close_menu(restore_mouse: bool = true) -> void:
 	if restore_mouse and client.controller != null: client.controller.apply_mouse_mode()
 	else: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-func open_menu(name: String) -> void:
+func open_menu(name: String, barn: CowBarn = null) -> void:
 	if not client.session_active(): return
 	if name == "Store" and client.building_actions != null and client.building_actions.is_moving(): client.cancel_carry()
 	close_menu(false)
@@ -246,6 +247,11 @@ func open_menu(name: String) -> void:
 				preload("res://Scripts/Multiplayer/Client/valley_store.gd").populate(client, client.world.get_node("UI"), client.world.get_node("BuildingPlacement").catalog, role)
 			else:
 				client.valley_action_board.open_actions()
+		"Barn":
+			if is_instance_valid(barn):
+				var management := preload("res://Scripts/UI/cow_barn_shop.gd").new()
+				client.actions_body.add_child(management)
+				management.setup(client.world.get_node("UI"), client, "", barn)
 		"Backpack": backpack()
 		"Production":
 			var screen := preload("res://Scripts/Multiplayer/Client/valley_production_view.gd").new()

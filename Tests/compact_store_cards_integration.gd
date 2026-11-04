@@ -17,10 +17,12 @@ func run() -> void:
   if not panel is PanelContainer:continue
   var body: VBoxContainer=panel.get_child(0)
   var details: VBoxContainer=body.get_meta("store_details")
-  check(not details.visible,"Descriptions and controls start collapsed")
+  check(not details.visible,"Descriptions start collapsed")
   var info: Button=body.find_children("InformationButton","Button",true,false)[0]
+  var actions := body.find_children("*","Button",true,false).filter(func(button: Button): return button != info)
+  check(not actions.is_empty() and actions.all(func(button: Button): return button.is_visible_in_tree()),"Card actions are visible with details closed")
   info.pressed.emit()
-  check(details.visible,"Top-right i opens description and purchase options")
+  check(details.visible,"Top-right i opens the description")
   info.pressed.emit()
   check(not details.visible,"i closes details")
   checked+=1

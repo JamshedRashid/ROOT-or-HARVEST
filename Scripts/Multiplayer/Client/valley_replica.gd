@@ -24,6 +24,9 @@ func refresh_replica(data: Dictionary) -> void:
 	for entry: Dictionary in data.get("buildings", []):
 		var building := work.grid.get_building(Vector2i(int(entry.grid_x), int(entry.grid_y))) as Building
 		if building == null: continue
+		if building.get_building_type() == "tidal_mill":
+			building.elapsed = clampf(float(entry.get("energy_elapsed", 0)), 0, 9.99)
+			building.refresh_visual(0.0)
 		building.set_construction(entry.get("construction", {}))
 		building.drinking_water = int(entry.get("drinking_water", 0))
 		building.feed_stock = int(entry.get("feed_stock", 0))

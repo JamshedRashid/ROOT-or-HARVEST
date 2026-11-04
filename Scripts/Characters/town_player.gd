@@ -20,6 +20,8 @@ var camera_button: Button
 var camera_yaw := 0.0
 var camera_pitch := -0.3
 var look_drag := false
+var touch_look: Dictionary = {}
+var touch_zoom := 1.0
 var management_camera: Dictionary = {}
 var first_person_arm: Node3D
 var walk_mode := false
@@ -86,10 +88,11 @@ func initialize() -> void:
  ensure_clear()
 
 func layout() -> void:
- var size := get_viewport().get_visible_rect().size
- controls.position = Vector2(16, 98)
+ var safe := MobileRuntime.safe_rect()
+ var size := safe.size
+ controls.position = safe.position + Vector2(16, 98)
  controls.size = Vector2(minf(216, size.x - 32), 0)
- controls.get_child(2).visible = walk_mode and OS.has_feature("mobile")
+ controls.get_child(2).visible = walk_mode and MobileRuntime.enabled()
  interact_button.visible = walk_mode
  camera_button.visible = walk_mode
 
@@ -143,12 +146,11 @@ func ensure_clear() -> void:
   global_position = work.world(nearest)
 
 func can_stand(at: Vector3) -> bool:
+ if not work.player_walkable(at, 0.35): return false
  for offset: Vector3 in [Vector3.ZERO, Vector3(0.35, 0, 0), Vector3(-0.35, 0, 0), Vector3(0, 0, 0.35), Vector3(0, 0, -0.35)]:
   var candidate := at + offset
   var cell := grid.world_to_grid(candidate)
-  if grid.is_inside_grid(cell):
-   if not work.player_walkable(candidate): return false
-  elif not get_parent().get_node("WorldAtmosphere").terrain.walkable_point(candidate): return false
+  if not grid.is_inside_grid(cell) and not get_parent().get_node("WorldAtmosphere").terrain.walkable_point(candidate): return false
  return true
 
 func move_screen(direction: Vector2, delta: float, sprinting: bool = false, sneaking: bool = false, jumping: bool = false) -> void:
@@ -277,6 +279,7 @@ func interact() -> void:
   ui.notify(building.building_data.display_name + " · Village workers handle routine gathering.")
 
 func _unhandled_input(event: InputEvent) -> void:
+ if MobileRuntime.emulated_mouse(event): return
  if not walk_mode or not camera_controls_free(): return
  if event is InputEventKey and event.pressed and not event.echo:
   if get_viewport().gui_get_focus_owner() is LineEdit: return
@@ -304,11 +307,26 @@ func _unhandled_input(event: InputEvent) -> void:
  if event is InputEventMouseMotion and (look_drag or Input.mouse_mode == Input.MOUSE_MODE_CAPTURED):
   look_around(event.relative)
   get_viewport().set_input_as_handled()
+ if MobileRuntime.enabled() and event is InputEventScreenTouch and event.pressed:
+  if touch_look.size() < 2:
+   touch_look[event.index] = event.position
+  get_viewport().set_input_as_handled()
+  return
  if event is InputEventScreenDrag:
-  look_around(event.relative)
+  if MobileRuntime.enabled():
+   if not touch_look.has(event.index): return
+   var factor := MobileRuntime.pinch_factor(touch_look, event.index, event.position)
+   if touch_look.size() == 2:
+    touch_zoom = clampf(touch_zoom * factor, 0.65, 1.45)
+   else:
+    look_around(event.relative * MobileRuntime.camera_sensitivity())
+  else:
+   look_around(event.relative)
   get_viewport().set_input_as_handled()
 
 func _input(event: InputEvent) -> void:
+ if event is InputEventScreenTouch and (not event.pressed or event.canceled):
+  touch_look.erase(event.index)
  if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB and walk_mode and $"../SaveManager".authoritative and camera_controls_free() and perspective_active():
   if not wants_mouse_lock(): temporary_mouse_lock = true; cursor_released = false
   else: cursor_released = not cursor_released
@@ -323,7 +341,7 @@ func camera_controls_free() -> bool:
  return not $"../CameraPivot".blocked() and not $"../BuildingPlacement".placement_mode_active and not $"../BuildingPlacement".removal_mode and not (is_instance_valid(ui.gameplay_settings) and ui.gameplay_settings.opened())
 
 func wants_mouse_lock() -> bool:
- return not OS.has_feature("mobile") and perspective_active() and (view == View.FIRST_PERSON or mouse_look_lock or temporary_mouse_lock)
+ return not MobileRuntime.enabled() and perspective_active() and (view == View.FIRST_PERSON or mouse_look_lock or temporary_mouse_lock)
 
 func apply_mouse_mode() -> void:
  if not $"../SaveManager".authoritative or $"../SaveManager".world_kind != "your_town": return
@@ -403,12 +421,12 @@ func update_walk_camera() -> void:
  pivot.global_position = global_position
  pivot.rotation = Vector3.ZERO
  camera.projection = Camera3D.PROJECTION_PERSPECTIVE
- camera.fov = camera_fov
+ camera.fov = clampf(camera_fov * touch_zoom, 45.0, 95.0) if MobileRuntime.enabled() and view == View.FIRST_PERSON else camera_fov
  camera.near = 0.08
  var pitch := minf(camera_pitch, -0.05) if view == View.THIRD_PERSON else camera_pitch
  var behind := Vector3(sin(camera_yaw) * cos(pitch), -sin(pitch), cos(camera_yaw) * cos(pitch))
  var eye := global_position + Vector3(0, camera_height, 0)
- var goal := eye + behind * (9.0 if view == View.THIRD_PERSON else 0.0)
+ var goal := eye + behind * (9.0 * touch_zoom if view == View.THIRD_PERSON else 0.0)
  if view == View.THIRD_PERSON:
   var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, goal))
   if not hit.is_empty(): goal = hit.position + hit.normal * 0.25
@@ -417,7 +435,9 @@ func update_walk_camera() -> void:
  update_equipment()
 
 func _notification(what: int) -> void:
- if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+ if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+  touch_look.clear()
+  pad = Vector2.ZERO
   look_drag = false
   cursor_released = true
   Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

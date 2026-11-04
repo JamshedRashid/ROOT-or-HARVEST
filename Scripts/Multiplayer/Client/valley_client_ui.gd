@@ -127,6 +127,7 @@ func _ready() -> void:
 	village_title = LineEdit.new()
 	village_title.text = "My Village"
 	village_title.max_length = 48
+	if MobileRuntime.enabled(): village_title.custom_minimum_size.y = 48
 	body.add_child(village_title)
 	create_controls.append(village_title)
 	for caption: String in ["Your name", "Server address", "Room code"]:
@@ -134,7 +135,8 @@ func _ready() -> void:
 		body.add_child(caption_label)
 		if caption != "Your name": join_controls.append(caption_label)
 		var field := LineEdit.new()
-		field.custom_minimum_size = Vector2(260, 42)
+		field.custom_minimum_size = Vector2(200, 48) if MobileRuntime.enabled() else Vector2(260, 42)
+		field.virtual_keyboard_enabled = true
 		field.max_length = 40
 		body.add_child(field)
 		if caption != "Your name": join_controls.append(field)
@@ -285,20 +287,21 @@ func _ready() -> void:
 
 func layout() -> void:
 	if entry_gate != null: entry_gate.refresh()
-	var size := get_viewport().get_visible_rect().size
-	panel.size = Vector2(minf(520, size.x - 32), maxf(220, size.y - 32))
-	panel.position = Vector2((size.x - panel.size.x) / 2, 16)
+	var safe := MobileRuntime.safe_rect()
+	var size := safe.size
+	panel.size = Vector2(minf(520, size.x - 32), maxf(0 if MobileRuntime.enabled() else 220, size.y - 32))
+	panel.position = safe.position + Vector2((size.x - panel.size.x) / 2, 16)
 	hud.size = Vector2(minf(620, size.x - 32), 0)
-	hud_panel.position = Vector2(16, 16)
+	hud_panel.position = safe.position + safe.position + Vector2(16, 16)
 	hud_panel.size = Vector2(minf(420, size.x - 32), 0)
 	if movement_row != null and movement_row.get_parent() == root_control:
-		movement_row.position = Vector2(16, size.y - 76)
+		movement_row.position = safe.position + Vector2(16, size.y - 76)
 	if actions_panel != null:
-		actions_panel.size = Vector2(minf(960 if bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)) else 520, size.x - 32), maxf(220, size.y - 96))
-		actions_panel.position = Vector2((size.x - actions_panel.size.x) / 2, 48)
+		actions_panel.size = Vector2(minf(960 if bool(network.latest.get("world", {}).get("valley", {}).get("personal_mode", false)) else 520, size.x - 32), maxf(0 if MobileRuntime.enabled() else 220, size.y - 96))
+		actions_panel.position = safe.position + safe.position + Vector2((size.x - actions_panel.size.x) / 2, 48)
 		if game_interface != null and game_interface.menu.begins_with("Remove "):
 			actions_panel.size = Vector2(minf(760, size.x - 32), minf(360, size.y - 32))
-			actions_panel.position = (size - actions_panel.size) / 2
+			actions_panel.position = safe.position + safe.position + (size - actions_panel.size) / 2
 
 func connect_room(create: bool) -> void:
 	remembered_room = ""
@@ -429,13 +432,19 @@ func apply_world(data: Dictionary) -> void:
 		return
 	var placement: Node = world.get_node("BuildingPlacement")
 	var carried: BuildingData = placement.selected_building_data if placement.placement_mode_active else null
+	var carried_turn: int = placement.preview_turn
 	if not valley_replica.reconcile_layout(data): return
-	if carried != null: placement.select_building(carried)
+	if carried != null:
+		placement.select_building(carried)
+		if carried_turn != 0: placement.set_preview_turn(carried_turn)
 	applied_layout = signature
 	for building: Building in world.get_node("GridManager").occupied_positions.values():
 		if building is FarmerHome and not is_instance_valid(building.worker): building.spawn_worker()
 	for child: Node in world.get_children():
 		child.set_process(false)
+		if child is Building and child.get_building_type() == "tidal_mill":
+			child.replica = true
+			child.set_process(true)
 		if child is YardCoop or child is CowBarn or (child is MilkCow and preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(child)): child.set_process(true)
 		if child is TownPlayer: child.hide()
 		if not child is Camera3D: child.set_process_unhandled_input(false)
@@ -529,6 +538,7 @@ func interact() -> void:
 	if guidance != null: guidance.activate()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if MobileRuntime.emulated_mouse(event): return
 	if building_actions != null and building_actions.handle(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -657,6 +667,8 @@ func update_carry_preview(pointer_position: Vector2 = Vector2.INF) -> void:
 	var pointer := get_viewport().get_mouse_position() if pointer_position == Vector2.INF else pointer_position
 	if pointer_position == Vector2.INF and (controller.aim_locked() or (touch_controls != null and touch_controls.enabled)):
 		pointer = get_viewport().get_visible_rect().size * Vector2(0.5, 0.7)
+		if touch_controls != null and touch_controls.enabled and touch_controls.preview_pointer != Vector2.INF:
+			pointer = touch_controls.preview_pointer
 	placement.update_preview(pointer)
 	selected_cell = placement.current_grid_position
 	if building_actions != null and building_actions.is_moving():
@@ -686,7 +698,7 @@ func confirm_carry() -> void:
 			return
 	if not placement.current_position_is_valid: return
 	request_id += 1
-	network.build.rpc_id(1, placement.selected_building_data.building_type, selected_cell, request_id)
+	network.build.rpc_id(1, placement.selected_building_data.building_type, selected_cell, request_id, placement.preview_turn)
 	# Keep the chosen item active for repeated placement; right-click/Esc ends it.
 	placement.current_position_is_valid = false
 

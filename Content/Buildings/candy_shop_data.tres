@@ -13,7 +13,7 @@
 script = ExtResource("data")
 building_type = "candy_shop"
 display_name = "Candy Shop"
-description = "A village confectionery making five sweets. Workers collect ingredients and deliver finished goods to the Storehouse. Marshmallows use clean Well Water. Bags accept Cotton Yarn or Wool Yarn. Energy, Corn Starch, Strawberries and yarn producers will be added later."
+description = "A village confectionery making five sweets. Workers collect ingredients and deliver finished goods to the Storehouse. Marshmallows use clean Well Water. Bags accept Cotton Yarn or Wool Yarn. Tidal Mills provide Energy."
 menu_category = "Production"
 build_cost = 0
 resource_costs = {"wood": 10}

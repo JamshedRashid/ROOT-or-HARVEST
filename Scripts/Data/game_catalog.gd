@@ -36,7 +36,7 @@ func validate() -> Array[String]:
 		if item.item_id.is_empty() or item_ids.has(item.item_id): errors.append("Missing or duplicate item ID: " + item.item_id)
 		item_ids[item.item_id] = true
 		if item.sell_price < 0 or item.buy_price < 0: errors.append("Negative item price: " + item.item_id)
-		if item.storage_category not in ["crops", "dairy", "wood"]: errors.append("Unknown storage category: " + item.item_id)
+		if item.storage_category not in ["crops", "dairy", "wood", "energy"]: errors.append("Unknown storage category: " + item.item_id)
 	for building: BuildingData in buildings:
 		if building == null:
 			errors.append("Catalog contains an empty building")
@@ -47,7 +47,7 @@ func validate() -> Array[String]:
 		if building.building_scene == null: errors.append("Missing building scene: " + id)
 		if building.footprint.x < 1 or building.footprint.y < 1: errors.append("Invalid building footprint: " + id)
 		if building.build_cost < 0: errors.append("Negative building price: " + id)
-		if building.storage_slots < 0 or (building.storage_slots > 0 and building.storage_category not in ["crops", "dairy", "wood"]): errors.append("Invalid storage definition: " + id)
+		if building.storage_slots < 0 or (building.storage_slots > 0 and building.storage_category not in ["crops", "dairy", "wood", "energy"]): errors.append("Invalid storage definition: " + id)
 		if building is CropData:
 			if building.growth_time <= 0 or building.harvest_amount < 1: errors.append("Invalid crop growth or yield: " + id)
 			if building.produced_item == null or not item_ids.has(building.produced_item.item_id): errors.append("Crop output is absent from item catalog: " + id)

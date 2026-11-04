@@ -66,21 +66,23 @@ func set_has_save(value: bool) -> void:
 
 func layout() -> void:
  if scroll == null: return
- var portrait := size.x < size.y * 0.9
- var short := size.y < 520
- var width := minf(1000,size.x-32) if portrait else minf(1000,size.x*0.59)
- width = maxf(280,minf(width,size.x-24))
- scroll.position = Vector2((size.x-width)/2,24 if short else size.y*0.15)
- scroll.size = Vector2(width,size.y-scroll.position.y-24)
+ var safe := MobileRuntime.safe_rect()
+ var available := safe.size
+ var portrait := available.x < available.y * 0.9
+ var short := available.y < 520
+ var width := minf(1000,available.x-32) if portrait else minf(1000,available.x*0.59)
+ width = maxf(280,minf(width,available.x-24))
+ scroll.position = safe.position + Vector2((available.x-width)/2,24 if short else available.y*0.15)
+ scroll.size = Vector2(width,safe.end.y-scroll.position.y-24)
  content.custom_minimum_size.x = width
  content.size.x = width
  content.add_theme_constant_override("separation", 8 if short else 4)
- emblem.custom_minimum_size.y = minf(width*0.32,105 if short else size.y*0.28)
- var button_width := minf(width-16,clampf(size.x*0.28,300,480))
+ emblem.custom_minimum_size.y = minf(width*0.32,105 if short else available.y*0.28)
+ var button_width := minf(width-16,clampf(available.x*0.28,300,480))
  actions.custom_minimum_size.x = button_width
  actions.add_theme_constant_override("separation",4 if short else 6)
  for action: Button in [new_game_button,continue_button,friends_button,settings_button]:
-  action.custom_minimum_size = Vector2(button_width,44 if short else clampf(size.y*0.064,48,68))
+  action.custom_minimum_size = Vector2(button_width,44 if short else clampf(available.y*0.064,48,68))
   action.add_theme_font_size_override("font_size",10 if button_width<340 else 12 if button_width<430 else 14)
 
 func button(caption: String, icon_name: String) -> Button:

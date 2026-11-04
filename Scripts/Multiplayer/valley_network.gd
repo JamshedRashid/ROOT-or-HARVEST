@@ -9,7 +9,7 @@ const CONNECT_TIMEOUT_MS := 12000
 const WORLD_LOAD_TIMEOUT_MS := 120000
 # Bump when wire rules change, independently of save formats.
 const PROTOCOL := "friends-valley-2-opus1"
-const GAME_VERSION := "2026.11.03.8"
+const GAME_VERSION := "2026.11.03.9"
 var voice_arrivals := 0
 var voice_unmatched := 0
 var game_version_tag := GAME_VERSION
@@ -251,8 +251,8 @@ func trade(item_id: String, amount: int, offer: String, buying: bool, request_id
 	valley_job_requests.trade(item_id, amount, offer, buying, request_id)
 
 @rpc("any_peer", "call_remote", "reliable")
-func build(type: String, cell: Vector2i, request_id: int) -> void:
-	valley_job_requests.build(type, cell, request_id)
+func build(type: String, cell: Vector2i, request_id: int, turn: int = 0) -> void:
+	valley_job_requests.build(type, cell, request_id, turn)
 
 @rpc("any_peer", "call_remote", "reliable")
 func investigate(role: String) -> void:

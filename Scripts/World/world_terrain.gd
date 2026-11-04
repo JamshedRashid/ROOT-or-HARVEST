@@ -14,6 +14,7 @@ var waterfall = Vector3.ZERO
 var perches: Array[Vector3] = []
 var mountains: RefCounted
 var cave_bounds: Array[Rect2] = []
+var natural_obstacles: Dictionary = {}
 var foliage: Array[ShaderMaterial] = []
 
 func configure_bounds(world: Node3D) -> void:
@@ -55,7 +56,28 @@ func base_height_at(x: float,z: float) -> float:
 	var north_height = lerpf(north*0.13,mountain+hills,path_blend)
 	return base_y+blend*(north_height if north>0 else hills)
 
+func add_natural_obstacle(bounds: Rect2) -> void:
+	for x in range(floori(bounds.position.x / 8), floori(bounds.end.x / 8) + 1):
+		for z in range(floori(bounds.position.y / 8), floori(bounds.end.y / 8) + 1):
+			var cell := Vector2i(x, z)
+			if not natural_obstacles.has(cell):
+				natural_obstacles[cell] = []
+			natural_obstacles[cell].append(bounds)
+
+func natural_clear(point: Vector3, radius: float = 0.0) -> bool:
+	var center_point := Vector2(point.x, point.z)
+	var padding := Vector2.ONE * radius
+	var low := ((center_point - padding) / 8).floor()
+	var high := ((center_point + padding) / 8).floor()
+	for x in range(int(low.x), int(high.x) + 1):
+		for z in range(int(low.y), int(high.y) + 1):
+			for bounds: Rect2 in natural_obstacles.get(Vector2i(x, z), []):
+				if bounds.has_point(center_point) or center_point.distance_squared_to(center_point.clamp(bounds.position, bounds.end)) < radius * radius:
+					return false
+	return true
+
 func walkable_point(point: Vector3) -> bool:
+	if not natural_clear(point): return false
 	# Bench collision follows its wooden seat, leaving the surrounding ground open.
 	for index in range(0,seats.size(),2):
 		var middle: Vector3=(seats[index]+seats[index+1])*0.5
@@ -172,8 +194,7 @@ func build_details() -> void:
 		perches.append(at+Vector3(h*0.1,h*1.08,0))
 		var rotation := Basis(Vector3.UP, variety.randf_range(0, TAU))
 		trees.append(Transform3D(rotation.scaled(Vector3.ONE * h), at))
-	if DisplayServer.get_name() != "headless":
-		Forest.build(self, trees)
+	Forest.build(self, trees)
 	for index in range(34):
 		var north: float=index*4.0+6
 		var px: float=center.x-22+sin(north*0.023)*18
@@ -254,6 +275,10 @@ func build_details() -> void:
 	seats=sitting_points
 
 func rock(at: Vector3, size: Vector3) -> void:
+	var relative_height := (height_at(at.x, at.z) + 0.8 - at.y) / size.y
+	if absf(relative_height) < 1.0:
+		var half_width := Vector2(size.x, size.z) * sqrt(1.0 - relative_height * relative_height)
+		add_natural_obstacle(Rect2(Vector2(at.x, at.z) - half_width, half_width * 2.0))
 	var mesh=MeshInstance3D.new()
 	var sphere=SphereMesh.new()
 	sphere.radial_segments=7

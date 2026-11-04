@@ -1,5 +1,6 @@
 extends RefCounted
 
+const SOLID_MODELS := ["Tree_01", "Rock_01", "Branch_01"]
 const ROOT := "res://Assets/Models/StylizedNature/"
 
 static func ground(bounds: Rect2) -> ShaderMaterial:
@@ -41,7 +42,7 @@ static func build(terrain: Node3D, trees: Array[Transform3D]) -> void:
 				size *= 0.35
 			placements[kind].append(Transform3D(Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3.ONE * size), point))
 	for kind: String in placements:
-		if not placements[kind].is_empty():
+		if not placements[kind].is_empty() and (kind in SOLID_MODELS or DisplayServer.get_name() != "headless"):
 			batch_model(terrain, kind, placements[kind])
 
 static func batch_model(terrain: Node3D, kind: String, placements: Array) -> void:
@@ -63,6 +64,30 @@ static func batch_model(terrain: Node3D, kind: String, placements: Array) -> voi
 	var size := bounds.size.y if kind == "Tree_01" else bounds.size[bounds.size.max_axis_index()]
 	var origin := Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
 	var normalize := Transform3D(Basis.IDENTITY, -origin).scaled(Vector3.ONE / maxf(size, 0.001))
+	if kind in SOLID_MODELS:
+		var footprint := Rect2()
+		var has_vertex := false
+		for part: MeshInstance3D in meshes:
+			var local := normalize * relative_transform(part, model)
+			for surface in range(part.mesh.get_surface_count()):
+				var material := part.get_active_material(surface)
+				if kind == "Tree_01" and material != null and "lea" in material.resource_name.to_lower():
+					continue
+				var vertices: PackedVector3Array = part.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+				for vertex in vertices:
+					var point := local * vertex
+					if kind == "Tree_01" and point.y > 0.29:
+						continue
+					var planar := Vector2(point.x, point.z)
+					footprint = footprint.expand(planar) if has_vertex else Rect2(planar, Vector2.ZERO)
+					has_vertex = true
+		if has_vertex:
+			for placement: Transform3D in placements:
+				var box := placement * AABB(Vector3(footprint.position.x, 0, footprint.position.y), Vector3(footprint.size.x, 0, footprint.size.y))
+				terrain.add_natural_obstacle(Rect2(Vector2(box.position.x, box.position.z), Vector2(box.size.x, box.size.z)))
+	if DisplayServer.get_name() == "headless":
+		model.free()
+		return
 	for part: MeshInstance3D in meshes:
 		var mesh: Mesh = part.mesh.duplicate()
 		for surface in range(mesh.get_surface_count()):

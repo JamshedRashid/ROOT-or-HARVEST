@@ -37,6 +37,16 @@ func run() -> void:
 	root.push_input(drag)
 	await process_frame
 	check(ui.camera_yaw != before and ui.pad.x > 0.5,"a second finger looks while the first keeps moving")
+	await touch(6,Vector2(900,235),true)
+	var zoom_before: float = controls.zoom
+	var yaw_before: float = ui.camera_yaw
+	drag.index = 6
+	drag.position = Vector2(955,235)
+	drag.relative = Vector2(55,0)
+	root.push_input(drag)
+	await process_frame
+	check(controls.zoom < zoom_before and is_equal_approx(ui.camera_yaw,yaw_before) and ui.pad.x > 0.5,"pinch zoom leaves yaw and joystick alone")
+	await touch(6,Vector2(955,235),false)
 	await touch(2,controls.actions.JUMP.get_global_rect().get_center(),true)
 	check(controls.jump and ui.pad.x > 0.5,"third finger can hold Jump while moving and looking")
 	await touch(3,controls.actions.RUN.get_global_rect().get_center(),true)

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingData" format=3]
+
+[ext_resource type="Script" path="res://Scripts/Data/building_data.gd" id="data"]
+[ext_resource type="PackedScene" path="res://Scenes/Buildings/TidalMill.tscn" id="scene"]
+[ext_resource type="Texture2D" path="res://Assets/Icons/energy.svg" id="icon"]
+
+[resource]
+script = ExtResource("data")
+building_type = "tidal_mill"
+display_name = "Tidal Mill"
+description = "Build on the ocean-facing edge. Its waterwheel makes 1 shared Energy every 10 seconds."
+menu_category = "Production"
+build_cost = 100
+road_required = false
+building_scene = ExtResource("scene")
+icon = ExtResource("icon")
+preview_size = Vector3(3.4, 3, 3.3)

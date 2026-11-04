@@ -18,17 +18,26 @@ config/icon="res://icon.svg"
 [audio]
 
 driver/enable_input.macos=true
+driver/enable_input.android=true
 
 [autoload]
 
+MobileBootstrap="*res://Scripts/Mobile/mobile_runtime.gd"
+
 
 [display]
+
+window/handheld/orientation=0
 
 window/size/viewport_width=1280
 window/size/viewport_height=800
 window/size/window_width_override=1280
 window/size/window_height_override=800
 window/stretch/aspect="expand"
+
+[friends_valley]
+
+mobile_preview=false
 
 [physics]
 

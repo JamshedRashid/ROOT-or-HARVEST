@@ -87,6 +87,49 @@ func _ready() -> void:
 		preference("display", "world_quality", index)
 		var world := current_world()
 		if world != null: world.get_node("WorldAtmosphere").quality = index)
+	if MobileRuntime.enabled():
+		graphics.custom_minimum_size.y = 48
+		var fps := OptionButton.new()
+		fps.add_item("30 FPS", 30)
+		fps.add_item("60 FPS", 60)
+		fps.custom_minimum_size.y = 48
+		fps.select(1 if int(GameSettings.read("mobile", "fps", 30)) == 60 else 0)
+		body.add_child(fps)
+		fps.item_selected.connect(func(index: int):
+			preference("mobile", "fps", fps.get_item_id(index))
+			MobileRuntime.apply_graphics())
+		var resolution := OptionButton.new()
+		for percent: int in [65, 80, 100]:
+			resolution.add_item("Render scale %s%%" % percent, percent)
+		resolution.custom_minimum_size.y = 48
+		var saved_scale := float(GameSettings.read("mobile", "resolution_scale", [0.65, 0.8, 1.0][graphics.selected]))
+		resolution.select(0 if saved_scale < 0.73 else 1 if saved_scale < 0.9 else 2)
+		body.add_child(resolution)
+		resolution.item_selected.connect(func(index: int):
+			preference("mobile", "resolution_scale", resolution.get_item_id(index) / 100.0)
+			MobileRuntime.apply_graphics())
+		graphics.item_selected.connect(func(index: int):
+			resolution.select(index)
+			preference("mobile", "resolution_scale", resolution.get_item_id(index) / 100.0)
+			MobileRuntime.apply_graphics())
+		var sensitivity := OptionButton.new()
+		for caption: String in ["Touch camera: Slow", "Touch camera: Normal", "Touch camera: Fast"]:
+			sensitivity.add_item(caption)
+		sensitivity.custom_minimum_size.y = 48
+		var saved := MobileRuntime.camera_sensitivity()
+		sensitivity.select(0 if saved < 0.9 else 2 if saved > 1.1 else 1)
+		body.add_child(sensitivity)
+		sensitivity.item_selected.connect(func(index: int):
+			preference("mobile", "camera_sensitivity", [0.65, 1.0, 1.5][index]))
+		var joystick := OptionButton.new()
+		for pixels: int in [110, 140, 170]:
+			joystick.add_item("Joystick size %s" % pixels, pixels)
+		joystick.custom_minimum_size.y = 48
+		var saved_size := int(GameSettings.read("mobile", "joystick_size", 140))
+		joystick.select(0 if saved_size < 125 else 2 if saved_size > 155 else 1)
+		body.add_child(joystick)
+		joystick.item_selected.connect(func(index: int):
+			preference("mobile", "joystick_size", joystick.get_item_id(index)))
 	labels_toggle = CheckButton.new()
 	labels_toggle.text = "Show selected worker status"
 	labels_toggle.button_pressed = bool(GameSettings.read("display", "worker_labels", true))
@@ -268,11 +311,12 @@ func return_to_menu() -> bool:
 	return true
 
 func resize() -> void:
-	var size := get_viewport().get_visible_rect().size
-	gear.position = Vector2(minf(259, size.x - 64), 16)
+	var safe := MobileRuntime.safe_rect()
+	var size := safe.size
+	gear.position = safe.position + Vector2(minf(259, size.x - 64), 16)
 	panel.custom_minimum_size.x = minf(440, size.x - 32)
 	panel.size = Vector2(minf(440, size.x - 32), minf(730, size.y - 32))
-	panel.position = (size - panel.size) / 2.0
+	panel.position = safe.position + (size - panel.size) / 2.0
 
 func _process(_delta: float) -> void:
 	var world := current_world()

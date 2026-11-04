@@ -82,7 +82,7 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch: last_touch_msec = Time.get_ticks_msec()
 	if not holding: return
-	var release: bool = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and touch_id < 0) or (event is InputEventScreenTouch and event.index == touch_id and not event.pressed)
+	var release: bool = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed and touch_id < 0) or (event is InputEventScreenTouch and event.index == touch_id and (not event.pressed or event.canceled))
 	if event is InputEventMouseMotion and touch_id < 0:
 		pointer = event.position
 		if pointer.distance_to(start_pointer)>16: cancelled = true
@@ -94,12 +94,13 @@ func _input(event: InputEvent) -> void:
 			if not triggered and client.touch_controls != null and client.touch_controls.enabled:
 				holding = false
 				client.touch_controls.look_finger = touch_id
+				client.touch_controls.camera_fingers[touch_id] = event.position
 				client.camera_yaw -= event.relative.x*0.004
 				client.camera_pitch = clampf(client.camera_pitch-event.relative.y*0.004,-1.2,0.5)
 		get_viewport().set_input_as_handled()
 	if release:
 		holding = false
-		if not triggered and not cancelled: client.guidance.activate(true,pointer)
+		if not triggered and not cancelled and not (event is InputEventScreenTouch and event.canceled): client.guidance.activate(true,pointer)
 		get_viewport().set_input_as_handled()
 
 func handle(event: InputEvent) -> bool:
@@ -111,7 +112,7 @@ func handle(event: InputEvent) -> bool:
 			if not panel.get_global_rect().has_point(event.position): close()
 			return true
 		return false
-	if is_moving() and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened() and event is InputEventScreenTouch and event.pressed:
+	if not MobileRuntime.enabled() and is_moving() and client.game_interface.menu.is_empty() and not client.gameplay_settings.opened() and event is InputEventScreenTouch and event.pressed:
 		client.update_carry_preview(event.position)
 		confirm_move()
 		return true

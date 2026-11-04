@@ -32,8 +32,8 @@ func walkable(cell: Vector2i) -> bool:
 	return building == null or building.is_queued_for_deletion() or building.get_building_type() in ["mud-road", "mud_road"] or (building.building_data != null and building.building_data.walkable_ground_cover and building.construction.is_empty())
 
 # Player-sized collision for small props; grid reservation still protects placement.
-func player_walkable(point: Vector3) -> bool:
-	return preload("res://Scripts/Characters/model_walk_collision.gd").clear(self,point)
+func player_walkable(point: Vector3, radius: float = 0.0) -> bool:
+	return preload("res://Scripts/Characters/model_walk_collision.gd").clear(self,point,radius)
 
 static func prop_bounds(building: Building) -> AABB:
 	var stamp:=int(Time.get_ticks_msec()/1000)
@@ -210,6 +210,12 @@ func claim_nearest(worker: Node3D) -> Dictionary:
 	return {"target": best, "path": best_path}
 
 func placement_problem(origin: Vector2i, footprint: Vector2i, type: String) -> String:
+	if type == "tidal_mill":
+		if origin.x + footprint.x != grid.grid_dimensions.x:
+			return "Build the Tidal Mill on the ocean-facing edge."
+		var terrain: Node3D = get_parent().get_node("WorldAtmosphere").terrain
+		if absf(grid.grid_to_world(origin).z - terrain.dock_z) < 5.0:
+			return "Leave room beside the Trade Depot dock."
 	# Roads keep these cells walkable; they do not seal entrances or trap workers.
 	if type in ["mud-road", "mud_road"]:
 		return ""

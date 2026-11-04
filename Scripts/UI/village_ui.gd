@@ -235,7 +235,16 @@ func view_boat() -> void:
 
 func confirm_placement() -> void:
 	if placement.removal_mode: placement.confirm_removals()
-	else: placement.finish_placement()
+	else:
+		if MobileRuntime.enabled() and placement.placement_mode_active and placement.session_buildings.is_empty():
+			if placement.touch_preview == Vector2.INF:
+				notify("Touch the land to move the preview first.")
+				return
+			placement.update_preview(placement.touch_preview)
+			placement.place_building()
+			if placement.session_buildings.is_empty() and not placement.transform_actions.staged:
+				return
+		placement.finish_placement()
 	sync_placement()
 
 func cancel_placement() -> void:

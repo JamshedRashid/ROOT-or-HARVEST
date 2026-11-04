@@ -100,6 +100,11 @@ func _input(event: InputEvent) -> void:
 		touch_positions.erase(event.index)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if MobileRuntime.emulated_mouse(event):
+		return
+	if MobileRuntime.enabled() and (event is InputEventScreenTouch or event is InputEventScreenDrag) and $"../BuildingPlacement".placement_mode_active:
+		touch_positions.clear()
+		return
 	if camera == null or blocked() or $"../TownPlayer".perspective_active(): return
 	if $"../TownPlayer".walk_mode and event is InputEventKey and event.keycode == KEY_E and not event.shift_pressed: return
 	if event is InputEventMagnifyGesture:
@@ -167,7 +172,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not touch_positions.has(event.index): return
 		if touch_positions.size() == 1:
 			touch_positions[event.index] = event.position
-			pan_pixels(event.relative)
+			pan_pixels(event.relative * MobileRuntime.camera_sensitivity() if MobileRuntime.enabled() else event.relative)
 		elif touch_positions.size() == 2:
 			var keys := touch_positions.keys()
 			keys.sort()

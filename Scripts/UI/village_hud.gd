@@ -91,6 +91,12 @@ func make_hud() -> void:
 	for node: Button in [confirm, cancel, more]:
 		node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ctx.placement_actions.add_child(node)
+	if MobileRuntime.enabled():
+		var rotate := ctx.button("Rotate", ctx.placement.rotate_preview)
+		rotate.custom_minimum_size.y = 48
+		ctx.placement_actions.add_child(rotate)
+		for button: Button in [confirm, cancel, more]:
+			button.custom_minimum_size.y = 48
 	ctx.hint = ctx.label("Q / E rotate  ·  + / − zoom  ·  Drag to pan", 13, ctx.MUTED)
 	ctx.hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ctx.hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -113,7 +119,7 @@ func sync_placement() -> void:
 	ctx.remove_button.text = "Done removing" if ctx.placement.removal_mode else "Remove"
 	if is_instance_valid(ctx.placement.transform_actions.relocating):
 		ctx.confirm_action.text = "Confirm move"
-		ctx.confirm_action.disabled = not ctx.placement.transform_actions.staged
+		ctx.confirm_action.disabled = not ctx.placement.transform_actions.staged and not MobileRuntime.enabled()
 		ctx.hint.text = "Relocate · $%s · Choose destination, Confirm or Cancel" % ctx.placement.transform_actions.fee(ctx.placement.transform_actions.relocating)
 	elif ctx.placement.placement_mode_active:
 		var name_text: String = ctx.placement.selected_building_data.display_name

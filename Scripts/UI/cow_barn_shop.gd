@@ -20,7 +20,7 @@ static func populate(context: VillageUI, valley: ValleyClientUI, category: Strin
   var controls=load("res://Scripts/UI/cow_barn_shop.gd").new()
   body.add_child(controls)
   controls.setup(context,valley,breed)
-func setup(context: VillageUI, valley: ValleyClientUI=null, selected_breed: String="") -> void:
+func setup(context: VillageUI, valley: ValleyClientUI=null, selected_breed: String="", target: CowBarn=null) -> void:
  ui=context
  client=valley
  world=client.world if client!=null else ui.get_parent()
@@ -32,6 +32,8 @@ func setup(context: VillageUI, valley: ValleyClientUI=null, selected_breed: Stri
  picker.custom_minimum_size.y=44
  picker.size_flags_horizontal=Control.SIZE_EXPAND_FILL
  add_child(picker)
+ picker.visible=target==null
+ if target!=null:notice.text=""
  var position:=Vector3.ZERO
  if client!=null:
   var id:=str(client.network.multiplayer.get_unique_id())
@@ -39,7 +41,7 @@ func setup(context: VillageUI, valley: ValleyClientUI=null, selected_breed: Stri
  else:position=world.get_node("TownPlayer").global_position
  var barns: Array[CowBarn]=[]
  for node: Node in world.get_children():
-  if node is CowBarn and (selected_breed.is_empty() or selected_breed in node.breeds()):barns.append(node)
+  if node is CowBarn and (node==target or (target==null and selected_breed in node.breeds())):barns.append(node)
  barns.sort_custom(func(a: CowBarn,b: CowBarn):return a.global_position.distance_squared_to(position)<b.global_position.distance_squared_to(position))
  for barn: CowBarn in barns:
   picker.add_item("%s barn %s · %s/%s"%[barn.family().capitalize(),barn.grid_position,barn.cow_count,barn.capacity()])
@@ -48,8 +50,7 @@ func setup(context: VillageUI, valley: ValleyClientUI=null, selected_breed: Stri
   var heading:=wrapped("",14)
   group.add_child(heading)
   var row: Dictionary={"barn":barn,"label":heading,"group":group}
-  for operation: String in (["buy_"+str(barn.breeds()[0])]+(["buy_"+str(barn.breeds()[1])] if barn.breeds().size()>1 else [])+["upgrade","feed","water","collect"]):
-   if operation.begins_with("buy_") and not selected_breed.is_empty() and operation!="buy_"+selected_breed:continue
+  for operation: String in (["upgrade","feed","water","collect"] if target!=null else ["buy_"+selected_breed]):
    var button:=ui.button("",act.bind(barn,operation))
    button.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
    button.add_theme_font_size_override("font_size",14)
@@ -87,6 +88,7 @@ func _process(_delta: float) -> void:
    if not row.has("buy_"+breed):continue
    row["buy_"+breed].text="Buy "+breed+" · $250"
    row["buy_"+breed].disabled=barn.feed_reserved or barn.milk_ready or barn.cow_count>=barn.capacity()
+  if not row.has("upgrade"):continue
   row.upgrade.text="Level 3 · Maximum" if barn.barn_level==3 else "Upgrade to L%s · $%s" % [barn.barn_level+1,barn.barn_level*500]
   row.feed.text="Deliver 1 feed"
   row.water.text="Deliver 1 water"

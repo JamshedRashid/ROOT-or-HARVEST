@@ -33,22 +33,23 @@ static func purchase_problem(data: BuildingData, wallet: Dictionary) -> String:
 		if needed > 0: missing.append("%s %s (have %s)" % [needed, id.replace("_", " "), held])
 	return "Backpack needs " + ", ".join(missing) + ". Get supplies from a colleague or the village bank." if not missing.is_empty() else ""
 
-static func placement_problem(world: Node, person: Dictionary, data: BuildingData, cell: Vector2i, wallet: Dictionary, players: Array = []) -> String:
+static func placement_problem(world: Node, person: Dictionary, data: BuildingData, cell: Vector2i, wallet: Dictionary, players: Array = [], turn: int = 0) -> String:
 	var purchase_error := purchase_problem(data, wallet)
 	if not purchase_error.is_empty(): return purchase_error
+	var footprint := Vector2i(data.footprint.y, data.footprint.x) if turn % 2 else data.footprint
 	if person.get("position", []).size() != 2: return "Waiting for your player position"
-	if not near(world, person, cell, data.footprint): return "Walk closer to the placement location."
+	if not near(world, person, cell, footprint): return "Walk closer to the placement location."
 	var grid: GridManager = world.get_node("GridManager")
 	if not grid.is_inside_grid(cell): return "Choose land inside the village boundary."
-	if not grid.can_place_footprint(cell, data.footprint): return "This space is blocked or outside the village. Choose clear land."
+	if not grid.can_place_footprint(cell, footprint): return "This space is blocked or outside the village. Choose clear land."
 	var work: FarmWork = world.get_node("FarmWork")
-	var access: String = work.placement_problem(cell, data.footprint, data.building_type)
+	var access: String = work.placement_problem(cell, footprint, data.building_type)
 	if not access.is_empty(): return access
-	if data.road_required and not grid.has_adjacent_road(cell, data.footprint): return "Build an adjacent road first."
+	if data.road_required and not grid.has_adjacent_road(cell, footprint): return "Build an adjacent road first."
 	if not data.is_road and not data.walkable_ground_cover:
 		for other: Dictionary in players:
 			var position: Array = other.get("position", [])
-			if position.size() == 2 and preload("res://Scripts/Multiplayer/valley_motion.gd").overlaps_placement(grid,cell,data.footprint,Vector3(position[0],0,position[1])): return "Too close to a villager · Move away before placing."
+			if position.size() == 2 and preload("res://Scripts/Multiplayer/valley_motion.gd").overlaps_placement(grid,cell,footprint,Vector3(position[0],0,position[1])): return "Too close to a villager · Move away before placing."
 
 	return ""
 
@@ -78,11 +79,11 @@ static func commit(world: Node, previous: Dictionary) -> bool:
 	save.load_data(previous)
 	return false
 
-static func build(world: Node, person: Dictionary, type: String, cell: Vector2i) -> String:
+static func build(world: Node, person: Dictionary, type: String, cell: Vector2i, turn: int = 0) -> String:
 	var save: Node = world.get_node("SaveManager")
 	var data: BuildingData = save.get_building_data(type)
 	var wallet := account(world, person.identity)
-	var placement_error := placement_problem(world, person, data, cell, wallet, world.get_parent().rooms[save.room_id].players.values())
+	var placement_error := placement_problem(world, person, data, cell, wallet, world.get_parent().rooms[save.room_id].players.values(), turn)
 	if not placement_error.is_empty(): return placement_error
 	var candidate := data.building_scene.instantiate() as Building
 	candidate.building_data = data
@@ -93,7 +94,7 @@ static func build(world: Node, person: Dictionary, type: String, cell: Vector2i)
 	var previous: Dictionary = save.capture_state()
 	wallet.money = int(wallet.money) - data.build_cost
 	for id: String in data.resource_costs: wallet.inventory[id] = int(wallet.inventory.get(id, 0)) - int(data.resource_costs[id])
-	var building: Building = save.create_building(data, cell, {})
+	var building: Building = save.create_building(data, cell, {"orientation": turn})
 	if building == null:
 		save.load_data(previous)
 		return "Placement failed; your wallet and materials were restored."

@@ -15,7 +15,7 @@
 script = ExtResource("data")
 building_type = "cake_shop"
 display_name = "Cake Shop"
-description = "A curved village patisserie making seven cakes and pies. Workers collect ingredients and deliver finished goods to the Storehouse. Pumpkin, Apple and Energy producers are planned for later."
+description = "A curved village patisserie making seven cakes and pies. Workers collect ingredients and deliver finished goods to the Storehouse. Tidal Mills provide Energy."
 menu_category = "Production"
 build_cost = 0
 resource_costs = {"wood": 10}

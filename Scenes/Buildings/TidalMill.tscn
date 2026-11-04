@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/Buildings/tidal_mill.gd" id="script"]
+
+[node name="TidalMill" type="Node3D"]
+script = ExtResource("script")

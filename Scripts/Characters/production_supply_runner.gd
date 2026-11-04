@@ -66,6 +66,11 @@ func choose_supply() -> bool:
 	for id: String in factory.inventory_inputs(recipe):
 		var needed := int(recipe.inputs[id]) - int(factory.supplies.get(id, 0))
 		if needed <= 0 or (id not in ["well_water","nectar"] and inventory().get_resource_amount(id) <= 0): continue
+		if id == "energy":
+			var supplied := mini(needed, int(inventory().get_resource_amount(id)))
+			inventory().remove_resource(id, supplied)
+			factory.supplies[id] = int(factory.supplies.get(id, 0)) + supplied
+			continue
 		var store := source_for(id)
 		if store == null: continue
 		item_id = id

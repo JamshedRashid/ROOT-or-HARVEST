@@ -6,5 +6,5 @@ script = ExtResource("script")
 item_id = "energy"
 display_name = "Energy"
 sell_price = 5
-storage_category = "dairy"
+storage_category = "energy"
 icon = ExtResource("icon")

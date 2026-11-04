@@ -5,12 +5,11 @@ const GRAVITY := 24.0
 const JUMP_SPEED := 8.0
 
 static func clear_at(work: FarmWork, point: Vector3) -> bool:
+	if not work.player_walkable(point, RADIUS): return false
 	for offset: Vector2 in [Vector2.ZERO, Vector2(RADIUS, RADIUS), Vector2(-RADIUS, RADIUS), Vector2(RADIUS, -RADIUS), Vector2(-RADIUS, -RADIUS)]:
 		var candidate := point + Vector3(offset.x, 0, offset.y)
 		var cell := work.grid.world_to_grid(candidate)
-		if work.grid.is_inside_grid(cell):
-			if not work.player_walkable(candidate): return false
-		elif not work.get_parent().get_node("WorldAtmosphere").terrain.walkable_point(candidate): return false
+		if not work.grid.is_inside_grid(cell) and not work.get_parent().get_node("WorldAtmosphere").terrain.walkable_point(candidate): return false
 	return true
 
 static func overlaps_placement(grid: GridManager,cell: Vector2i,footprint: Vector2i,point: Vector3) -> bool:

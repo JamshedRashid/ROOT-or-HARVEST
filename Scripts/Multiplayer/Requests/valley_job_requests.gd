@@ -120,8 +120,8 @@ func trade(item_id: String, amount: int, offer: String, buying: bool, request_id
 	else: ctx.action_reply.rpc_id(sender, "Trip booked · Goods and proceeds belong to the vault · $25 pay after return.")
 	ctx.publish_world(code)
 
-func build(type: String, cell: Vector2i, request_id: int) -> void:
-	if not ctx.server_mode: return
+func build(type: String, cell: Vector2i, request_id: int, turn: int = 0) -> void:
+	if not ctx.server_mode or turn < 0 or turn > 3: return
 	var sender := ctx.multiplayer.get_remote_sender_id()
 	if not ctx.membership.has(sender): return
 	var code: String = ctx.membership[sender]
@@ -131,7 +131,7 @@ func build(type: String, cell: Vector2i, request_id: int) -> void:
 	person.last_request = request_id
 	var world: Node3D = room.world
 	if ValleyPersonalRules.enabled(world):
-		ctx.action_reply.rpc_id(sender, ValleyPersonalRules.build(world, person, type, cell))
+		ctx.action_reply.rpc_id(sender, ValleyPersonalRules.build(world, person, type, cell, turn))
 		ctx.publish_world(code)
 		return
 	var economy: ValleyEconomy = world.get_node("ValleyEconomy")
@@ -140,14 +140,15 @@ func build(type: String, cell: Vector2i, request_id: int) -> void:
 	var work: FarmWork = world.get_node("FarmWork")
 	var inventory: Node = world.get_node("Inventory")
 	var data: BuildingData = world.get_node("BuildingPlacement").catalog.building_for(type)
-	if data == null or not grid.can_place_footprint(cell, data.footprint) or not work.placement_accessible(cell, data.footprint, type):
+	var footprint := Vector2i.ZERO if data == null else (Vector2i(data.footprint.y, data.footprint.x) if turn % 2 else data.footprint)
+	if data == null or not grid.can_place_footprint(cell, footprint) or not work.placement_accessible(cell, footprint, type):
 		ctx.action_reply.rpc_id(sender, "Choose clear land and keep entrances and workers safe.")
 		return
-	if data.road_required and not grid.has_adjacent_road(cell, data.footprint):
+	if data.road_required and not grid.has_adjacent_road(cell, footprint):
 		ctx.action_reply.rpc_id(sender, "Build an adjacent road first.")
 		return
 	for other: Dictionary in room.players.values():
-		if grid.get_footprint_cells(cell, data.footprint).has(grid.world_to_grid(Vector3(other.position[0], 0, other.position[1]))):
+		if grid.get_footprint_cells(cell, footprint).has(grid.world_to_grid(Vector3(other.position[0], 0, other.position[1]))):
 			ctx.action_reply.rpc_id(sender, "A villager is standing on that land.")
 			return
 	var services: SoloServices = world.get_node("SoloServices")
@@ -175,7 +176,7 @@ func build(type: String, cell: Vector2i, request_id: int) -> void:
 		return
 	inventory.spend_money(data.build_cost)
 	inventory.spend_resources(data.resource_costs)
-	var building: Building = save.create_building(data, cell, {})
+	var building: Building = save.create_building(data, cell, {"orientation": turn})
 	if building == null:
 		inventory.add_money(data.build_cost)
 		inventory.refund_resources(data.resource_costs)
@@ -187,7 +188,7 @@ func build(type: String, cell: Vector2i, request_id: int) -> void:
 	construction.enqueue(building, task_id)
 	if building.construction.is_empty(): economy.complete(task_id)
 	if not save.save_game():
-		for occupied: Vector2i in grid.get_footprint_cells(cell, data.footprint): grid.occupied_positions.erase(occupied)
+		for occupied: Vector2i in grid.get_footprint_cells(cell, footprint): grid.occupied_positions.erase(occupied)
 		building.queue_free()
 		inventory.add_money(data.build_cost + 60)
 		inventory.refund_resources(data.resource_costs)

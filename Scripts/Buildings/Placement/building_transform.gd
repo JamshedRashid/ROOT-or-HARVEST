@@ -63,7 +63,7 @@ func problem(cell: Vector2i, turn: int = -1) -> String:
 	elif item.building_data.road_required and not item.legacy_road_exempt and not ctx.grid_manager.has_adjacent_road(cell, item.building_data.footprint): issue = "Needs a road beside it"
 	else:
 		var work: FarmWork = ctx.get_parent().get_node("FarmWork")
-		issue = work.placement_problem(cell, item.building_data.footprint, item.get_building_type() if item.building_data.is_road else "")
+		issue = work.placement_problem(cell, item.building_data.footprint, item.get_building_type() if item.building_data.is_road or item.get_building_type() == "tidal_mill" else "")
 		if issue.is_empty() and (item is FarmerHome or item is MilkCow or item is BuilderYard) and not work.walkable(item.entrance_cell()): issue = "Keep the entrance clear"
 	item.grid_position = old_cell
 	item.apply_orientation(old_turn)

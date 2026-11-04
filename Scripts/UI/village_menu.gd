@@ -111,8 +111,8 @@ func card(title: String, detail: String, icon_texture: Texture2D, _large_preview
 	details.hide()
 	var info:=ctx.button("i",func():details.visible=not details.visible)
 	info.name="InformationButton"
-	info.tooltip_text="Description and purchase options"
-	info.custom_minimum_size=Vector2(28,28)
+	info.tooltip_text="Item description"
+	info.custom_minimum_size=Vector2(44,44) if MobileRuntime.enabled() else Vector2(28,28)
 	for state: String in ["normal","hover","pressed","disabled","focus"]:
 		var box: StyleBox=info.get_theme_stylebox(state).duplicate()
 		box.content_margin_left=6;box.content_margin_right=6
@@ -126,7 +126,7 @@ func card(title: String, detail: String, icon_texture: Texture2D, _large_preview
 	icon.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.tooltip_text="Click i for details and purchase options"
+	icon.tooltip_text="Click i for item details"
 	body.add_child(icon)
 	body.add_child(details)
 	body.set_meta("store_details",details)
@@ -141,10 +141,10 @@ func compact_card(body: VBoxContainer, heading: Control, icon: Control, details:
 	for child: Node in body.get_children():
 		if child in [heading,icon,details]:continue
 		if child is Label and child.text==title:child.queue_free();continue
-		child.reparent(details,false)
-	for child: Node in details.find_children("*","Control",true,false):
+		if child is Label:child.reparent(details,false)
+	for child: Node in body.find_children("*","Control",true,false):
 		if child is Label:child.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-		if child is Button:
+		if child is Button and child.name!="InformationButton":
 			child.clip_text=child is OptionButton
 			if not child is OptionButton:child.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 			child.add_theme_font_size_override("font_size",14)
