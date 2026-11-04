@@ -23,6 +23,7 @@ var movement_style := 0
 var hud_overrides: Dictionary = {}
 const HUD_DEFAULTS := {
 	"JUMP": Vector3(1.0, 1.0, 64),
+	"RUN": Vector3(0.90, 0.87, 48),
 	"USE / PLACE": Vector3(1.0, 0.70, 52),
 	"CANCEL": Vector3(0.92, 0.70, 48),
 	"ROTATE": Vector3(0.84, 0.70, 48),
@@ -56,7 +57,7 @@ func initialize(context: Node) -> void:
 	if iphone_controls:
 		hud_overrides = GameSettings.read("mobile", "action_hud", {})
 		movement_style = clampi(int(GameSettings.read("mobile", "movement_style", 0)), 0, 2)
-		for title: String in ["JUMP", "USE / PLACE", "ROTATE", "CANCEL"]:
+		for title: String in ["JUMP", "USE / PLACE", "RUN", "ROTATE", "CANCEL"]:
 			var button: Button = actions[title]
 			style_iphone_button(button)
 			button.custom_minimum_size = Vector2(44, 44)
@@ -64,6 +65,9 @@ func initialize(context: Node) -> void:
 			button.add_theme_font_size_override("font_size", 32)
 		actions.JUMP.text = "↑"
 		actions.JUMP.tooltip_text = "Jump"
+		actions.RUN.text = ""
+		actions.RUN.icon = preload("res://Assets/Icons/MobileController/Sprint_icon.png")
+		actions.RUN.tooltip_text = "Toggle sprint"
 		actions.CANCEL.text = "×"
 		actions.CANCEL.tooltip_text = "Cancel"
 		actions.ROTATE.text = ""
@@ -110,7 +114,12 @@ func activate(title: String, pressed: bool) -> void:
 				client.game_interface.removal.review(client.world.get_node("GridManager").get_building(client.guidance.target_cell))
 			else: client.interact()
 		"MORE": more_open = not more_open
-		"RUN": sprint = not sprint
+		"RUN":
+			if iphone_controls:
+				movement_style = 0 if movement_style == 1 else 1
+				GameSettings.write("mobile", "movement_style", movement_style)
+			else:
+				sprint = not sprint
 		"SNEAK": sneak = not sneak
 		"CAMERA": client.cycle_camera()
 		"CANCEL":
@@ -277,8 +286,9 @@ func _process(_delta: float) -> void:
 		stick.position = Vector2(safe.position.x + 18, safe.end.y - diameter - 64)
 	if move_finger < 0: knob.position = stick.size/2-Vector2(23,23)
 	if iphone_controls:
-		for title: String in ["MORE", "CAMERA", "RUN", "SNEAK", "REMOVE"]:
+		for title: String in ["MORE", "CAMERA", "SNEAK", "REMOVE"]:
 			actions[title].hide()
+		actions.RUN.visible = not placing and not client.game_interface.removal.active
 		return
 	var index := 0
 	for title: String in actions:
@@ -292,13 +302,14 @@ func _process(_delta: float) -> void:
 
 func layout_iphone_actions(safe: Rect2, placing: bool, caption: String) -> void:
 	sprint = movement_style == 1
+	actions.RUN.modulate = Color("94e884") if sprint else Color.WHITE
 	sneak = movement_style == 2
 	var interact_button: Button = actions["USE / PLACE"]
 	var removing: bool = client.game_interface.removal.active
 	var seat_action: String = "" if placing or removing else client.guidance.seat_action
 	interact_button.visible = placing or removing or not seat_action.is_empty() or not client.guidance.target_hint.is_empty()
 	interact_button.text = "✓" if placing else seat_action
-	interact_button.icon = preload("res://Assets/Icons/tutorial_hand.svg") if interact_button.text.is_empty() else null
+	interact_button.icon = preload("res://Assets/Icons/MobileController/Hand_icon.png") if interact_button.text.is_empty() else null
 	var font_size := 32 if seat_action.is_empty() else 13
 	if interact_button.get_theme_font_size("font_size") != font_size:
 		interact_button.add_theme_font_size_override("font_size", font_size)

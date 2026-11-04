@@ -17,6 +17,7 @@ var camera_follow_toggle: CheckButton
 var mouse_lock_toggle: CheckButton
 
 var voice_section: VBoxContainer
+var movement_selector: OptionButton
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -92,6 +93,7 @@ func _ready() -> void:
 			body.add_child(view)
 			body.add_child(label("Movement", 18))
 			var movement := OptionButton.new()
+			movement_selector = movement
 			for caption: String in ["Walk", "Run", "Sneak"]: movement.add_item(caption)
 			movement.custom_minimum_size.y = 48
 			movement.select(clampi(int(GameSettings.read("mobile", "movement_style", 0)), 0, 2))
@@ -104,6 +106,7 @@ func _ready() -> void:
 				if valley_client.game_interface.removal.allowed() and not valley_client.game_interface.removal.active:
 					valley_client.game_interface.removal.toggle()))
 			add_hud_settings(body)
+			body.add_child(label("Touch icons by Mas Proxy", 12))
 	var graphics := OptionButton.new()
 	for caption: String in ["World quality: Low", "World quality: Medium", "World quality: High"]: graphics.add_item(caption)
 	graphics.select(clampi(int(GameSettings.read("display", "world_quality", 1)), 0, 2))
@@ -288,8 +291,8 @@ func add_hud_settings(body: VBoxContainer) -> void:
 	body.add_child(layout)
 	layout.hide()
 	var chooser := OptionButton.new()
-	var actions := ["JUMP", "USE / PLACE", "CANCEL", "ROTATE"]
-	for caption: String in ["Jump", "Interact / Place", "Cancel", "Rotate"]: chooser.add_item(caption)
+	var actions := ["JUMP", "USE / PLACE", "RUN", "CANCEL", "ROTATE"]
+	for caption: String in ["Jump", "Interact / Place", "Sprint", "Cancel", "Rotate"]: chooser.add_item(caption)
 	chooser.custom_minimum_size.y = 48
 	layout.add_child(chooser)
 	var sliders: Array[HSlider] = []
@@ -326,6 +329,8 @@ func opened() -> bool:
 	return is_instance_valid(shade) and shade.visible
 
 func open() -> void:
+	if movement_selector != null and is_instance_valid(valley_client.touch_controls):
+		movement_selector.select(valley_client.touch_controls.movement_style)
 	if valley_client != null and is_instance_valid(valley_client.voice): valley_client.voice.populate(voice_section)
 	if opened(): return
 	if valley_client != null and valley_client.game_interface != null:
