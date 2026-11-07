@@ -49,29 +49,18 @@ static func populate(client: ValleyClientUI, ui: VillageUI, catalog: GameCatalog
 			if not ValleyPersonalRules.allowed(data, role): continue
 			if data.building_type in ["cow_shed","goat_shed","sheep_pen","turkey_ranch","mill","drinking_well","chicken_coop","wind_pump"]:continue # Unified design cards own selection and placement.
 			if categories.selected > 0 and ui.category_for(data) != categories.get_item_text(categories.selected): continue
-			var detail := "\n%s×%s footprint · Road beside it required" % [data.footprint.x, data.footprint.y] if data.road_required else "\nNo adjacent road required"
-			var body := ui.card(data.display_name, detail, ui.building_previews.get(data.building_type, data.icon), true)
+			var body := ui.card(data.display_name, "", ui.building_previews.get(data.building_type, data.icon), true)
 			ContentCardDetails.attach(body, ui, data)
 			var footer := VBoxContainer.new()
 			body.add_child(footer)
-			var price := ui.label("$%s" % data.build_cost, 19, ui.EARTH)
-			price.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			footer.add_child(price)
-			var costs := HFlowContainer.new()
-			footer.add_child(costs)
 			for resource: String in data.resource_costs:
-				var line := HBoxContainer.new()
-				costs.add_child(line)
-				var icon := TextureRect.new()
 				var item := catalog.item_for(resource)
-				icon.texture = item.icon if item != null else load("res://Assets/Icons/coin.svg")
-				icon.custom_minimum_size = Vector2(24, 24)
-				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				line.add_child(icon)
-				var held: int = client.game_interface.own().get("inventory", {}).get(resource, 0) if client.game_interface != null else 0
-				line.add_child(ui.label("%s (have %s)" % [data.resource_costs[resource], held], 14, ui.EARTH))
-				line.tooltip_text = item.display_name if item != null else resource.replace("_", " ")
+				var name := item.display_name if item != null else resource.replace("_", " ").capitalize()
+				var held: int = client.game_interface.own().get("inventory", {}).get(resource, 0)
+				var required := int(data.resource_costs[resource])
+				var cost := ui.label("%s %s · %s held" % [required, name, held], 13, ui.MUTED if held >= required else ui.EARTH)
+				cost.autowrap_mode = TextServer.AUTOWRAP_WORD
+				footer.add_child(cost)
 			var buy := ui.button("Place · $%s" % data.build_cost, func():
 				# Placement keeps the cursor released until the next explicit TAB.
 				client.controller.cursor_released = true

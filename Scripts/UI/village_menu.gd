@@ -133,7 +133,8 @@ func card(title: String, detail: String, icon_texture: Texture2D, _large_preview
 	var description:=ctx.label(detail,13,ctx.MUTED)
 	description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	details.add_child(description)
-	compact_card.call_deferred(body,heading,icon,details,title)
+	(func():
+		if is_instance_valid(body): compact_card(body,heading,icon,details,title)).call_deferred()
 	return body
 
 func compact_card(body: VBoxContainer, heading: Control, icon: Control, details: VBoxContainer, title: String) -> void:
@@ -192,9 +193,7 @@ func open_menu(next_mode: String) -> void:
 			if data.building_type in ["cow_shed","goat_shed","sheep_pen","turkey_ranch","mill","drinking_well","chicken_coop","wind_pump"]:continue
 			if ctx.category != "All" and ctx.category_for(data) != ctx.category:
 				continue
-			var detail := ""
-			detail += "\n%s×%s footprint · Road beside it required" % [data.footprint.x, data.footprint.y] if data.road_required else "\nNo adjacent road required"
-			var body := ctx.card(data.display_name, detail, ctx.building_previews.get(data.building_type, data.icon), true)
+			var body := ctx.card(data.display_name, "", ctx.building_previews.get(data.building_type, data.icon), true)
 			ContentCardDetails.attach(body, ctx, data)
 			ctx.card_panels[data.building_type] = body.get_parent()
 			if data.building_type == ctx.last_selected_id:

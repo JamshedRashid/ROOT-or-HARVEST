@@ -4,6 +4,6 @@
 script = ExtResource("data")
 recipe_id = "malai_tea"
 display_name = "Malai Tea"
-inputs = {"tea_leaves": 2, "milk": 2, "cream": 1}
+inputs = {"tea_leaves": 1, "milk": 1, "cream": 1}
 outputs = {"malai_tea": 1}
-duration = 180.0
+duration = 120.0

@@ -105,6 +105,8 @@ func reset() -> void:
 
 func activate(title: String, pressed: bool) -> void:
 	if title == "JUMP": jump = pressed; return
+	if title == "USE / PLACE" and not client.world.get_node("BuildingPlacement").placement_mode_active and not client.game_interface.removal.active:
+		if client.stick_input(pressed): return
 	if not pressed: return
 	match title:
 		"USE / PLACE":

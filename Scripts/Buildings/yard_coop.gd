@@ -35,7 +35,7 @@ func count_kind(kind: String) -> int:
 func add_bird(kind: String) -> void:
  flock.append({"id":next_bird,"kind":kind,"age":0.0,"joined":float(get_parent().get_node("WorldAtmosphere").elapsed)})
  next_bird+=1
-func needed() -> int:return flock.size()
+func needed() -> int:return int(not flock.is_empty())
 func producing_count() -> int:return count_kind("hen")
 func active_recipe() -> Dictionary:
  return {"id":"yard_eggs","inputs":{"animal_feed":needed(),"well_water":needed()},"outputs":{"eggs":count_kind("hen")*2},"duration":40.0,"alternatives":{}}

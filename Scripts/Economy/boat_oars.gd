@@ -29,9 +29,9 @@ func animate(boat: TradeBoat, delta: float, moving: bool) -> void:
  var stroke := sin(angle)*blend
  var lift := (0.5+0.5*cos(angle))*0.5*blend
  boat.boatman.left_arm.rotation.x = -0.25
- boat.boatman.right_arm.rotation.x = -1.1+stroke*0.2
+ boat.boatman.right_arm.rotation.x = -0.86+stroke*0.2
  boat.boatman.left_elbow.rotation.x = -0.35
- boat.boatman.right_elbow.rotation.x = -0.9-stroke*0.14
+ boat.boatman.right_elbow.rotation.x = -0.68-stroke*0.14
  boat.boatman.rig.rotation.x = stroke*0.055
  for i in range(oars.size()):
   var hand: Node3D = boat.boatman.right_elbow

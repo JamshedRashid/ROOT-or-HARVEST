@@ -5,12 +5,21 @@ var storage_label: Label3D
 
 func _ready() -> void:
 	if get_building_type() == "woodshed":
-		for x: float in [-1.3, 1.3]:
-			for z: float in [-1.1, 1.1]:
-				FarmVisuals.box(self, Vector3(x, 0, z), Vector3(0.16, 3, 0.16), Color("80623e"))
-		FarmVisuals.box(self, Vector3(0, -0.1, -1.3), Vector3(2.8, 2.7, 0.15), Color("9a784a"))
-		var roof := FarmVisuals.box(self, Vector3(0, 1.55, 0), Vector3(3.4, 0.16, 3.3), Color("776c4e"))
-		roof.rotation.x = 0.1
+		var model: Node3D = preload("res://Assets/Models/BraintideShed/Shed001.fbx").instantiate()
+		model.set_meta("preserve_model_proportions", true)
+		add_child(model)
+		var bounds := AABB()
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			var box := (global_transform.affine_inverse() * mesh.global_transform) * mesh.get_aabb()
+			bounds = box if bounds.size == Vector3.ZERO else bounds.merge(box)
+			var material := StandardMaterial3D.new()
+			material.albedo_texture = preload("res://Assets/Models/BraintideShed/Palette.png")
+			material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			mesh.material_override = material
+		if bounds.size.length_squared() > 0:
+			var factor := minf(2.9 / maxf(bounds.size.x, bounds.size.z), 2.35 / bounds.size.y)
+			model.scale *= factor
+			model.position = Vector3(-bounds.get_center().x * factor, -1.5 - bounds.position.y * factor, -bounds.get_center().z * factor)
 	else:
 		# Storehouse: green walls, red trim, pale corrugated tin, open goods bay.
 		FarmVisuals.box(self, Vector3(0, -1.45, 0), Vector3(3.2, 0.15, 3.1), Color("b7ab7c"))

@@ -6,4 +6,4 @@ recipe_id = "vinegar"
 display_name = "Cane Vinegar"
 inputs = {"sugar": 1}
 outputs = {"vinegar": 1}
-duration = 45.0
+duration = 60.0

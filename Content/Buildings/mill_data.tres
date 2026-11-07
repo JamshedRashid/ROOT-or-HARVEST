@@ -13,8 +13,8 @@
 [resource]
 script = ExtResource("data")
 recipes = Array[ExtResource("3_6vh7o")]([ExtResource("flour"), ExtResource("sugar"), ExtResource("salt")])
-production_seconds = 30.0
-recipe_inputs = {"wheat": 2, "wood": 1}
+production_seconds = 60.0
+recipe_inputs = {"wheat": 1, "wood": 1}
 recipe_output = "flour"
 resource_costs = {
 "wood": 12

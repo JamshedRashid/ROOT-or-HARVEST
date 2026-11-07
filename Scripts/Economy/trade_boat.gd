@@ -141,6 +141,7 @@ func build_boat() -> void:
 	boatman = VoxelFarmer.new()
 	boatman.role = "trader"
 	vessel.add_child(boatman)
+	boatman.enable_profession_visual("trader", true)
 	boatman.position = Vector3(-0.2, 0.49, 1.8)
 	boatman.rotation.y = PI
 	pole = Node3D.new() # Retained empty compatibility anchor; native oars replace pole art.
@@ -418,6 +419,9 @@ func update_visual(delta: float) -> void:
 	boatman.sickle.hide()
 	boatman.stool.hide()
 	rowing.animate(self,delta,moving)
+	if is_instance_valid(boatman.profession_visual):
+		var outfit := boatman.profession_visual.outfit
+		outfit.pose_rowing(boatman.rig, boatman.left_elbow, boatman.right_elbow)
 	cargo_visual.visible = state in ["RETURNING", "SELLING"] if trade_mode == "buy" else state in ["LOADING", "OUTBOUND", "SELLING"]
 	cargo_label.visible = cargo_visual.visible
 	cargo_label.text = "%s × %s" % [item_id.replace("_", " "), quantity]

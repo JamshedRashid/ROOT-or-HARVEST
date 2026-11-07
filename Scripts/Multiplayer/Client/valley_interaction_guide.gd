@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 			elif nearest_seat(own) >= 0:
 				seat_action = "Sit"
 
-func refresh_target(pointer_override: Vector2 = Vector2.INF, allow_nearby: bool = true) -> void:
+func refresh_target(pointer_override: Vector2 = Vector2.INF, allow_nearby: bool = false) -> void:
 	target_cell = Vector2i(-1, -1)
 	target_hint = ""
 	if not client.session_active(): return
@@ -75,27 +75,9 @@ func refresh_target(pointer_override: Vector2 = Vector2.INF, allow_nearby: bool 
 	if pointer_override != Vector2.INF: pointer = pointer_override
 	var origin := camera.project_ray_origin(pointer)
 	var direction := camera.project_ray_normal(pointer)
-	var nearest := 100.0
 	var grid: GridManager = client.world.get_node("GridManager")
-	var seen := {}
-	for value: Variant in grid.occupied_positions.values():
-		if not is_instance_valid(value) or value.is_queued_for_deletion() or seen.has(value.get_instance_id()): continue
-		var building: Building = value
-		seen[building.get_instance_id()] = true
-		var first := grid.grid_to_world(building.grid_position)
-		var extent := Vector3(building.building_data.footprint.x * grid.cell_size, maxf(0.2 if building.building_data.is_road else 1.0, float(building.get_meta("visual_height", building.building_data.preview_size.y))), building.building_data.footprint.y * grid.cell_size)
-		var low := Vector3(first.x - grid.cell_size / 2, client.world.get_node("FarmWork").height(), first.z - grid.cell_size / 2)
-		var hit: Variant = AABB(low, extent).intersects_ray(origin, direction)
-		if not building is Crop and not building is WoodTree:
-			var inverse:=building.global_transform.affine_inverse()
-			hit=FarmWork.prop_bounds(building).intersects_ray(inverse*origin,inverse.basis*direction)
-			if hit is Vector3:hit=building.to_global(hit)
-		if hit is Vector3:
-			var distance := origin.distance_to(hit)
-			if distance < nearest:
-				nearest = distance
-				target_cell = building.grid_position
-	var target: Building = grid.get_building(target_cell)
+	var target := preload("res://Scripts/Buildings/Placement/building_selection.gd").pick_visible_building(grid, origin, direction, 100.0)
+	if is_instance_valid(target): target_cell = target.grid_position
 	if allow_nearby and not is_instance_valid(target) and not client.game_interface.removal.active:
 		var own: Dictionary = client.network.latest.get("players", {}).get(str(client.network.multiplayer.get_unique_id()), {})
 		var closest := 7.0
@@ -148,6 +130,8 @@ func describe(building: Building) -> Dictionary:
 	if not building.construction.is_empty():
 		if bool(building.construction.get("manual_assembly",false)): return {"text": title + " · Building · %ss remaining" % ceili(maxf(0,float(building.construction.duration)-float(building.construction.elapsed))), "allowed": false, "action": ""}
 		return {"text": title + " · F / click: Deliver reserved materials and build", "allowed": true, "action": "construction"}
+	if building.get_building_type() == "tidal_mill":
+		return {"text": "Collect %s Energy" % building.stored_energy if building.stored_energy > 0 else "Generating Energy", "allowed": building.is_operational() and building.stored_energy > 0, "action": "gather"}
 	if preload("res://Scripts/Multiplayer/valley_storage.gd").is_storage(building):
 		return {"text": title + " · F / click: STORE / TAKE" if building.is_operational() else title + " · Under construction", "allowed": building.is_operational(), "action": "storage"}
 	if building is ProductionBuilding and not preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building):
@@ -183,7 +167,7 @@ func activate(pointer_click: bool = false, pointer_override: Vector2 = Vector2.I
 		return
 	client.network.swing_arm.rpc_id(1)
 	client.controller.swing = 0.35
-	refresh_target(pointer_override)
+	refresh_target(pointer_override, not pointer_click)
 	var building: Building = client.world.get_node("GridManager").get_building(target_cell)
 	if not is_instance_valid(building):
 		var dock: Vector3 = client.world.get_node("TradeBoat").home_position
@@ -193,8 +177,7 @@ func activate(pointer_click: bool = false, pointer_override: Vector2 = Vector2.I
 		if Vector2(position[0]-dock.x, position[1]-dock.z).length() <= 10 and (not pointer_click or client.world.get_node("TradeBoat").hit_test(pointer,camera)):
 			client.game_interface.open_menu("Market")
 			return
-		if str(client.game_interface.own().get("equipped", "")) == "tool:hoe": client.game_interface.open_menu("Store")
-		else: notify("Aim at a tree, field or animal facility. Use the crosshair in first person.")
+		if not pointer_click: notify("Aim at a tree, field or animal facility. Use the crosshair in first person.")
 		return
 	var description := describe(building)
 	if not bool(description.allowed): notify(description.text); return

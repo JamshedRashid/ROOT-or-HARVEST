@@ -1,6 +1,8 @@
 extends Building
 
 const PERIOD := 10.0
+const CAPACITY := 1000
+var stored_energy := 0
 var wheel: Node3D
 var gauge: Label3D
 var axle: MeshInstance3D
@@ -33,17 +35,33 @@ func refresh_visual(delta: float) -> void:
 	axle.global_rotation = Vector3.ZERO
 	wheel_angle = fposmod(wheel_angle + delta * 0.75, TAU)
 	wheel.global_rotation = Vector3(wheel_angle, 0, 0)
-	var inventory: Node = get_parent().get_node("Inventory")
-	gauge.text = "Energy  %s\n%s%s" % [inventory.get_resource_amount("energy"), "■".repeat(floori(elapsed)), "□".repeat(10 - floori(elapsed))]
+	gauge.text = "Energy %s / %s" % [stored_energy, CAPACITY]
+	if stored_energy < CAPACITY:
+		gauge.text += "\n%s%s" % ["■".repeat(floori(elapsed)), "□".repeat(10 - floori(elapsed))]
+
+func collect(destination: Dictionary) -> String:
+	var save: Node = get_parent().get_node("SaveManager")
+	if not save.authoritative or save.loading or not is_operational() or stored_energy <= 0:
+		return "No Energy is ready to collect."
+	var amount := stored_energy
+	var previous := int(destination.get("energy", 0))
+	destination["energy"] = previous + amount
+	stored_energy = 0
+	if not save.save_game():
+		destination["energy"] = previous
+		stored_energy = amount
+		return "Collection could not be saved. Try again."
+	refresh_visual(0.0)
+	return "Collected %s Energy." % amount
 
 func _process(delta: float) -> void:
 	if not is_operational(): return
 	if replica:
 		refresh_visual(delta)
 		return
-	elapsed += delta
-	if elapsed >= PERIOD:
-		elapsed -= PERIOD
-		var inventory: Node = get_parent().get_node("Inventory")
-		inventory.add_resource("energy", 1)
+	if stored_energy < CAPACITY:
+		elapsed += delta
+		var units := mini(CAPACITY - stored_energy, floori(elapsed / PERIOD))
+		stored_energy += units
+		elapsed = 0.0 if stored_energy == CAPACITY else elapsed - units * PERIOD
 	refresh_visual(delta)

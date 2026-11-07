@@ -26,6 +26,7 @@ func refresh_replica(data: Dictionary) -> void:
 		if building == null: continue
 		if building.get_building_type() == "tidal_mill":
 			building.elapsed = clampf(float(entry.get("energy_elapsed", 0)), 0, 9.99)
+			building.stored_energy = clampi(int(entry.get("stored_energy", 0)), 0, 1000)
 			building.refresh_visual(0.0)
 		building.set_construction(entry.get("construction", {}))
 		building.drinking_water = int(entry.get("drinking_water", 0))

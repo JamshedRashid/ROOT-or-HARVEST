@@ -22,6 +22,7 @@ static func populate(context: VillageUI, valley: ValleyClientUI, category: Strin
    if variant==0:path="res://Assets/Previews/"+str({"well":"drinking_well","coop":"chicken_coop","windmill":"mill","pump":"wind_pump"}[kind])+".png"
    var name:=Styles.label(kind,variant)
    var body:=context.card(name,"",load(path),true)
+   ContentCardDetails.attach(body, context, base)
    var title:=context.label(name,18)
    title.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
    body.add_child(title)
@@ -32,9 +33,6 @@ func setup(context: VillageUI, valley: ValleyClientUI, id: String, selected: int
  ui=context;client=valley;kind=id;variant=selected
  world=client.world if client!=null else ui.get_parent()
  data=world.get_node("BuildingPlacement").catalog.building_for({"well":"drinking_well","coop":"chicken_coop","windmill":"mill","pump":"wind_pump"}[kind])
- var detail:=ui.label("Design for "+data.display_name+" · Changes existing matching buildings too.",12)
- detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
- add_child(detail)
  choose_button=ui.button("",choose)
  choose_button.add_theme_font_size_override("font_size",12)
  choose_button.custom_minimum_size.y=64

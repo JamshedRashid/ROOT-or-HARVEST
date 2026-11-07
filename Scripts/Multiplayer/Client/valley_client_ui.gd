@@ -17,6 +17,30 @@ var previous_quit := true
 var guidance: Node
 var rotation_ui: Node
 var building_actions: Node
+var stick_charge_started := -1
+var shown_sticks: Dictionary = {}
+
+func finish_stick_throw() -> void:
+	stick_charge_started = -1
+	network.forest_stick.rpc_id(1, "throw", camera_yaw)
+
+func stick_input(pressed: bool) -> bool:
+	if not session_active() or not game_interface.menu.is_empty() or gameplay_settings.opened(): return false
+	var id := str(network.multiplayer.get_unique_id())
+	var person: Dictionary = network.latest.get("players", {}).get(id, {})
+	if int(person.get("held_stick", -1)) >= 0:
+		if pressed:
+			stick_charge_started = Time.get_ticks_msec()
+			network.forest_stick.rpc_id(1, "charge")
+		elif stick_charge_started >= 0:
+			finish_stick_throw()
+		return true
+	if not pressed or person.is_empty(): return false
+	var position: Array = person.position
+	var terrain: Node3D = world.get_node("WorldAtmosphere").terrain
+	if preload("res://Scripts/World/forest_sticks.gd").nearest(terrain, Vector3(position[0], person.get("motion", {}).get("y", 0.0), position[1])) < 0: return false
+	network.forest_stick.rpc_id(1, "pick")
+	return true
 var voice: Node
 var touch_controls: Node
 var controller: RefCounted
@@ -105,7 +129,7 @@ func _ready() -> void:
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 12)
 	lobby_scroll.add_child(body)
-	body.add_child(helper.label("HARVEST · Friends’ Valley", 23, helper.GREEN))
+	body.add_child(helper.label("HARVEST Â· Friendsâ€™ Valley", 23, helper.GREEN))
 	help = helper.label("Build a village together. Create, continue, or join a friend.", 15)
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(help)
@@ -144,7 +168,7 @@ func _ready() -> void:
 		if caption == "Your name": nickname = field; field.text = "Villager"; field.max_length = 24
 		elif caption == "Server address": address = field; field.text = "127.0.0.1"
 		else: room_code = field
-	var capacity_label: Label = helper.label("Maximum human players · 2–6", 14)
+	var capacity_label: Label = helper.label("Maximum human players Â· 2â€“6", 14)
 	body.add_child(capacity_label)
 	create_controls.append(capacity_label)
 	capacity = SpinBox.new()
@@ -224,7 +248,7 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	movement_row = row
 	hud.add_child(row)
-	for entry: Array in [["L", Vector2.LEFT], ["↑", Vector2.UP], ["↓", Vector2.DOWN], ["R", Vector2.RIGHT]]:
+	for entry: Array in [["L", Vector2.LEFT], ["â†‘", Vector2.UP], ["â†“", Vector2.DOWN], ["R", Vector2.RIGHT]]:
 		var direction: Vector2 = entry[1]
 		var button: Button = helper.button(entry[0], func(): pass)
 		button.custom_minimum_size = Vector2(48, 44)
@@ -232,8 +256,8 @@ func _ready() -> void:
 		button.button_down.connect(func(): pad = direction)
 		button.button_up.connect(func(): pad = Vector2.ZERO)
 		row.add_child(button)
-	row.add_child(helper.button("Use · F", interact))
-	camera_button = helper.button("Camera · Third person · C", cycle_camera)
+	row.add_child(helper.button("Use Â· F", interact))
+	camera_button = helper.button("Camera Â· Third person Â· C", cycle_camera)
 	hud.add_child(camera_button)
 	hud.add_child(helper.button("Store, inventory & village bank", open_actions))
 	hud.add_child(helper.button("Place carried object", confirm_carry))
@@ -361,13 +385,13 @@ func refresh_room() -> void:
 	var players: Dictionary = network.latest.get("players", {})
 	var names: Array[String] = []
 	for id: String in players: names.append(str(players[id].name) + " (" + str(players[id].get("role", "Choose profession")).capitalize() + ")")
-	participants.text = "Friends’ Valley · " + network.local_room + "\n" + "%s/%s · %s" % [players.size(), network.latest.get("capacity", 6), ", ".join(names)]
+	participants.text = "Friendsâ€™ Valley Â· " + network.local_room + "\n" + "%s/%s Â· %s" % [players.size(), network.latest.get("capacity", 6), ", ".join(names)]
 	if lan_hosting:
 		var addresses: Array[String] = []
 		for ip: String in IP.get_local_addresses():
 			if ip.is_valid_ip_address() and not ip.contains(":") and not ip.begins_with("127.") and not ip.begins_with("169.254."):
 				addresses.append(ip)
-		participants.text += "\nHost IP: " + ", ".join(addresses) + " · UDP %s" % ValleyNetwork.PORT
+		participants.text += "\nHost IP: " + ", ".join(addresses) + " Â· UDP %s" % ValleyNetwork.PORT
 	if network.received_snapshots != applied_world and network.latest.has("world"):
 		apply_world(network.latest.world)
 		applied_world = network.received_snapshots
@@ -392,14 +416,14 @@ func refresh_room() -> void:
 			var count := 0
 			for participant: Dictionary in players.values():
 				if str(participant.get("role","")) == role: count += 1
-			professions.set_item_text(index+1,caption+" · Shared (%s)" % count)
-		else: professions.set_item_text(index + 1, caption + (" · NPC fallback" if owner_name.is_empty() else " · " + owner_name))
+			professions.set_item_text(index+1,caption+" Â· Shared (%s)" % count)
+		else: professions.set_item_text(index + 1, caption + (" Â· NPC fallback" if owner_name.is_empty() else " Â· " + owner_name))
 		professions.set_item_disabled(index + 1, not personal_mode and not owner_name.is_empty() and account.get("role", "") != role)
-	economy_label.text = "Shared vault $%s · Your earnings $%s\nGathering labor $10 · Builder $60 · Boat service $25\nSelect a profession; Interact requests work and accepts its fee." % [valley.get("vault_money", 0), account.get("money", 0)]
+	economy_label.text = "Shared vault $%s Â· Your earnings $%s\nGathering labor $10 Â· Builder $60 Â· Boat service $25\nSelect a profession; Interact requests work and accepts its fee." % [valley.get("vault_money", 0), account.get("money", 0)]
 	var selected_role: int = available_roles.find(str(account.get("role", "")))
 	professions.select(selected_role + 1)
 	if personal_mode:
-		economy_label.text = "Village bank $%s · Your wallet $%s\nYour inventory: %s" % [valley.get("vault_money", 0), account.get("money", 0), str(account.get("inventory", {}))]
+		economy_label.text = "Village bank $%s Â· Your wallet $%s\nYour inventory: %s" % [valley.get("vault_money", 0), account.get("money", 0), str(account.get("inventory", {}))]
 	if world == null: return
 	for id: String in actors.keys():
 		if not players.has(id) or (personal_mode and str(players[id].get("role", "")).is_empty()):
@@ -414,6 +438,8 @@ func refresh_room() -> void:
 			var avatar := VoxelFarmer.new()
 			avatar.role = str(players[id].get("role", "visitor"))
 			world.add_child(avatar)
+			avatar.set_meta("profession_terrain", world.get_node("WorldAtmosphere").terrain)
+			avatar.enable_profession_visual(avatar.role)
 			var spawn: Array = players[id].position
 			avatar.global_position = Vector3(float(spawn[0]), world.get_node("FarmWork").height(), float(spawn[1]))
 			actors[id] = avatar
@@ -439,6 +465,13 @@ func apply_world(data: Dictionary) -> void:
 		pivot.global_position = world.get_node("FarmWork").world(Vector2i(14, 17))
 		pivot.global_position.y = 0
 		pivot.camera.size = 48
+	var terrain: Node3D = world.get_node("WorldAtmosphere").terrain
+	var incoming: Dictionary = data.get("loose_sticks", {})
+	if incoming != shown_sticks:
+		shown_sticks = incoming.duplicate(true)
+		for id: int in incoming:
+			terrain.loose_sticks[id] = incoming[id].duplicate()
+		preload("res://Scripts/World/forest_sticks.gd").display(terrain)
 	var entries: Array = data.get("buildings", [])
 	var keys: Array[String] = []
 	for entry: Dictionary in entries: keys.append("%s:%s:%s:%s" % [entry.get("building_type", ""), entry.get("grid_x", 0), entry.get("grid_y", 0), entry.get("orientation", 0)])
@@ -477,6 +510,14 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if controller != null:
 		controller.render(delta)
+		if stick_charge_started >= 0:
+			if not session_active():
+				stick_charge_started = -1
+			elif not game_interface.menu.is_empty() or gameplay_settings.opened():
+				stick_charge_started = -1
+				network.forest_stick.rpc_id(1, "cancel")
+			elif Time.get_ticks_msec() - stick_charge_started >= 5000:
+				finish_stick_throw()
 		if world != null: update_carry_preview()
 		return
 	if network.local_room.is_empty() or world == null: return
@@ -511,7 +552,7 @@ func _process(delta: float) -> void:
 
 func cycle_camera() -> void:
 	camera_mode = (camera_mode + 1) % 3
-	camera_button.text = "Camera · " + ["Third person", "First person", "Isometric"][camera_mode] + " · C"
+	camera_button.text = "Camera Â· " + ["Third person", "First person", "Isometric"][camera_mode] + " Â· C"
 	get_viewport().gui_release_focus()
 	update_camera()
 
@@ -552,6 +593,14 @@ func session_active() -> bool:
 	return network.is_inside_tree() and is_instance_valid(world) and not world.is_queued_for_deletion() and not network.local_room.is_empty() and network.multiplayer.multiplayer_peer != null and not network.multiplayer.multiplayer_peer is OfflineMultiplayerPeer and network.multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED and network.multiplayer.get_unique_id() > 1
 
 func interact() -> void:
+	if session_active() and game_interface.menu.is_empty() and not gameplay_settings.opened():
+		var id := str(network.multiplayer.get_unique_id())
+		var person: Dictionary = network.latest.get("players", {}).get(id, {})
+		var placement: Node = world.get_node("BuildingPlacement")
+		if person.get("equipped", "") == "tool:torch" and int(person.get("held_stick", -1)) < 0 and int(person.get("motion", {}).get("seat", -1)) < 0 and not placement.placement_mode_active and not game_interface.removal.active:
+			request_id += 1
+			network.place_held_torch.rpc_id(1, request_id)
+			return
 	if guidance != null: guidance.activate()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -599,6 +648,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if hit is Vector3:
 			selected_cell = world.get_node("GridManager").world_to_grid(hit)
 			action_status.text = "Land selected. Open Vault, projects & market to build here."
+	if event is InputEventKey and event.keycode == KEY_F and not event.echo and stick_input(event.pressed):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F and not actions_panel.visible:
 		interact()
 		get_viewport().set_input_as_handled()

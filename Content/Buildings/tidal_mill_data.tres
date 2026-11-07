@@ -8,7 +8,7 @@
 script = ExtResource("data")
 building_type = "tidal_mill"
 display_name = "Tidal Mill"
-description = "Build on the ocean-facing edge. Its waterwheel makes 1 shared Energy every 10 seconds."
+description = "Build on the ocean-facing edge. Its waterwheel makes 1 Energy every 10 seconds, up to 1,000. Approach it to collect."
 menu_category = "Production"
 build_cost = 100
 road_required = false

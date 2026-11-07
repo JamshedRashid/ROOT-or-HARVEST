@@ -24,6 +24,7 @@ func _ready() -> void:
  builder = VoxelFarmer.new()
  builder.role = "builder"
  add_child(builder)
+ builder.enable_profession_visual("builder", true)
  builder.visible = false
  panel = PanelContainer.new()
  panel.add_theme_stylebox_override("panel", ui.style(ui.CREAM, 16))

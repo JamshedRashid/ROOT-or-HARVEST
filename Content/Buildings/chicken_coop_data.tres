@@ -13,7 +13,7 @@ resource_costs = {
 "rope": 1,
 "wood": 8
 }
-description = "Empty coop: buy adult hens and roosters separately. Each bird needs 1 feed + 1 water; hens produce 2 eggs per cycle. Rare chicks grow over 10 active minutes."
+description = "Empty coop: buy adult hens and roosters separately. Each occupied coop needs 1 feed + 1 water; hens produce 2 eggs per cycle. Rare chicks grow over 10 active minutes."
 menu_category = "Livestock"
 icon = ExtResource("icon")
 display_name = "Chicken Coop"

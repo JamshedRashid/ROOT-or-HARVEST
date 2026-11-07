@@ -4,6 +4,6 @@
 script = ExtResource("data")
 recipe_id = "honeycomb"
 display_name = "Honeycomb"
-inputs = {"nectar": 3, "ceramic_bowl": 1, "lumber": 1}
+inputs = {"nectar": 1, "ceramic_bowl": 1, "lumber": 1}
 outputs = {"honeycomb": 1}
-duration = 4320.0
+duration = 120.0

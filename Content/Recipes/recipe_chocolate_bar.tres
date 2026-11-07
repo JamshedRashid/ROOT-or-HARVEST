@@ -4,6 +4,6 @@
 script = ExtResource("script")
 recipe_id = "chocolate_bar"
 display_name = "Chocolate Bar"
-inputs = {"cocoa": 3, "sugar": 2, "milk": 1}
+inputs = {"cocoa": 1, "sugar": 1, "milk": 1}
 outputs = {"chocolate_bar": 1}
-duration = 3240.0
+duration = 120.0

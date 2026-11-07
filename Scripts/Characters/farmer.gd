@@ -30,6 +30,8 @@ func _ready() -> void:
 	avatar = VoxelFarmer.new()
 	avatar.role = role
 	add_child(avatar)
+	if role in ["farmer", "woodcutter", "dairy", "builder"]:
+		avatar.enable_profession_visual(role, true)
 	if not home.building_data.worker_vehicle.is_empty():
 		var transport := Node3D.new()
 		transport.set_script(load("res://Scripts/Visuals/village_worker_vehicle.gd"))

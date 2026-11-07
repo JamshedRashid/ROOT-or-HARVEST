@@ -39,7 +39,18 @@ func initialize(context: ValleyClientUI) -> void:
 		var button: Button = client.game_interface.make_button(entry[0],entry[1])
 		button.custom_minimum_size = Vector2(90,52)
 		row.add_child(button)
+	var torch_button: Button = client.game_interface.make_button("PICK UP", pickup_torch)
+	torch_button.name = "PickupTorch"
+	torch_button.custom_minimum_size = Vector2(90, 52)
+	row.add_child(torch_button)
 	panel.hide()
+
+func pickup_torch() -> void:
+	var item := selected()
+	if item == null or item.get_building_type() != "fire_torch": return
+	client.request_id += 1
+	client.network.pickup_torch.rpc_id(1, selected_cell, selected_token, client.request_id)
+	close()
 
 func close() -> void:
 	panel.hide()
@@ -73,6 +84,7 @@ func _process(delta: float) -> void:
 	if str(record.get("removal_token","")) != selected_token: cancelled = true; return
 	triggered = true
 	title.text = item.building_data.display_name
+	panel.find_child("PickupTorch", true, false).visible = item.get_building_type() == "fire_torch"
 	client.game_interface.menu = "Building actions"
 	client.controller.cursor_released = true
 	client.camera_drag = false

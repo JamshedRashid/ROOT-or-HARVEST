@@ -9,6 +9,7 @@ var progress: ProgressBar
 var picture: TextureRect
 var pulse := 0.0
 var production_button: Button
+var energy_button: Button
 var road_label: Label
 var recipe_picker: OptionButton
 var sell_button: Button
@@ -108,6 +109,19 @@ func _ready() -> void:
 			item.set_enabled(not item.enabled)
 			refresh())
 	body.add_child(production_button)
+	energy_button = ui.button("Collect Energy", func():
+		var mill: Building = ui.placement.inspected_building
+		if is_instance_valid(mill) and mill.get_building_type() == "tidal_mill":
+			ui.notify(mill.collect(ui.inventory.resources)))
+	body.add_child(energy_button)
+	energy_button.hide()
+	var torch_button: Button = ui.button("Pick up torch", func():
+		var player: TownPlayer = ui.placement.get_parent().get_node("TownPlayer")
+		player.pickup_torch(ui.placement.inspected_building)
+		refresh())
+	torch_button.name = "PickupTorch"
+	body.add_child(torch_button)
+	torch_button.hide()
 	recipe_picker = OptionButton.new()
 	recipe_picker.custom_minimum_size.y = 36
 	recipe_picker.tooltip_text = "Applies to the next batch; current ingredients and progress are kept."
@@ -276,6 +290,12 @@ func refresh() -> void:
 			if amount > 0: refund.append("%s %s" % [amount, id.replace("_", " ")])
 		sell_button.tooltip_text = "Returns every reserved, carried and delivered material, plus the construction price. Confirmation required." if not selected.construction.is_empty() else "Returns half the construction price" + (" and " + ", ".join(refund) if not refund.is_empty() else "") + ". Confirm or cancel before selling."
 	environment_label.show()
+	var player: TownPlayer = ui.placement.get_parent().get_node("TownPlayer")
+	find_child("PickupTorch", true, false).visible = selected.get_building_type() == "fire_torch" and player.walk_mode and not player.has_torch
+	energy_button.visible = selected.get_building_type() == "tidal_mill"
+	if energy_button.visible:
+		energy_button.text = "Collect %s Energy" % selected.stored_energy
+		energy_button.disabled = not selected.is_operational() or selected.stored_energy <= 0
 	production_button.visible = selected is ProductionBuilding and not selected is YardCoop and selected.is_operational()
 	recipe_picker.visible = selected is ProductionBuilding and selected.is_operational() and selected.building_data.recipes.size() > 1
 	if recipe_picker.visible:
@@ -311,7 +331,7 @@ func refresh_worker() -> void:
 		var goods: Array[String] = []
 		for id: String in worker.cargo: goods.append("%s %s" % [worker.cargo[id], id.replace("_", " ")])
 		detail.text += "\nCarrying " + ", ".join(goods)
-	for control: Control in [progress, water_value.get_parent(), shade_value.get_parent(), shade_bar, cast_label, environment_label, road_label, production_button, recipe_picker, sell_button]: control.hide()
+	for control: Control in [progress, water_value.get_parent(), shade_value.get_parent(), shade_bar, cast_label, environment_label, road_label, production_button, energy_button, recipe_picker, sell_button]: control.hide()
 	labor_label.get_parent().show()
 	labor_label.text = BuildingEffects.labor(ui.get_parent(), worker.role)
 	custom_minimum_size = Vector2(minf(340, get_viewport().get_visible_rect().size.x - 32), 0)

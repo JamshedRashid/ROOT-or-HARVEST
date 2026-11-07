@@ -64,7 +64,7 @@ static func select(world: Node,person: Dictionary,cell: Vector2i,id: String) -> 
  if not current.is_empty() and not current.supplies.is_empty(): return "Finish supplying or cancel your existing order first."
  var inventory: Node = world.get_node("Inventory")
  var energy := int(recipe.inputs.get("energy", 0))
- if inventory.get_resource_amount("energy") < energy: return "The village needs %s Energy. Build a Tidal Mill or wait for it to generate more." % energy
+ energy = mini(energy, inventory.get_resource_amount("energy"))
  var save: Node = world.get_node("SaveManager")
  var previous: Dictionary = save.capture_state()
  var supplies := {}
@@ -72,7 +72,7 @@ static func select(world: Node,person: Dictionary,cell: Vector2i,id: String) -> 
   inventory.remove_resource("energy", energy)
   supplies["energy"] = energy
  if not current.is_empty(): building.manual_orders.erase(current)
- building.manual_orders.append({"identity":str(person.identity),"name":str(person.get("name","Player")),"recipe":recipe,"supplies":supplies,"state":"ready" if ready({"recipe":recipe,"supplies":supplies}) else "waiting","outputs":{}})
+ building.manual_orders.append({"identity":str(person.identity),"name":str(person.get("name","Player")),"recipe":recipe,"supplies":supplies,"shared_energy":energy,"state":"ready" if ready({"recipe":recipe,"supplies":supplies}) else "waiting","outputs":{}})
  building.enabled = true
  if not ValleyPersonalRules.commit(world,previous): return "Order could not be saved."
  return "Order added. Supply its ingredients; cooking starts when the workshop is free."
@@ -104,8 +104,9 @@ static func transfer(world: Node,person: Dictionary,cell: Vector2i,operation: St
    building.supplies.clear()
   else:
    for id: String in order.supplies:
-    if id == "energy": world.get_node("Inventory").add_resource(id, int(order.supplies[id]))
-    else: wallet.inventory[id] = int(wallet.inventory.get(id,0)) + int(order.supplies[id])
+    var shared := int(order.get("shared_energy", order.supplies[id])) if id == "energy" else 0
+    if shared > 0: world.get_node("Inventory").add_resource(id, shared)
+    wallet.inventory[id] = int(wallet.inventory.get(id,0)) + int(order.supplies[id]) - shared
    building.manual_orders.erase(order)
  elif operation == "collect":
   var collected := false
@@ -123,6 +124,8 @@ static func transfer(world: Node,person: Dictionary,cell: Vector2i,operation: St
   if not collected: return "No finished products for you yet."
  else: return "Unknown workshop action."
  if not ValleyPersonalRules.commit(world,previous): return "Could not save; items restored."
+ if operation == "collect" and preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building):
+  preload("res://Scripts/Multiplayer/valley_motion.gd").start_action(person, "Farm_Harvest")
  return "Ingredients delivered. Your ready order will cook after the current batch." if operation == "supply" else "Order cancelled; ingredients returned." if operation == "return" else "Your products were added to your backpack."
 
 static func tick(building: ProductionBuilding,delta: float) -> void:
@@ -156,9 +159,16 @@ static func tick(building: ProductionBuilding,delta: float) -> void:
   ValleyPersonalRules.commit(world,previous)
   return
  if not blocked(building).is_empty() or building.environment_paused: return
+ # Recover an order whose inputs were committed but whose timer was lost.
+ # Give it priority over new orders so completion credits the correct player.
  for order: Dictionary in building.manual_orders:
-  if order.state != "ready": continue
+  if not cooking.is_empty() and order != cooking: continue
+  if order.state not in ["ready", "cooking"]: continue
   var previous: Dictionary = save.capture_state()
+  if order.state == "cooking" and not order.get("outputs", {}).is_empty():
+   order.state = "done"
+   ValleyPersonalRules.commit(world,previous)
+   return
   building.batch = effective(order)
   building.batch["elapsed"] = 0.0
   building.batch["output"] = str(building.batch.outputs.keys()[0])

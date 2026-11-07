@@ -15,4 +15,4 @@ footprint = Vector2i(4,4)
 needs_drinking_water = true
 construction_seconds = 0.0
 preview_size = Vector3(15,0.2,15)
-description = "Starts empty. Buy goat separately. Fenced yard, nighttime shelter, capacity 2/4/6. Each animal needs 1 feed and 1 water per cycle."
+description = "Starts empty. Buy goat separately. Fenced yard, nighttime shelter, capacity 2/4/6. Each occupied barn needs 1 feed and 1 water per cycle."

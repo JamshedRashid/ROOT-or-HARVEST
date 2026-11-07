@@ -4,6 +4,6 @@
 script = ExtResource("data")
 recipe_id = "achar"
 display_name = "Mustard-Oil Achar"
-inputs = {"cucumbers": 2, "mustard_oil": 1, "spices": 1}
+inputs = {"cucumbers": 1, "mustard_oil": 1, "spices": 1}
 outputs = {"achar": 1}
-duration = 35.0
+duration = 60.0

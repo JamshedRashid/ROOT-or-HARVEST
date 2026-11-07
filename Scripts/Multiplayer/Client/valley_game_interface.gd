@@ -345,7 +345,7 @@ func slot_button(index: int, hot: bool) -> Control:
 		var catalog: GameCatalog = client.world.get_node("BuildingPlacement").catalog
 		var item := catalog.item_for(id)
 		var icon_path := "res://Assets/Icons/%s.svg" % {"tool:sickle": "crop", "tool:axe": "wood", "tool:hammer": "home", "tool:pail": "milk", "tool:rod": "fish", "tool:hoe": "crop", "tool:watering": "water_drop"}.get(id, "coin")
-		var icon: Texture2D = item.icon if item != null else load(icon_path)
+		var icon: Texture2D = item.icon if item != null else load("res://Assets/Previews/fire_torch.png" if id == "tool:torch" else icon_path)
 		if id.begins_with("tool:"): slot.icon = preload("res://Scripts/Multiplayer/Client/valley_tool_visuals.gd").icon(id)
 		elif icon != null: slot.icon = Retro.pixel_icon(icon)
 		caption += "\n" + str(count)

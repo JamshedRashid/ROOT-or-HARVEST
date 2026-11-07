@@ -12,8 +12,8 @@ func restore_flock(data: Dictionary) -> void:
  fed_day=int(data.get("fed_day",-1))
  fed_count=clampi(int(data.get("fed_count",0)),0,LIMIT)
 func needed() -> int:
- if not is_inside_tree():return flock.size()
- return maxi(0,flock.size()-fed_count) if fed_day==get_parent().get_node("DayNightCycle").day else flock.size()
+ if is_inside_tree() and fed_day==get_parent().get_node("DayNightCycle").day and fed_count>0:return 0
+ return super.needed()
 func production_status() -> String:return "Pigeon Loft · %s/8 pigeons · %s"%[flock.size(),"Fed today" if needed()==0 and not flock.is_empty() else "Buy pigeons from Store" if flock.is_empty() else "Daily feed + water"]
 func build_workshop_visual() -> void:
  set_meta("preserve_model_proportions",true)
