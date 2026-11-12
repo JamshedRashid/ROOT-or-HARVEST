@@ -24,10 +24,7 @@ driver/enable_input.android=true
 
 MobileBootstrap="*res://Scripts/Mobile/mobile_runtime.gd"
 
-
 [display]
-
-window/handheld/orientation=0
 
 window/size/viewport_width=1280
 window/size/viewport_height=800
