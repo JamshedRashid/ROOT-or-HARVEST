@@ -1,6 +1,20 @@
 extends Node3D
 class_name VoxelFarmer
 
+const ProfessionAvatar = preload("res://Scripts/Characters/profession_avatar.gd")
+var profession_visual: ProfessionAvatar
+var autonomous_visual := false
+
+func enable_profession_visual(model_role: String, autonomous: bool = false) -> void:
+	if is_instance_valid(profession_visual): return
+	if autonomous and DisplayServer.get_name() == "headless": return
+	autonomous_visual = autonomous
+	profession_visual = ProfessionAvatar.new()
+	add_child(profession_visual)
+	profession_visual.setup(model_role)
+	rig.hide()
+	stool.hide()
+
 var role: String = "farmer"
 var rope_coil: Node3D
 var logs: Node3D
@@ -261,3 +275,18 @@ func pose(state: String, dt: float, progress: float, cargo: Dictionary) -> void:
 	else:
 		bundle.position.y = 1.12
 		milk_pail.position.y = 0.97
+
+	if autonomous_visual and is_instance_valid(profession_visual):
+		var work_clip: StringName
+		match state:
+			"CHOPPING": work_clip = &"TreeChopping" if role == "woodcutter" else &"Fixing_Kneeling"
+			"HARVESTING", "MILKING": work_clip = &"Farm_Harvest"
+		if not work_clip.is_empty():
+			profession_visual.play(work_clip)
+		else:
+			var sitting := {"seat": 0} if state == "RESTING" else {}
+			profession_visual.update_motion(dt, sitting, walking, "cargo" if loaded else "", 0.0, role)
+		var prop: Node3D
+		for item: Node3D in [axe, sickle, hammer, bundle, logs, milk_pail, rope_coil, water_pail]:
+			if item.visible: prop = item
+		profession_visual.show_prop(prop, loaded)

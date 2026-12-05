@@ -44,7 +44,7 @@ func needs_builder(item: Building) -> bool:
 func enqueue(item: Building, task: String = "") -> void:
 	if not needs_builder(item): return
 	sequence += 1
-	item.set_construction({"order": sequence, "money": item.building_data.build_cost, "costs": item.building_data.resource_costs.duplicate(true), "reserved": item.building_data.resource_costs.duplicate(true), "delivered": {}, "elapsed": 0.0, "duration": item.building_data.construction_seconds, "task": task})
+	item.set_construction({"order": sequence, "money": item.building_data.build_cost, "costs": item.building_data.resource_costs.duplicate(true), "reserved": item.building_data.resource_costs.duplicate(true), "delivered": {}, "elapsed": 0.0, "duration": 5.0, "task": task})
 
 func pending_road_access(item: Building) -> bool:
 	# Builders can bootstrap a lane beside an already-open hut or store.

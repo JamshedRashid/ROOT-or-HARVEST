@@ -6,4 +6,4 @@ recipe_id = "marshmallow"
 display_name = "Marshmallow"
 inputs = {"sugar": 1, "corn_starch": 1, "salt": 1, "well_water": 1}
 outputs = {"marshmallow": 1}
-duration = 12960.0
+duration = 60.0

@@ -41,6 +41,12 @@ static func build(terrain: Node3D, trees: Array[Transform3D]) -> void:
 			elif kind == "Mushroom_01":
 				size *= 0.35
 			placements[kind].append(Transform3D(Basis(Vector3.UP, rng.randf_range(0, TAU)).scaled(Vector3.ONE * size), point))
+	var branches: Array = placements["Branch_01"]
+	for index in range(branches.size() - 1, -1, -1):
+		if index % 5 != 0: continue
+		terrain.loose_sticks[index] = {"point": branches[index].origin, "owner": ""}
+		branches.remove_at(index)
+	load("res://Scripts/World/forest_sticks.gd").display(terrain)
 	for kind: String in placements:
 		if not placements[kind].is_empty() and (kind in SOLID_MODELS or DisplayServer.get_name() != "headless"):
 			batch_model(terrain, kind, placements[kind])

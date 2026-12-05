@@ -3,6 +3,8 @@ extends RefCounted
 const RADIUS := 0.34
 const GRAVITY := 24.0
 const JUMP_SPEED := 8.0
+# Length of Farm_PlantSeed in Universal Animation Library 2.
+const PLANT_SECONDS := 83.0 / 30.0
 
 static func clear_at(work: FarmWork, point: Vector3) -> bool:
 	if not work.player_walkable(point, RADIUS): return false
@@ -54,8 +56,34 @@ static func floor_height(world: Node3D, point: Vector3) -> float:
 	if not hit.is_empty() and hit.collider == ground and hit.normal.y > 0.6: return float(hit.position.y)
 	return world.get_node("FarmWork").height()
 
+static func work_locked(person: Dictionary) -> bool:
+	return person.has("work_yaw") and float(person.get("action_remaining", 0.0)) > 0.0
+
+static func start_work(person: Dictionary, clip: String, target: Vector3, duration: float) -> void:
+	if work_locked(person): return
+	var position: Array = person.position
+	var direction := Vector2(target.x - float(position[0]), target.z - float(position[1]))
+	person["work_yaw"] = atan2(-direction.x, -direction.y) if not direction.is_zero_approx() else float(person.get("yaw", 0.0))
+	person["yaw"] = person.work_yaw
+	person["velocity"] = [0.0, 0.0]
+	person["jump_window"] = 0.0
+	person.erase("seat")
+	person["action_serial"] = int(person.get("action_serial", 0)) + 1
+	person["action_clip"] = clip
+	person["action_remaining"] = duration
+
+static func start_action(person: Dictionary, clip: String, duration: float = 1.5) -> void:
+	if work_locked(person): return
+	person["action_serial"] = int(person.get("action_serial", 0)) + 1
+	person["action_clip"] = clip
+	person["action_remaining"] = duration
+
 static func step(world: Node3D, person: Dictionary, delta: float, base_speed: float) -> void:
 	person["swing"] = maxf(0, float(person.get("swing", 0)) - delta)
+	var working := work_locked(person)
+	person["action_remaining"] = maxf(0.0, float(person.get("action_remaining", 0.0)) - delta)
+	if working: person["yaw"] = person.work_yaw
+	if person.action_remaining <= 0.0: person.erase("work_yaw")
 	var work: FarmWork = world.get_node("FarmWork")
 	var seating: Node3D=world.get_node("WorldAtmosphere")
 	if int(person.get("seat",-1))>=0 and not seating.valid_seat(int(person.seat)):person.erase("seat")
@@ -77,13 +105,31 @@ static func step(world: Node3D, person: Dictionary, delta: float, base_speed: fl
 		person["vertical"] = 0.0
 		person["air"] = 0.0
 	var direction := Vector2(float(person.direction[0]), float(person.direction[1])).limit_length()
-	var sneak := bool(person.get("sneak", false))
+	if working: direction = Vector2.ZERO
+	var sneak := bool(person.get("sneak", false)) and not working
 	var sprint := bool(person.get("sprint", false)) and not sneak and direction.length() > 0.1
 	var velocity_data: Array = person.get("velocity", [0.0, 0.0])
 	var velocity := Vector2(float(velocity_data[0]), float(velocity_data[1]))
-	var desired := direction * base_speed * (0.3 if sneak else 1.45 if sprint else 1.0)
+	var stamina := float(person.get("stamina", 20.0))
+	var exhausted := bool(person.get("exhausted", false))
+	var jogging := bool(person.get("jogging", false))
+	if direction.length_squared() <= 0.01: jogging = false
+	if sprint and not exhausted:
+		stamina = maxf(0.0, stamina - delta)
+		if stamina <= 0.0:
+			exhausted = true
+			jogging = true
+	elif not jogging:
+		stamina = minf(20.0, stamina + 4.0 * delta)
+		if stamina >= 20.0: exhausted = false
+	person["stamina"] = stamina
+	person["exhausted"] = exhausted
+	person["jogging"] = jogging
+	if working: velocity = Vector2.ZERO
+	var desired := direction * base_speed * (0.3 if sneak else 1.45 * 0.75 if jogging else 1.45 if sprint and not exhausted else 1.0)
 	velocity = velocity.move_toward(desired, 55.0 * delta)
 	var displacement := velocity * delta
+	var starting_floor := floor_height(world, point)
 	var steps := maxi(1, ceili(displacement.length() / 0.15))
 	for iteration in range(steps):
 		for axis in range(2):
@@ -100,10 +146,21 @@ static func step(world: Node3D, person: Dictionary, delta: float, base_speed: fl
 	var floor := floor_height(world, point)
 	var vertical := float(person.get("vertical", 0))
 	var grounded := point.y <= floor + 0.03 and vertical <= 0
+	# Follow the slope under a grounded walker instead of falling between steps.
+	if bool(person.get("grounded", true)) and vertical <= 0.0 and absf(point.y - starting_floor) <= 0.03 and starting_floor - floor <= 0.55:
+		point.y = floor
+		grounded = true
 	var jump := bool(person.get("jump", false))
-	if jump and not bool(person.get("jump_held", false)) and grounded:
-		vertical = JUMP_SPEED
-		grounded = false
+	var jump_window := maxf(0.0, float(person.get("jump_window", 0.0)) - delta)
+	if jump and not working and not bool(person.get("jump_held", false)):
+		if jump_window > 0.0:
+			person["roll_id"] = int(person.get("roll_id", 0)) + 1
+			jump_window = 0.0
+		elif grounded:
+			vertical = JUMP_SPEED
+			grounded = false
+			jump_window = 0.32
+	person["jump_window"] = jump_window
 	person["jump_held"] = jump
 	vertical -= GRAVITY * delta
 	point.y += vertical * delta
@@ -117,11 +174,11 @@ static func step(world: Node3D, person: Dictionary, delta: float, base_speed: fl
 	person["grounded"] = grounded
 	person["vertical"] = vertical
 	person["velocity"] = [velocity.x, velocity.y]
-	person["running"] = sprint
+	person["running"] = sprint and not exhausted
 	person["processed_input"] = int(person.get("input_sequence", 0))
 
 static func snapshot(person: Dictionary) -> Dictionary:
 	var result := {}
-	for key: String in ["y", "air", "vertical", "velocity", "grounded", "sneak", "running", "yaw", "swing", "processed_input", "jump_held", "seat", "look_pitch", "look_yaw", "seat_gesture"]:
+	for key: String in ["y", "air", "vertical", "velocity", "grounded", "sneak", "running", "yaw", "swing", "processed_input", "jump_held", "seat", "look_pitch", "look_yaw", "seat_gesture", "stamina", "exhausted", "jogging", "jump_window", "roll_id", "action_serial", "action_clip", "action_remaining", "work_yaw"]:
 		if person.has(key): result[key] = person[key]
 	return result

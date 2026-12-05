@@ -397,6 +397,11 @@ func restore_production(data: Dictionary) -> void:
 	supplies = data.get("supplies", {}).duplicate(true)
 	pending_outputs = data.get("pending_outputs", {}).duplicate(true)
 	collecting_recipe = data.get("collecting_recipe", {}).duplicate(true)
+	if collecting_recipe.has("duration") and not self is YardCoop:
+		collecting_recipe.duration = clampf(float(collecting_recipe.duration), 60.0, 120.0)
+	for order: Dictionary in manual_orders:
+		if order.get("recipe", {}) is Dictionary and order.get("recipe", {}).has("duration"):
+			order.recipe.duration = clampf(float(order.recipe.duration), 60.0, 120.0)
 	restored_runner = data.get("runner", {}).duplicate(true)
 	if is_instance_valid(supply_runner): supply_runner.restore(restored_runner); restored_runner.clear()
 	selected_recipe = str(data.get("selected_recipe", ""))
@@ -412,7 +417,7 @@ func restore_production(data: Dictionary) -> void:
 		if not batch.get("inputs", {}) is Dictionary or not batch.has("output") or not batch.has("quantity") or not batch.has("duration"):
 			batch.clear()
 		else:
-			batch.duration = maxf(0.1, float(batch.duration))
+			batch.duration = maxf(0.1, float(batch.duration)) if self is YardCoop or batch.get("livestock_cycle", false) else clampf(float(batch.duration), 60.0, 120.0)
 			batch.elapsed = clampf(float(batch.get("elapsed", 0)), 0, float(batch.duration))
 			batch.quantity = maxi(1, int(batch.quantity))
 			if not batch.get("outputs", {}) is Dictionary or batch.get("outputs", {}).is_empty():

@@ -209,7 +209,7 @@ func claim_nearest(worker: Node3D) -> Dictionary:
 	claims[best.get_instance_id()] = worker
 	return {"target": best, "path": best_path}
 
-func placement_problem(origin: Vector2i, footprint: Vector2i, type: String) -> String:
+func placement_problem(origin: Vector2i, footprint: Vector2i, type: String, placing_player: Node3D = null) -> String:
 	if type == "tidal_mill":
 		if origin.x + footprint.x != grid.grid_dimensions.x:
 			return "Build the Tidal Mill on the ocean-facing edge."
@@ -221,7 +221,7 @@ func placement_problem(origin: Vector2i, footprint: Vector2i, type: String) -> S
 		return ""
 	var new_cells := grid.get_footprint_cells(origin, footprint)
 	for player: Node3D in get_tree().get_nodes_in_group("town_player"):
-		if player.get_parent() != get_parent(): continue
+		if player == placing_player or player.get_parent() != get_parent(): continue
 		if player.walk_mode and preload("res://Scripts/Multiplayer/valley_motion.gd").overlaps_placement(grid,origin,footprint,player.global_position):
 			return "You are standing here · Move before building"
 	for building: Building in grid.occupied_positions.values():

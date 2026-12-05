@@ -18,6 +18,14 @@ func request_gather(cell: Vector2i, request_id: int) -> void:
 	person.last_request = request_id
 	person["swing"] = 0.35
 	var world: Node3D = room.world
+	var target: Building = world.get_node("GridManager").get_building(cell)
+	if target != null and target.get_building_type() == "tidal_mill":
+		var message := "Walk closer to the Tidal Mill."
+		if ValleyPersonalRules.near(world, person, target.grid_position, target.building_data.footprint):
+			message = target.collect(ValleyPersonalRules.account(world, person.identity).inventory)
+		ctx.action_reply.rpc_id(sender, message)
+		ctx.publish_world(code)
+		return
 	if ValleyPersonalRules.enabled(world):
 		ctx.action_reply.rpc_id(sender, ValleyPersonalRules.gather(world, person, cell))
 		ctx.publish_world(code)

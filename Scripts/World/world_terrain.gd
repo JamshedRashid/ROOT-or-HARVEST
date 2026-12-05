@@ -15,6 +15,8 @@ var perches: Array[Vector3] = []
 var mountains: RefCounted
 var cave_bounds: Array[Rect2] = []
 var natural_obstacles: Dictionary = {}
+var loose_sticks: Dictionary = {}
+var stick_visuals: Dictionary = {}
 var foliage: Array[ShaderMaterial] = []
 
 func configure_bounds(world: Node3D) -> void:

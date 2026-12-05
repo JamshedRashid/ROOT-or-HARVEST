@@ -16,9 +16,6 @@ static func visible_mesh(mesh: MeshInstance3D, item: Building) -> bool:
  return true
 
 static func shapes(item: Building, ground: float) -> Array[Rect2]:
- # Block the stock woodshed's open bay up to its outer posts.
- if item.get_building_type() == "woodshed" and item.construction.is_empty():
-  return [Rect2(-1.4,-1.375,2.8,2.555)]
  var stamp:=int(Time.get_ticks_msec()/1000)
  var key:=str(stamp)+":"+str(item.orientation)+":"+str(item.construction.is_empty())
  if str(item.get_meta("walk_shape_key",""))==key:return item.get_meta("walk_shapes")

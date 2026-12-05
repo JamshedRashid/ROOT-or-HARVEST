@@ -44,6 +44,8 @@ func _ready() -> void:
  avatar = VoxelFarmer.new()
  avatar.role = "visitor"
  add_child(avatar)
+ avatar.set_meta("profession_terrain", get_parent().get_node("WorldAtmosphere").terrain)
+ avatar.enable_profession_visual("farmer")
  visible = false
  controls = VBoxContainer.new()
  controls.add_theme_constant_override("separation", 4)
@@ -97,6 +99,7 @@ func layout() -> void:
  camera_button.visible = walk_mode
 
 func toggle_walk() -> void:
+ if Motion.work_locked(motion): return
  if not $"../BuildingPlacement".session_buildings.is_empty():
   ui.notify("Confirm or cancel your buildings before walking.")
   return
@@ -153,12 +156,97 @@ func can_stand(at: Vector3) -> bool:
   if not grid.is_inside_grid(cell) and not get_parent().get_node("WorldAtmosphere").terrain.walkable_point(candidate): return false
  return true
 
+const ForestSticks = preload("res://Scripts/World/forest_sticks.gd")
+var has_torch := false
+var stick_id := -1
+
+func place_held_torch() -> void:
+ if not has_torch: return
+ var cell := grid.world_to_grid(global_position)
+ if not grid.can_place_footprint(cell, Vector2i.ONE):
+  ui.notify("Stand on an empty village tile to place the torch.")
+  return
+ var problem := work.placement_problem(cell, Vector2i.ONE, "fire_torch", self)
+ if not problem.is_empty():
+  ui.notify(problem)
+  return
+ var save: Node = get_parent().get_node("SaveManager")
+ var previous: Dictionary = save.capture_state()
+ if previous.is_empty(): return
+ if save.create_building(save.get_building_data("fire_torch"), cell, {}) == null: return
+ has_torch = false
+ if not ValleyPersonalRules.commit(get_parent(), previous):
+  ui.notify("Could not save the torch placement.")
+  return
+ ui.notify("Torch placed.")
+
+func pickup_torch(item: Building) -> void:
+ if not is_instance_valid(item) or item.get_building_type() != "fire_torch" or not item.is_operational(): return
+ if not walk_mode or global_position.distance_to(item.global_position) > 5.0 or has_torch:
+  ui.notify("Walk beside the torch with a free hand.")
+  return
+ var save: Node = get_parent().get_node("SaveManager")
+ var previous: Dictionary = save.capture_state()
+ if previous.is_empty(): return
+ grid.remove_building(item.grid_position)
+ item.queue_free()
+ has_torch = true
+ if not save.save_game():
+  save.load_data(previous)
+  ui.notify("Could not save the torch pickup.")
+  return
+ ui.placement.clear_selection()
+ ui.notify("Torch picked up.")
+var stick_started := -1
+var stick_prop: Node3D
+var first_person_special: Node3D
+var first_person_special_id := ""
+
+func finish_stick_throw() -> void:
+ var terrain: Node3D = get_parent().get_node("WorldAtmosphere").terrain
+ ForestSticks.land(terrain, terrain.loose_sticks[stick_id], global_position, camera_yaw if perspective_active() else rotation.y - PI, (Time.get_ticks_msec() - stick_started) / 1000.0)
+ ForestSticks.display(terrain)
+ stick_id = -1
+ stick_started = -1
+ stick_prop.queue_free()
+ stick_prop = null
+ avatar.profession_visual.trigger(&"OverhandThrow")
+
+func stick_key(event: InputEventKey) -> bool:
+ if event.echo: return false
+ if stick_id >= 0:
+  if event.pressed:
+   stick_started = Time.get_ticks_msec()
+  elif stick_started >= 0:
+   finish_stick_throw()
+  return true
+ if not event.pressed or scenic_seat >= 0: return false
+ var terrain: Node3D = get_parent().get_node("WorldAtmosphere").terrain
+ stick_id = ForestSticks.nearest(terrain, global_position)
+ if stick_id < 0: return false
+ terrain.loose_sticks[stick_id]["owner"] = "solo"
+ ForestSticks.display(terrain)
+ stick_prop = ForestSticks.model()
+ avatar.rig.add_child(stick_prop)
+ ui.notify("Stick picked up · Hold F to aim and throw")
+ return true
+
+func start_work(clip: String, target: Vector3, duration: float) -> void:
+ if Motion.work_locked(motion): return
+ scenic_seat = -1
+ motion["position"] = [global_position.x, global_position.z]
+ motion["y"] = global_position.y
+ motion["yaw"] = rotation.y - PI
+ Motion.start_work(motion, clip, target, duration)
+ rotation.y = float(motion.work_yaw) + PI
+ if view == View.FIRST_PERSON: camera_yaw = float(motion.work_yaw)
+
 func move_screen(direction: Vector2, delta: float, sprinting: bool = false, sneaking: bool = false, jumping: bool = false) -> void:
  var seating: Node3D=get_parent().get_node("WorldAtmosphere")
  if scenic_seat>=0 and not seating.valid_seat(scenic_seat):scenic_seat=-1
  if scenic_seat >= 0:
   global_position=seating.seat_position(scenic_seat)
-  if scenic_seat<1000:rotation.y=seating.seat_yaw(scenic_seat)
+  if scenic_seat<1000:rotation.y=seating.seat_yaw(scenic_seat)+PI
   if direction.length_squared() > 0.01 or jumping: scenic_seat = -1
   else:
    avatar.pose("IDLE", delta, 0, {})
@@ -167,6 +255,7 @@ func move_screen(direction: Vector2, delta: float, sprinting: bool = false, snea
    avatar.right_leg.rotation.x = -PI/2
    avatar.left_knee.rotation.x=PI/2
    avatar.right_knee.rotation.x=PI/2
+   avatar.profession_visual.update_motion(delta, {"seat": scenic_seat}, false, "", 0.0, "farmer")
    return
  var camera: Camera3D = $"../CameraPivot/MainCamera"
  var right := camera.global_basis.x
@@ -188,7 +277,9 @@ func move_screen(direction: Vector2, delta: float, sprinting: bool = false, snea
  var target_yaw := rotation.y
  if not movement.is_zero_approx(): target_yaw = atan2(movement.x, movement.z)
  if perspective_active() and (camera_follow or view == View.FIRST_PERSON): target_yaw = camera_yaw + PI
- if moving or (perspective_active() and (camera_follow or view == View.FIRST_PERSON)):
+ if Motion.work_locked(motion):
+  rotation.y = float(motion.work_yaw) + PI
+ elif moving or (perspective_active() and (camera_follow or view == View.FIRST_PERSON)):
   rotation.y = lerp_angle(rotation.y, target_yaw, 1 - exp(-18 * delta))
  avatar.pose("WALKING" if moving else "IDLE", delta * (1.45 if bool(motion.get("running", false)) else 0.45 if sneaking else 1.0), 0, {})
  avatar.rig.position.y -= 0.35 if sneaking else 0.0
@@ -198,15 +289,25 @@ func move_screen(direction: Vector2, delta: float, sprinting: bool = false, snea
   avatar.right_leg.rotation.x = 0.25
  swing = maxf(0, swing - delta)
  update_equipment()
+ var item := "forest_stick" if stick_id >= 0 else str(held_resource.get_meta("item", "")) if is_instance_valid(held_resource) else "tool:torch" if has_torch else ""
+ avatar.profession_visual.update_motion(delta, motion, moving, item, swing, "farmer")
+ avatar.profession_visual.show_prop(stick_prop if stick_id >= 0 else held_resource, true)
+ avatar.profession_visual.show_stamina(motion)
  camera_height = lerpf(camera_height, 1.7 if sneaking else 2.1, 1 - exp(-14 * delta))
  camera_fov = lerpf(camera_fov, 78.0 if bool(motion.get("running", false)) else 70.0, 1 - exp(-9 * delta))
 
 func _process(delta: float) -> void:
+ if stick_started >= 0:
+  if not walk_mode or not camera_controls_free():
+   stick_started = -1
+  elif Time.get_ticks_msec() - stick_started >= 5000:
+   finish_stick_throw()
  controls.visible = not ui.overlay.visible and not $"../SoloServices".panel.visible
  if not camera_controls_free(): look_drag = false
  apply_mouse_mode()
  if not walk_mode or ui.overlay.visible or $"../SoloServices".panel.visible or $"../BuildingPlacement".placement_mode_active or $"../BuildingPlacement".removal_mode:
   pad = Vector2.ZERO
+  if walk_mode and Motion.work_locked(motion): move_screen(Vector2.ZERO, minf(delta, 0.1))
   return
  var direction := pad
  if get_viewport().gui_get_focus_owner() == null:
@@ -233,9 +334,13 @@ func nearest_building() -> Building:
 
 func interact() -> void:
  interact_button.release_focus()
+ if Motion.work_locked(motion): return
  swing = 0.35
  var atmosphere: Node3D = get_parent().get_node("WorldAtmosphere")
  if not walk_mode or not camera_controls_free(): return
+ if has_torch and stick_id < 0 and scenic_seat < 0 and (not is_instance_valid(inventory_view) or inventory_view.selected_item().is_empty()):
+  place_held_torch()
+  return
  if scenic_seat>=0:
   scenic_seat=-1
   ui.notify("Standing up")
@@ -244,7 +349,7 @@ func interact() -> void:
  if walk_mode and camera_controls_free() and nearby_seat>=0:
   scenic_seat=nearby_seat
   global_position=atmosphere.seat_position(scenic_seat)
-  rotation.y=snappedf(rotation.y,PI/2) if scenic_seat>=1000 else atmosphere.seat_yaw(scenic_seat)
+  rotation.y=snappedf(rotation.y,PI/2) if scenic_seat>=1000 else atmosphere.seat_yaw(scenic_seat)+PI
   ui.notify("Enjoy the view · F or movement to stand")
   return
  if not walk_mode or ui.overlay.visible: return
@@ -263,7 +368,12 @@ func interact() -> void:
  ui.placement.inspected_building = building
  ui.inspector.refresh()
  if building is Crop:
-  ui.notify(work.offer_crop(building) if building.is_finished else "This crop is still growing. Your farmer will harvest when it is ripe.")
+  if building.is_finished:
+   var result: String = work.offer_crop(building)
+   if not building.is_finished: avatar.profession_visual.trigger(&"Farm_Harvest")
+   ui.notify(result)
+  else:
+   ui.notify("This crop is still growing. Your farmer will harvest when it is ripe.")
  elif building is BuilderYard:
   $"../SoloServices".open_projects()
  elif building is FishingPond:
@@ -281,6 +391,9 @@ func interact() -> void:
 func _unhandled_input(event: InputEvent) -> void:
  if MobileRuntime.emulated_mouse(event): return
  if not walk_mode or not camera_controls_free(): return
+ if event is InputEventKey and event.keycode == KEY_F and not event.shift_pressed and stick_key(event):
+  get_viewport().set_input_as_handled()
+  return
  if event is InputEventKey and event.pressed and not event.echo:
   if get_viewport().gui_get_focus_owner() is LineEdit: return
   if event.keycode == KEY_ESCAPE:
@@ -444,11 +557,12 @@ func _notification(what: int) -> void:
   pad = Vector2.ZERO
 
 func save_state() -> Dictionary:
- var data := {"x": global_position.x, "z": global_position.z}
+ var data := {"x": global_position.x, "z": global_position.z, "has_torch": has_torch}
  if is_instance_valid(inventory_view): data["quick_slots"] = inventory_view.order.duplicate(); data["selected_slot"] = inventory_view.selected
  return data
 
 func restore(data: Dictionary) -> void:
+ has_torch = bool(data.get("has_torch", false))
  motion.clear()
  if is_instance_valid(inventory_view):
   inventory_view.restore_layout(data)
@@ -512,7 +626,19 @@ func update_equipment() -> void:
   if held_resource.get_parent() != hand: held_resource.reparent(hand, false)
   held_resource.position = Vector3(0, -0.7, 0.2) if hand == first_person_arm or held_resource is Sprite3D else Vector3(0,-0.4,0.2)
   held_resource.rotation.z = PI if hand == first_person_arm and not held_resource is Sprite3D else 0.0
- if is_instance_valid(first_person_arm): first_person_arm.rotation.x = -1.05 - sin(swing * 12) * 0.15
+ if is_instance_valid(first_person_arm):
+  first_person_arm.rotation.x = -1.05 - sin(swing * 12) * 0.15
+  var special := "stick" if stick_id >= 0 else "torch" if has_torch and id.is_empty() else ""
+  if first_person_special_id != special:
+   first_person_special_id = special
+   if is_instance_valid(first_person_special): first_person_special.queue_free()
+   first_person_special = null
+   if not special.is_empty():
+    first_person_special = ForestSticks.model() if special == "stick" else avatar.profession_visual.make_torch()
+    first_person_arm.add_child(first_person_special)
+    first_person_special.position = Vector3(0, -0.72, 0.06)
+    if special == "torch": first_person_special.rotation.x = PI / 2.0
+  if is_instance_valid(held_resource): held_resource.visible = view != View.FIRST_PERSON or special.is_empty()
 
 func _exit_tree() -> void:
  Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

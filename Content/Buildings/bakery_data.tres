@@ -14,8 +14,8 @@
 script = ExtResource("data")
 recipes = Array[ExtResource("recipe_script")]([ExtResource("dough"), ExtResource("bread"), ExtResource("butter_bread"), ExtResource("egg_buns")])
 recipe_inputs = {
-"flour": 4,
-"eggs": 2,
+"flour": 2,
+"eggs": 1,
 "mustard_oil": 1
 }
 recipe_output = "dough"

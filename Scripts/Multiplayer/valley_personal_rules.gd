@@ -105,6 +105,9 @@ static func build(world: Node, person: Dictionary, type: String, cell: Vector2i,
 	if not preload("res://Scripts/Multiplayer/valley_loadout.gd").valid_item(wallet, str(wallet.get("equipped", ""))): wallet["equipped"] = ""
 	if not commit(world, previous): return "Could not save placement; all costs were restored."
 	preload("res://Scripts/VFX/village_vfx.gd").burst(world,world.get_node("FarmWork").world(cell),"dust")
+	if building is Crop and not building is WoodTree:
+		var motion = preload("res://Scripts/Multiplayer/valley_motion.gd")
+		motion.start_work(person, "Farm_PlantSeed", building.global_position, motion.PLANT_SECONDS)
 	return "Placed " + data.display_name + " using your personal wallet and materials."
 
 static func shared_harvest(building: Building) -> bool:
@@ -142,6 +145,11 @@ static func gather(world: Node, person: Dictionary, cell: Vector2i) -> String:
 	if not preload("res://Scripts/Multiplayer/valley_loadout.gd").valid_item(wallet, str(wallet.get("equipped", ""))): wallet["equipped"] = ""
 	if not commit(world, previous): return "Collection could not be saved; products were restored."
 	preload("res://Scripts/VFX/village_vfx.gd").burst(world,work.world(cell),"wood" if building is WoodTree else "dust")
+	var motion = preload("res://Scripts/Multiplayer/valley_motion.gd")
+	if building is WoodTree and str(wallet.role) == "woodcutter":
+		motion.start_action(person, "TreeChopping")
+	elif building is Crop or building is MilkCow or preload("res://Scripts/Multiplayer/valley_livestock.gd").enabled(building):
+		motion.start_action(person, "Farm_Harvest")
 	var summary: Array[String] = []
 	for id: String in goods: summary.append("%s %s" % [goods[id], id.replace("_", " ")])
 	return "Collected: " + ", ".join(summary)

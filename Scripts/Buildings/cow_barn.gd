@@ -122,14 +122,14 @@ func tick_barn(delta: float) -> void:
    livestock_scan_clock=0.25
  if milk_ready:return
  if not feed_reserved:
-  if feed_stock<cow_count or drinking_water<cow_count:return
-  feed_stock-=cow_count
-  drinking_water-=cow_count
+  if feed_stock<1 or drinking_water<1:return
+  feed_stock-=1
+  drinking_water-=1
   feed_reserved=true
   var old:=cycle_cows
   cycle_cows=cow_count
   if not save.save_game():
-   feed_stock+=cow_count;drinking_water+=cow_count;feed_reserved=false;cycle_cows=old
+   feed_stock+=1;drinking_water+=1;feed_reserved=false;cycle_cows=old
   else:preload("res://Scripts/Multiplayer/valley_livestock.gd").publish_soon(self)
   return
  milk_progress=minf(milk_interval,milk_progress+delta)

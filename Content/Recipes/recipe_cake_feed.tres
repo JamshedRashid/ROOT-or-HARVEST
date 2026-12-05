@@ -6,4 +6,4 @@ recipe_id = "cake_feed"
 display_name = "Oil Cake Feed"
 inputs = {"corn": 1, "oil_cake": 1}
 outputs = {"animal_feed": 2}
-duration = 20.0
+duration = 60.0

@@ -45,6 +45,8 @@ static func care(world: Node3D, person: Dictionary, cell: Vector2i) -> String:
 	if building.building_data.needs_drinking_water:
 		wallet.missions["care:" + str(wallet.role)] = int(wallet.missions.get("care:" + str(wallet.role), 0)) + 1
 	if not ValleyPersonalRules.commit(world, previous): return "Could not save care action; resources were restored."
+	if message == "Delivered drinking water to the animals.":
+		preload("res://Scripts/Multiplayer/valley_motion.gd").start_action(person, "Farm_Watering")
 	return message
 
 static func water_tick(world: Node3D, delta: float) -> void:

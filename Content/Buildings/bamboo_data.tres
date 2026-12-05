@@ -11,7 +11,7 @@
 
 [resource]
 script = ExtResource("script")
-growth_time = 45.0
+growth_time = 30.0
 produced_item = ExtResource("item")
 visual_profile = ExtResource("visual")
 road_required = false

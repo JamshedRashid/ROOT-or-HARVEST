@@ -2,7 +2,7 @@ extends Node3D
 ## Up to five widely separated, inexpensive night-time forest patches.
 const PERIOD:=55.0
 const MAX_PATCHES:=5
-const BUGS_PER_PATCH:=15
+const BUGS_PER_PATCH:=20
 var bugs: Array[Sprite3D]=[]
 var phases: Array[float]=[]
 var heights: Array[float]=[]
@@ -29,7 +29,7 @@ func configure() -> void:
   phases.append(i*2.399)
   heights.append(1.0)
   bug.hide()
-func choose(context: Node3D, _observer: Vector3, next_epoch: int) -> void:
+func choose(context: Node3D, observer: Vector3, next_epoch: int) -> void:
  epoch=next_epoch
  planned=false
  patches.clear()
@@ -39,12 +39,14 @@ func choose(context: Node3D, _observer: Vector3, next_epoch: int) -> void:
  var terrain: Node3D=context.terrain
  var options: Array[Vector3]=[]
  for perch: Vector3 in terrain.perches:
-  var at:=Vector3(perch.x,0,perch.z)
+  var angle:=rng.randf_range(0,TAU)
+  var offset:=Vector3(cos(angle),0,sin(angle))*rng.randf_range(3.0,6.0)
+  var at:=Vector3(perch.x,0,perch.z)+offset
   if terrain.village.grow(10).has_point(Vector2(at.x,at.z)) or at.x>terrain.village.end.x-4:continue
   at.y=terrain.height_at(at.x,at.z)
   if at.y>terrain.base_y+15 or not terrain.walkable_point(at):continue
   options.append(at)
- var desired:=rng.randi_range(3,5)
+ var desired:=rng.randi_range(4,5)
  for group in range(desired):
   var best:=-1
   var score:=-INF
@@ -52,13 +54,17 @@ func choose(context: Node3D, _observer: Vector3, next_epoch: int) -> void:
    var at:=options[i]
    var distance:=INF
    for patch: Dictionary in patches:distance=minf(distance,Vector2(at.x-patch.anchor.x,at.z-patch.anchor.z).length())
-   if distance<35:continue
+   if distance<28:continue
    # First two patches favour deep forest; the others fill widely separated gaps.
    var deep: bool=not terrain.village.grow(65).has_point(Vector2(at.x,at.z))
-   var rank: float=(10000.0 if group<2 and deep else 0.0)+rng.randf_range(0,20)+(minf(distance,200) if not patches.is_empty() else 0.0)
+   var observer_distance:=Vector2(at.x-observer.x,at.z-observer.z).length()
+   var rank: float=rng.randf_range(0,35)
+   if group==0:rank-=absf(observer_distance-32.0)*2.0
+   elif group==1 and deep:rank+=200.0
+   else:rank+=minf(distance,110.0)
    if rank>score:score=rank;best=i
   if best<0:break
-  var amount:=rng.randi_range(2,5) if group==0 else rng.randi_range(10,15) if group==1 else rng.randi_range(5,15)
+  var amount:=rng.randi_range(16,20) if group==1 and rng.randf()<0.6 else rng.randi_range(5,10)
   patches.append({"anchor":options[best],"count":amount,"alpha":0.0})
   count+=amount
  for i in range(bugs.size()):
@@ -86,7 +92,7 @@ func tick(context: Node3D, delta: float) -> void:
  for group in range(patches.size()):
   var patch: Dictionary=patches[group]
   var window:=fposmod(time+group*9,PERIOD)
-  var visit:=smoothstep(0,5,window)*(1-smoothstep(45,55,window))
+  var visit:=smoothstep(0,3,window)*(1-smoothstep(50,55,window))
   var distance:=1-smoothstep(55,85,observer.distance_to(patch.anchor))
   var target:=night*visit*distance*(1-smoothstep(0.3,0.65,float(context.rain)))
   patch.alpha=lerpf(float(patch.alpha),target,1-exp(-delta*1.1)) if night>0.0 else 0.0
@@ -99,7 +105,7 @@ func tick(context: Node3D, delta: float) -> void:
   if not bug.visible:continue
   var patch: Dictionary=patches[group]
   var phase:=phases[i]
-  var radius:=3.0+local*0.32
+  var radius:=3.0+local*0.39
   var drift:=Vector3(sin(time*0.18+phase)*radius+cos(time*0.09+phase)*0.6,0,cos(time*0.14+phase)*radius)
   var at: Vector3=patch.anchor+drift
   at.y=context.terrain.height_at(at.x,at.z)+heights[i]+sin(time*0.32+phase)*0.5

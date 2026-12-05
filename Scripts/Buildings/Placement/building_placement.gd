@@ -283,9 +283,16 @@ func finish_placement() -> bool:
 		session_buildings.assign(pending)
 		get_parent().get_node("UI").notify("Placement could not be saved · Confirm again or cancel")
 		return false
+	var player: TownPlayer = get_parent().get_node("TownPlayer")
 	for entry: Dictionary in pending:
 		var item: Building = entry["building"]
-		if is_instance_valid(item): preload("res://Scripts/VFX/village_vfx.gd").burst(get_parent(),item.global_position,"dust")
+		if not is_instance_valid(item): continue
+		preload("res://Scripts/VFX/village_vfx.gd").burst(get_parent(),item.global_position,"dust")
+		if player.walk_mode and player.global_position.distance_to(item.global_position) < 7.0:
+			if item is Crop and not item is WoodTree:
+				player.start_work("Farm_PlantSeed", item.global_position, preload("res://Scripts/Multiplayer/valley_motion.gd").PLANT_SECONDS)
+			elif not item is WoodTree and not item.building_data.is_road and not item.construction.is_empty():
+				player.start_work("Fixing_Kneeling", item.global_position, 5.0)
 	update_all_crop_speeds()
 	stop_placement()
 	get_parent().get_node("UI").notify("Builder will collect reserved materials for construction")

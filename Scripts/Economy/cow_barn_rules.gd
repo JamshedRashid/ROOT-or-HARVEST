@@ -37,7 +37,7 @@ static func action(world: Node, barn: CowBarn, operation: String, person: Dictio
   else:barn.barn_level+=1
  elif operation in ["feed","water"]:
   var water: bool=operation=="water"
-  var missing: int=0 if barn.feed_reserved or barn.milk_ready else maxi(0,barn.cow_count-(barn.drinking_water if water else barn.feed_stock))
+  var missing: int=0 if barn.feed_reserved or barn.milk_ready else maxi(0,int(barn.cow_count>0)-(barn.drinking_water if water else barn.feed_stock))
   var id: String="well_water" if water else "animal_feed"
   if missing==0:return "This cycle needs no more "+id+"."
   if int(inventory.get(id,0))<1:return "Collect "+id.replace("_"," ")+" first."

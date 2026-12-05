@@ -4,6 +4,6 @@
 script = ExtResource("data")
 recipe_id = "default"
 display_name = "Flour"
-inputs = {"wheat": 2, "wood": 1}
+inputs = {"wheat": 1, "wood": 1}
 outputs = {"flour": 1}
-duration = 30.0
+duration = 60.0

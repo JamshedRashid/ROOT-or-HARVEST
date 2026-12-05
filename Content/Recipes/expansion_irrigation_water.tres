@@ -6,4 +6,4 @@ recipe_id = "irrigation_water"
 display_name = "Irrigation Water"
 inputs = {}
 outputs = {"irrigation_water": 1}
-duration = 540.0
+duration = 120.0

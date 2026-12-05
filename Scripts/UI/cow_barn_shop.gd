@@ -95,6 +95,6 @@ func _process(_delta: float) -> void:
   row.collect.text="Collect %s %s" % [barn.milk_output(),barn.product()]
   var busy: bool=barn.feed_reserved or barn.milk_ready
   row.upgrade.disabled=busy or barn.barn_level>=3
-  row.feed.disabled=busy or barn.feed_stock>=barn.cow_count
-  row.water.disabled=busy or barn.drinking_water>=barn.cow_count
+  row.feed.disabled=busy or barn.cow_count==0 or barn.feed_stock>=1
+  row.water.disabled=busy or barn.cow_count==0 or barn.drinking_water>=1
   row.collect.disabled=not barn.milk_ready and barn.retired_products.is_empty()

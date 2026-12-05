@@ -14,5 +14,5 @@ footprint=Vector2i(3,3)
 preview_size=Vector3(9,0.2,9)
 road_required=false
 construction_seconds=0.0
-description="Empty fenced turkey home. Buy adult turkeys separately in Flock. Each turkey needs 1 feed and 1 water per production cycle. Birds stay in the yard and return inside at sunset."
+description="Empty fenced turkey home. Buy adult turkeys separately in Flock. Each occupied turkey home needs 1 feed and 1 water per production cycle. Birds stay in the yard and return inside at sunset."
 needs_drinking_water=true

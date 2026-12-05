@@ -4,7 +4,7 @@
 script = ExtResource("script")
 recipe_id = "trick_or_treat_bag"
 display_name = "Trick-or-Treat Bag"
-inputs = {"chocolate_bar": 3, "candy_corn": 1, "cotton_yarn": 1}
+inputs = {"chocolate_bar": 1, "candy_corn": 1, "cotton_yarn": 1}
 outputs = {"trick_or_treat_bag": 1}
-duration = 1440.0
+duration = 60.0
 input_alternatives = {"cotton_yarn": ["cotton_yarn", "wool_yarn"]}

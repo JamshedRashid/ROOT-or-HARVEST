@@ -15,4 +15,4 @@ footprint = Vector2i(4,4)
 needs_drinking_water = true
 construction_seconds = 0.0
 preview_size = Vector3(15,0.2,15)
-description = "Starts empty. Buy cows separately. Levels 1/2/3 hold 2/4/6 cows. Each cow needs 1 feed and 1 water for 1 milk per cycle. Manage at Store > Cow barns."
+description = "Starts empty. Buy cows separately. Levels 1/2/3 hold 2/4/6 cows. Each occupied barn needs 1 feed and 1 water per cycle and produces 1 milk per cow. Select the barn to manage it."

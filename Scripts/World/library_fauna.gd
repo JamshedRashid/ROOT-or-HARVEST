@@ -42,8 +42,14 @@ func plan(context: Node3D, index: int) -> void:
    var h: float=at.y-terrain.height_at(at.x,at.z)
    trunks.append(Vector2(at.x-h/1.08*0.1,at.z))
  route.clear()
- for attempt in range(90):
-  var a:=Vector3(rng.randf_range(terrain.center.x-200,terrain.village.position.x-10),0,rng.randf_range(terrain.center.z-190,terrain.center.z+190))
+ var camera: Camera3D=context.get_parent().get_node("CameraPivot/MainCamera")
+ var observer:=camera.global_position
+ for attempt in range(120):
+  var a:=Vector3(rng.randf_range(terrain.center.x-200,terrain.village.end.x-8),0,rng.randf_range(terrain.center.z-190,terrain.center.z+190))
+  if attempt<75:
+   var angle:=rng.randf_range(0,TAU)
+   var offset:=Vector3(cos(angle),0,sin(angle))*rng.randf_range(18.0,62.0)
+   a=observer+offset
   a.y=terrain.height_at(a.x,a.z)
   var b:=a+Vector3(rng.randf_range(-15,15),0,rng.randf_range(-15,15))
   var trial: Array[Vector3]=[]
@@ -85,18 +91,18 @@ func plan(context: Node3D, index: int) -> void:
    perch=item.to_global(Vector3(box.get_center().x,box.end.y+0.04,box.get_center().z))
 func tick(context: Node3D) -> void:
  var time: float=context.elapsed
- var index:=floori(time/100.0)
+ var index:=floori(time/75.0)
  if index!=epoch:plan(context,index)
- var t:=fmod(time,100.0)
+ var t:=fmod(time,75.0)
  var light: float=context.get_parent().get_node("DayNightCycle").sunlight()
  var fair: bool=context.rain<0.55
  # The new family replaces old large-animal visits, never doubles their density.
  if context.wildlife!=null:
   for old: Node3D in context.wildlife.animals:old.hide()
  if ground!=null:
-  ground.visible=fair and not route.is_empty() and t>12 and t<48
+  ground.visible=fair and not route.is_empty() and t>8 and t<48
   if ground.visible:
-   var travel:=minf(t-12,16.0) if t<34 else t-18
+   var travel:=minf(t-8,16.0) if t<34 else t-18
    var progress:=clampf(travel/30.0,0,1)
    var u:=progress*(route.size()-1)
    var i:=mini(route.size()-2,floori(u))
@@ -106,7 +112,7 @@ func tick(context: Node3D) -> void:
    var rest:=t>28 and t<34
    ground.pose(time,0.0 if rest else 1.7 if t>39 else 0.6,1.0 if rest else 0.0)
    ground.scale=Vector3.ONE*smoothstep(12,15,t)*(1-smoothstep(45,48,t))
- squirrel.visible=fair and light>0.03 and t>52 and t<84 and tree!=Vector3.ZERO
+ squirrel.visible=fair and light>0.03 and t>48 and t<73 and tree!=Vector3.ZERO
  if squirrel.visible:
   var phase:=t-52
   if phase<7:

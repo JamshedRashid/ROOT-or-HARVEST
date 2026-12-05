@@ -4,6 +4,6 @@
 script = ExtResource("script")
 recipe_id = "pumpkin_pie"
 display_name = "Pumpkin Pie"
-inputs = {"pumpkins": 10, "sugarcane": 15, "wheat": 15, "wood": 30}
+inputs = {"pumpkins": 5, "sugarcane": 7, "wheat": 7, "wood": 15}
 outputs = {"pumpkin_pie": 1}
-duration = 6480.0
+duration = 120.0

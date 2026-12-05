@@ -158,7 +158,13 @@ func on_disconnected(id: int) -> void:
 	if not server_mode or not membership.has(id): return
 	var code: String = membership[id]
 	membership.erase(id)
-	var identity: String = rooms[code].players[id].identity
+	var departing: Dictionary = rooms[code].players[id]
+	var identity: String = departing.identity
+	var terrain: Node3D = rooms[code].world.get_node("WorldAtmosphere").terrain
+	var stick := int(departing.get("held_stick", -1))
+	if terrain.loose_sticks.has(stick):
+		var feet := Vector3(departing.position[0], departing.get("y", 0.0), departing.position[1])
+		preload("res://Scripts/World/forest_sticks.gd").land(terrain, terrain.loose_sticks[stick], feet, float(departing.get("yaw", 0.0)), 0.0)
 	rooms[code].world.get_node("ValleyEconomy").disconnect_player(identity)
 	rooms[code].players.erase(id)
 	rooms[code].world.get_node("SaveManager").save_game()
@@ -173,6 +179,12 @@ func publish_world(code: String) -> void:
 		if is_instance_valid(item): entry["removal_token"] = str(item.get_instance_id())
 	# Host-only account records never belong in a replicated save snapshot.
 	state.get("room", {}).erase("economy")
+	state["loose_sticks"] = {}
+	var terrain: Node3D = room.world.get_node("WorldAtmosphere").terrain
+	for stick: int in terrain.loose_sticks:
+		var entry: Dictionary = terrain.loose_sticks[stick]
+		if not entry.owner.is_empty() or entry.has("flight_from"):
+			state.loose_sticks[stick] = {"owner": entry.owner, "point": entry.point, "flight_from": entry.get("flight_from", entry.point)}
 	for id: int in room.players:
 		if not connected(id): continue
 		var packet: Dictionary = state.duplicate(true)
@@ -187,7 +199,7 @@ func publish_players(code: String) -> void:
 	var players: Dictionary = {}
 	for id: int in room.players:
 		var source: Dictionary = room.players[id]
-		players[str(id)] = {"identity": source.identity, "name": source.name, "position": source.position.duplicate(), "watering_variant": int(room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("upgrades",{}).get("watering_variant",0)), "axe_variant": int(room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("upgrades",{}).get("axe_variant",0)), "interactions": source.interactions, "role": room.world.get_node("ValleyEconomy").data().accounts[source.identity].role, "equipped": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("equipped", ""), "offhand": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("offhand", false), "microphone": bool(source.get("voice_active", false)), "motion": preload("res://Scripts/Multiplayer/valley_motion.gd").snapshot(source)}
+		players[str(id)] = {"identity": source.identity, "name": source.name, "position": source.position.duplicate(), "watering_variant": int(room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("upgrades",{}).get("watering_variant",0)), "axe_variant": int(room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("upgrades",{}).get("axe_variant",0)), "interactions": source.interactions, "role": room.world.get_node("ValleyEconomy").data().accounts[source.identity].role, "equipped": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("equipped", ""), "offhand": room.world.get_node("ValleyEconomy").data().accounts[source.identity].get("offhand", false), "microphone": bool(source.get("voice_active", false)), "motion": preload("res://Scripts/Multiplayer/valley_motion.gd").snapshot(source), "held_stick": int(source.get("held_stick", -1))}
 	for id: int in room.players:
 		if connected(id): packed_players_snapshot.rpc_id(id, code, int(room.capacity), var_to_bytes(players).compress(FileAccess.COMPRESSION_GZIP))
 
@@ -332,6 +344,10 @@ func player_input(sequence: int, direction: Vector2, yaw: float, sprint: bool, s
 	if ValleyPersonalRules.enabled(rooms[membership[sender]].world) and str(rooms[membership[sender]].world.get_node("ValleyEconomy").data().accounts[person.identity].role).is_empty(): return
 	if sequence <= int(person.get("input_sequence", -1)): return
 	person["input_sequence"] = sequence
+	if preload("res://Scripts/Multiplayer/valley_motion.gd").work_locked(person):
+		person["jump"] = jump
+		person["last_movement"] = Time.get_ticks_msec()
+		return
 	person.direction = [direction.limit_length().x, direction.limit_length().y]
 	if int(person.get("seat",-1)) < 0 or direction.length_squared()>0.01 or jump: person["yaw"] = wrapf(yaw, -PI, PI)
 	var staying_seated: bool = int(person.get("seat",-1)) >= 0 and direction.length_squared() <= 0.01 and not jump
@@ -412,6 +428,7 @@ func request_seat(index: int) -> void:
 	var code: String = membership[sender]
 	var room: Dictionary = rooms[code]
 	var person: Dictionary = room.players[sender]
+	if preload("res://Scripts/Multiplayer/valley_motion.gd").work_locked(person): return
 	if int(person.get("seat", -1)) >= 0:
 		person.erase("seat")
 		publish_players(code)
@@ -519,6 +536,123 @@ func help_construction(cell: Vector2i,request_id: int,session_nonce: String) -> 
 	person.last_request = request_id
 	action_reply.rpc_id(sender,preload("res://Scripts/Multiplayer/valley_road_construction.gd").deliver(room.world,person,cell))
 	publish_world(code)
+
+@rpc("any_peer", "call_remote", "reliable")
+func forest_stick(action: String, yaw: float = 0.0) -> void:
+	if not server_mode or not is_finite(yaw): return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var code: String = membership[sender]
+	var room: Dictionary = rooms[code]
+	var person: Dictionary = room.players[sender]
+	if int(person.get("seat", -1)) >= 0: return
+	var terrain: Node3D = room.world.get_node("WorldAtmosphere").terrain
+	var sticks = preload("res://Scripts/World/forest_sticks.gd")
+	var feet := Vector3(person.position[0], person.get("y", 0.0), person.position[1])
+	var id := int(person.get("held_stick", -1))
+	if action == "pick" and id < 0:
+		id = sticks.nearest(terrain, feet)
+		if id < 0: return
+		person["held_stick"] = id
+		terrain.loose_sticks[id]["owner"] = str(person.identity)
+	elif action == "charge" and terrain.loose_sticks.has(id):
+		if not person.has("stick_charge"): person["stick_charge"] = Time.get_ticks_msec()
+		return
+	elif action == "cancel":
+		person.erase("stick_charge")
+		return
+	elif action == "throw" and terrain.loose_sticks.has(id) and person.has("stick_charge"):
+		sticks.land(terrain, terrain.loose_sticks[id], feet, yaw, (Time.get_ticks_msec() - int(person.stick_charge)) / 1000.0)
+		person.erase("held_stick")
+		person.erase("stick_charge")
+		preload("res://Scripts/Multiplayer/valley_motion.gd").start_action(person, "OverhandThrow")
+	else:
+		return
+	publish_world(code)
+	publish_players(code)
+
+@rpc("any_peer", "call_remote", "reliable")
+func pickup_torch(cell: Vector2i, token: String, request_id: int) -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var code: String = membership[sender]
+	var room: Dictionary = rooms[code]
+	var person: Dictionary = room.players[sender]
+	if request_id <= int(person.last_request): return
+	person.last_request = request_id
+	var world: Node3D = room.world
+	var grid: GridManager = world.get_node("GridManager")
+	var item: Building = grid.get_building(cell)
+	if item == null or item.get_building_type() != "fire_torch" or token != str(item.get_instance_id()) or not item.is_operational():
+		action_reply.rpc_id(sender, "This torch is no longer available.")
+		return
+	if not ValleyPersonalRules.near(world, person, cell, item.building_data.footprint):
+		action_reply.rpc_id(sender, "Walk closer to pick up the torch.")
+		return
+	var save: Node = world.get_node("SaveManager")
+	var previous: Dictionary = save.capture_state()
+	if previous.is_empty(): return
+	var account := ValleyPersonalRules.account(world, person.identity)
+	if int(account.inventory.get("tool:torch", 0)) > 0:
+		action_reply.rpc_id(sender, "You already have a torch.")
+		return
+	grid.remove_building(cell)
+	item.queue_free()
+	save.room_metadata.get("owners", {}).erase("%s,%s" % [cell.x, cell.y])
+	account.inventory["tool:torch"] = 1
+	account["equipped"] = "tool:torch"
+	if not ValleyPersonalRules.commit(world, previous):
+		action_reply.rpc_id(sender, "Could not save the torch pickup. Try again.")
+		publish_world(code)
+		return
+	action_reply.rpc_id(sender, "Torch picked up.")
+	publish_world(code)
+	publish_players(code)
+
+@rpc("any_peer", "call_remote", "reliable")
+func place_held_torch(request_id: int) -> void:
+	if not server_mode: return
+	var sender := multiplayer.get_remote_sender_id()
+	if not membership.has(sender): return
+	var code: String = membership[sender]
+	var room: Dictionary = rooms[code]
+	var person: Dictionary = room.players[sender]
+	if request_id <= int(person.last_request): return
+	person.last_request = request_id
+	if int(person.get("seat", -1)) >= 0 or int(person.get("held_stick", -1)) >= 0 or preload("res://Scripts/Multiplayer/valley_motion.gd").work_locked(person): return
+	var world: Node3D = room.world
+	var account := ValleyPersonalRules.account(world, person.identity)
+	if account.get("equipped", "") != "tool:torch" or int(account.inventory.get("tool:torch", 0)) != 1: return
+	var grid: GridManager = world.get_node("GridManager")
+	var cell := grid.world_to_grid(Vector3(person.position[0], 0.0, person.position[1]))
+	if not grid.can_place_footprint(cell, Vector2i.ONE):
+		action_reply.rpc_id(sender, "Stand on an empty village tile to place the torch.")
+		return
+	var work: FarmWork = world.get_node("FarmWork")
+	var problem := work.placement_problem(cell, Vector2i.ONE, "fire_torch")
+	if not problem.is_empty():
+		action_reply.rpc_id(sender, problem)
+		return
+	for id: int in room.players:
+		if id == sender: continue
+		var other: Dictionary = room.players[id]
+		if grid.world_to_grid(Vector3(other.position[0], 0.0, other.position[1])) == cell:
+			action_reply.rpc_id(sender, "Another villager is standing on this tile.")
+			return
+	var save: Node = world.get_node("SaveManager")
+	var previous: Dictionary = save.capture_state()
+	if previous.is_empty(): return
+	if save.create_building(save.get_building_data("fire_torch"), cell, {}) == null: return
+	save.room_metadata.get_or_add("owners", {})["%s,%s" % [cell.x, cell.y]] = person.identity
+	account.inventory.erase("tool:torch")
+	account["equipped"] = ""
+	if not ValleyPersonalRules.commit(world, previous):
+		action_reply.rpc_id(sender, "Could not save the torch placement.")
+	else:
+		action_reply.rpc_id(sender, "Torch placed.")
+	publish_world(code)
+	publish_players(code)
 
 @rpc("any_peer", "call_remote", "reliable")
 func workshop_transfer(cell: Vector2i, operation: String, item: String, amount: int, request_id: int, session_nonce: String) -> void:

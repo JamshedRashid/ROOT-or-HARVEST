@@ -4,6 +4,6 @@
 script = ExtResource("data")
 recipe_id = "ceramic_bowl"
 display_name = "Ceramic Bowl"
-inputs = {"clay_lump": 2, "well_water": 1, "wood": 1}
+inputs = {"clay_lump": 1, "well_water": 1, "wood": 1}
 outputs = {"ceramic_bowl": 1}
 duration = 60.0

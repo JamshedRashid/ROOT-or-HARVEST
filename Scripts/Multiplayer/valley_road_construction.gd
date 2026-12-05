@@ -29,6 +29,10 @@ static func deliver(world: Node3D,person: Dictionary,cell: Vector2i) -> String:
   item.construction.delivered[id] = int(costs[id])
  if construction.target == item and construction.cargo.is_empty(): construction.reset()
  item.construction["manual_assembly"] = true
+ item.construction["duration"] = 5.0
+ item.construction["elapsed"] = 0.0
  item.refresh_construction_visual()
  if not ValleyPersonalRules.commit(world,previous): return "Could not save delivery; reserved materials were restored."
+ if not item.building_data.is_road:
+  preload("res://Scripts/Multiplayer/valley_motion.gd").start_work(person, "Fixing_Kneeling", item.global_position, 5.0)
  return "Reserved materials delivered · Building %s for %ss. No extra materials charged." % [item.building_data.display_name,ceili(float(item.construction.duration))]

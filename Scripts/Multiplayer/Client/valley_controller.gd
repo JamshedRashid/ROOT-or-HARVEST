@@ -68,8 +68,11 @@ func accept(person: Dictionary) -> void:
 	var previous_seat: int = int(predicted.get("seat",-1))
 	offhand = bool(person.get("offhand", false))
 	var processed: int = person.get("motion", {}).get("processed_input", 0)
+	var previous_action := int(predicted.get("action_serial", 0))
 	predicted = person.duplicate(true)
 	predicted.merge(person.get("motion", {}), true)
+	if client.camera_mode == 1 and Motion.work_locked(predicted) and int(predicted.action_serial) != previous_action:
+		client.camera_yaw = float(predicted.work_yaw)
 	for index in range(pending.size() - 1, -1, -1):
 		if int(pending[index].seq) <= processed: pending.remove_at(index)
 	for command: Dictionary in pending:
@@ -131,7 +134,10 @@ func render(delta: float) -> void:
 		var speed := Vector2(float(velocity[0]), float(velocity[1])).length()
 		var yaw: float = float(motion.get("yaw", avatar.rotation.y - PI)) + PI
 		if speed > 0.1: yaw = atan2(float(velocity[0]), float(velocity[1]))
-		avatar.rotation.y = yaw if seated else lerp_angle(avatar.rotation.y, yaw, 1.0 - exp(-16 * delta))
+		if Motion.work_locked(motion):
+			avatar.rotation.y = float(motion.work_yaw) + PI
+		else:
+			avatar.rotation.y = yaw if seated else lerp_angle(avatar.rotation.y, yaw, 1.0 - exp(-16 * delta))
 		var state := "WALKING" if speed > 0.1 else "IDLE"
 		avatar.pose(state, delta * (1.45 if bool(motion.get("running", false)) else 0.45 if bool(motion.get("sneak", false)) else 1), 0, {})
 		avatar.stool.hide()
@@ -165,7 +171,7 @@ func render(delta: float) -> void:
 		if action > 0:
 			var active_arm: Node3D = avatar.left_arm if bool(person.get("offhand", false)) else avatar.right_arm
 			active_arm.rotation.x = -1.1 + sin(action * 18) * 0.7
-		var equipped: String = person.get("equipped", "")
+		var equipped: String = "forest_stick" if int(person.get("held_stick", -1)) >= 0 else person.get("equipped", "")
 		var account: Dictionary = client.network.latest.get("world",{}).get("valley",{}).get("accounts",{}).get(str(person.get("identity","")),{})
 		avatar.set_meta("resource_visual_seed",str(person.get("identity",id)).hash()+int(account.get("inventory",{}).get("wood",0)))
 		avatar.set_axe_variant(int(person.get("axe_variant",0)))
@@ -181,6 +187,13 @@ func render(delta: float) -> void:
 		if is_instance_valid(resource) and resource.get_parent() != hand:
 			resource.reparent(hand, false)
 			resource.position = Vector3(0, -0.4, 0.2)
+		if is_instance_valid(avatar.profession_visual):
+			var prop: Node3D = resource
+			for tool: Node3D in [avatar.axe, avatar.sickle, avatar.hammer, avatar.fishing_rod, avatar.water_pail, avatar.get_meta("hoe")]:
+				if tool.visible: prop = tool
+			avatar.profession_visual.update_motion(delta, motion, speed > 0.1, equipped, action, avatar.role)
+			avatar.profession_visual.update_seated_look(head_pitch, head_yaw, delta)
+			avatar.profession_visual.show_prop(prop, prop != null and prop == resource, bool(person.get("offhand", false)))
 		if id == own:
 			if arm_owner != avatar.get_instance_id():
 				arm_owner = avatar.get_instance_id()
@@ -214,7 +227,12 @@ func show_tools(avatar: VoxelFarmer, id: String) -> void:
 		previous = null
 	if not is_instance_valid(previous) and not id.is_empty() and not id.begins_with("tool:"):
 		var item: ItemData = client.world.get_node("BuildingPlacement").catalog.item_for(id)
-		if item != null:
+		if id == "forest_stick":
+			var branch := preload("res://Scripts/World/forest_sticks.gd").model()
+			branch.set_meta("item", id)
+			avatar.right_elbow.add_child(branch)
+			avatar.set_meta("equipped_resource", branch)
+		elif item != null:
 			var resource: Node3D
 			if preload("res://Scripts/Characters/resource_bits_visuals.gd").supported(id):
 				resource = preload("res://Scripts/Characters/resource_bits_visuals.gd").held(id,int(avatar.get_meta("resource_visual_seed",0)))
@@ -297,6 +315,15 @@ func update_camera(avatar: VoxelFarmer, motion: Dictionary, delta: float, equipp
 				held.get_child(0).rotation = Vector3(PI, -PI/2, 0)
 			client.first_person_arm.add_child(held)
 			held.show()
+		elif equipped == "forest_stick":
+			held = preload("res://Scripts/World/forest_sticks.gd").model()
+			client.first_person_arm.add_child(held)
+			held.position = Vector3(0, -0.72, 0.06)
+		elif equipped == "tool:torch":
+			held = avatar.profession_visual.make_torch()
+			client.first_person_arm.add_child(held)
+			held.position = Vector3(0, -0.72, 0.06)
+			held.rotation.x = PI / 2.0
 		elif preload("res://Scripts/Characters/resource_bits_visuals.gd").supported(equipped):
 			held = preload("res://Scripts/Characters/resource_bits_visuals.gd").held(equipped,int(avatar.get_meta("resource_visual_seed",0)))
 			client.first_person_arm.add_child(held)

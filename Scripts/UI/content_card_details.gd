@@ -7,27 +7,26 @@ static func attach_item(body: VBoxContainer, ui: VillageUI, item: ItemData) -> v
 	body.get_meta("store_details").add_child(note)
 
 static func description(data: BuildingData, catalog: GameCatalog) -> String:
-	var text := data.description + "\n\n"
-	if data.needs_drinking_water:
-		text += "Needs fresh drinking water: place a well directly beside the farm, or a dairy keeper must carry a bucket from a distant well. One bucket per batch.\n\n"
-	if data is CropData:
-		text += "Produces %s %s\nBase growth time: %s\nWater speeds growth; shade slows it." % [data.harvest_amount, data.produced_item.display_name, BuildingEffects.timer(data.growth_time)]
-	elif not data.recipes.is_empty():
-		for recipe: RecipeData in data.recipes:
-			var outputs: Array[String] = []
-			for id: String in recipe.outputs:
-				var item := catalog.item_for(id)
-				outputs.append("%s %s" % [recipe.outputs[id], item.display_name if item != null else id])
-			text += "%s: %s · %s\n" % [recipe.display_name, ", ".join(outputs), BuildingEffects.timer(recipe.duration)]
-	elif not data.worker_role.is_empty():
-		text += "Brings one %s to the village. Task time depends on walking distance and the job. Goods enter storage after delivery." % data.worker_role.replace("dairy", "dairy keeper")
-	elif data.storage_slots > 0:
-		text += "Adds %s slots to %s storage. Workers wait when their storage is full." % [data.storage_slots, data.storage_category]
+	var ids: Array[String] = []
+	var fixed := {"cow_barn":"milk", "goat_barn":"milk", "sheep_barn":"wool", "chicken_coop":"eggs", "turkey_home":"turkey_meat", "tidal_mill":"energy", "drinking_well":"well_water"}
+	if fixed.has(data.building_type):
+		ids.append(fixed[data.building_type])
+	elif data is CropData and data.produced_item != null:
+		ids.append(data.produced_item.item_id)
 	else:
-		text += BuildingEffects.casts(data)
-	return text + ("\n\nPlace beside a road." if data.road_required else "\n\nNo adjacent road needed.")
+		for recipe: RecipeData in data.recipes:
+			for id: String in recipe.outputs:
+				if id not in ids: ids.append(id)
+		if ids.is_empty() and not data.recipe_output.is_empty(): ids.append(data.recipe_output)
+	var names: Array[String] = []
+	for id in ids:
+		var item := catalog.item_for(id)
+		names.append(item.display_name if item != null else id.replace("_", " ").capitalize())
+	return "\n".join(names)
 
 static func attach(body: VBoxContainer, ui: VillageUI, data: BuildingData) -> void:
-	var note:=ui.label(description(data,ui.catalog),13,ui.INK)
+	var products := description(data, ui.catalog)
+	if products.is_empty(): return
+	var note:=ui.label(products,13,ui.INK)
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	body.get_meta("store_details").add_child(note)
